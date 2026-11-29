@@ -16,7 +16,8 @@ function filesIn(dir: string): string[] {
     const path = join(dir, name);
 
     if (statSync(path).isDirectory()) out.push(...filesIn(path));
-    else if (/\.(ts|tsx)$/.test(name)) out.push(path);
+    // Декларации (`.d.ts`) — не код: у пакета стилей это только типы его CSS-входа.
+    else if (/\.(ts|tsx)$/.test(name) && !name.endsWith('.d.ts')) out.push(path);
   }
 
   return out;
