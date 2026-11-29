@@ -139,6 +139,9 @@ describe('<WordCount />', () => {
 
     expect(element.tagName).toBe('SPAN');
     expect(element.getAttribute('role')).toBeNull();
-    expect(document.querySelectorAll('output, [role="status"], [aria-live]')).toHaveLength(0);
+    expect(element.closest('[aria-live]')).toBeNull();
+    // Живая область на странице одна — объявления редактора (`Announcer`), и роли status у неё нет.
+    expect(document.querySelectorAll('output, [role="status"]')).toHaveLength(0);
+    expect(document.querySelectorAll('[aria-live]')).toHaveLength(1);
   });
 });

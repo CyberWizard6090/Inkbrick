@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
+import { Announcer } from '../announce/Announcer';
 import { LazyBlockHandles } from '../block-handle/LazyBlockHandles';
 import { useClipboard } from '../clipboard/useClipboard';
 import { ContextMenuHost, useContextMenu } from '../context-menu/ContextMenuHost';
@@ -30,6 +31,11 @@ export interface DocumentViewProps {
    * блоки около видимой области (для документов на тысячи блоков); либо свой `DocumentRenderer`.
    */
   readonly renderer?: 'full' | 'virtual' | DocumentRenderer;
+  /**
+   * Объявления для программ чтения с экрана (невидимая живая область): перенос, удаление, смена типа блоков, отмена и
+   * повтор, выбор блоков, правки таблицы. По умолчанию включены; `false` — у приложения свои объявления.
+   */
+  readonly announcements?: boolean;
 }
 
 function resolveRenderer(renderer: DocumentViewProps['renderer']): DocumentRenderer {
@@ -42,7 +48,7 @@ function resolveRenderer(renderer: DocumentViewProps['renderer']): DocumentRende
  * Единственный редактируемый элемент документа. Все блоки лежат внутри него, поэтому
  * выделение работает через границы блоков; ввод перехватывается и превращается в команды движка.
  */
-export function DocumentView({ label, renderer }: DocumentViewProps = {}) {
+export function DocumentView({ label, renderer, announcements = true }: DocumentViewProps = {}) {
   const editor = useEditor();
   const view = useEditorView();
   const ref = useRef<HTMLDivElement>(null);
@@ -100,6 +106,7 @@ export function DocumentView({ label, renderer }: DocumentViewProps = {}) {
         role="textbox"
         aria-multiline="true"
         aria-label={label ?? t('editor.label')}
+        aria-description={readOnly ? undefined : t('editor.keyboardHint')}
         // Документ только для чтения должен получать фокус: так работают Ctrl+A и Ctrl+C с клавиатуры.
         tabIndex={readOnly ? 0 : undefined}
         aria-readonly={readOnly || undefined}
@@ -114,6 +121,7 @@ export function DocumentView({ label, renderer }: DocumentViewProps = {}) {
       <ContextMenuHost />
       <FormulaPopoverHost />
       <LazyBlockHandles rootRef={ref} handles={slots.BlockHandle !== null} />
+      {announcements && <Announcer />}
     </>
   );
 }

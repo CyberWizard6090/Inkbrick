@@ -11,6 +11,8 @@ export interface ColumnsLayout {
   readonly onDrag: (index: number, event: PointerEvent | { clientX: number }) => void;
   readonly onKey: (index: number, delta: number) => void;
   readonly readOnly: boolean;
+  /** Разделитель, взятый щелчком: идёт за указателем до следующего щелчка (`null` — нет). */
+  readonly placing: number | null;
 }
 
 export const ColumnsContext = createContext<ColumnsLayout | null>(null);

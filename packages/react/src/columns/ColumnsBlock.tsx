@@ -14,6 +14,8 @@ import { ColumnsContext, type ColumnsLayout } from './ColumnsContext';
 
 const MIN_SHARE = 0.08;
 const KEY_STEP = 0.03;
+/** Сдвиг указателя меньше этого — щелчок, а не перетаскивание. */
+const CLICK_SLOP = 3;
 
 /** Доли ширины колонок для отрисовки: недостающие — поровну. */
 function sharesOf(ratios: readonly number[] | undefined, count: number): number[] {
@@ -36,6 +38,8 @@ export function ColumnsBlock({ block, selected, readOnly }: BlockProps) {
   const t = useT();
   const grid = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<number[] | null>(null);
+  // Разделитель, взятый щелчком (ставится следующим щелчком).
+  const [placing, setPlacing] = useState<number | null>(null);
   const { ratios } = block.props as ColumnsProps;
   const ids = block.children;
   const shares = preview ?? sharesOf(ratios, ids.length);
@@ -79,21 +83,24 @@ export function ColumnsBlock({ block, selected, readOnly }: BlockProps) {
     return next.map((value) => value / total);
   };
 
+  /**
+   * Перетаскивание разделителя. Щелчок без сдвига «берёт» разделитель: он идёт за указателем, следующий щелчок ставит
+   * его на место, Esc отменяет — ширины меняются и без перетаскивания (WCAG 2.5.7, одним нажатием указателя).
+   */
   const onDrag = (index: number, start: PointerEvent | { clientX: number }) => {
     const base = widths();
     const startX = start.clientX;
     let latest: number[] | null = null;
+    let moved = false;
 
     const move = (event: PointerEvent) => {
+      if (Math.abs(event.clientX - startX) >= CLICK_SLOP) moved = true;
+
       latest = resized(index, event.clientX - startX, base);
 
       if (latest) setPreview(latest);
     };
-    const finish = () => {
-      document.removeEventListener('pointermove', move);
-      document.removeEventListener('pointerup', finish);
-      document.removeEventListener('pointercancel', finish);
-
+    const commit = () =>
       flushSync(() => {
         if (latest) {
           editor.sealHistory();
@@ -101,7 +108,47 @@ export function ColumnsBlock({ block, selected, readOnly }: BlockProps) {
         }
 
         setPreview(null);
+        setPlacing(null);
       });
+    const finish = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', finish);
+      document.removeEventListener('pointercancel', finish);
+
+      if (moved) commit();
+      else place();
+    };
+    // Разделитель взят щелчком: ширина следует за указателем до следующего щелчка.
+    const place = () => {
+      latest = null;
+      setPreview(null);
+      setPlacing(index);
+
+      const drop = (event: PointerEvent) => {
+        event.preventDefault();
+        event.stopPropagation();
+        latest = resized(index, event.clientX - startX, base);
+        stop();
+        commit();
+      };
+      const cancel = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape') return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        latest = null;
+        stop();
+        commit();
+      };
+      const stop = () => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerdown', drop, true);
+        document.removeEventListener('keydown', cancel, true);
+      };
+
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerdown', drop, true);
+      document.addEventListener('keydown', cancel, true);
     };
 
     document.addEventListener('pointermove', move);
@@ -134,8 +181,9 @@ export function ColumnsBlock({ block, selected, readOnly }: BlockProps) {
       onDrag: (index, event) => latest.current.onDrag(index, event),
       onKey: (index, delta) => latest.current.onKey(index, delta),
       readOnly: readOnly === true,
+      placing,
     }),
-    [ids, stableShares, readOnly],
+    [ids, stableShares, readOnly, placing],
   );
 
   const template = shares.map((share) => `minmax(0, ${share}fr)`).join(' ');
@@ -146,6 +194,7 @@ export function ColumnsBlock({ block, selected, readOnly }: BlockProps) {
       data-inkbrick-block="columns"
       data-block-id={block.id}
       data-selected={selected || undefined}
+      data-placing={placing === null ? undefined : ''}
       style={{ '--inkbrick-columns': template } as CSSProperties}
     >
       <div ref={grid} data-inkbrick-part="grid">
