@@ -41,6 +41,8 @@ export type {
   ToggleFormatRangePayload,
   SetInlineAttributesPayload,
   BlockTargetPayload,
+  InsertFormulaPayload,
+  SetAlignPayload,
 } from './dispatcher';
 export type {
   BlockGroupPayload,
