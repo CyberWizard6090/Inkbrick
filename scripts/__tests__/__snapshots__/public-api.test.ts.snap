@@ -447,6 +447,7 @@ exports[`public API of the packages > @inkbrick/engine/internal (not public) 1`]
   "ConvertBlocksCommand",
   "type ConvertBlocksPayload",
   "convertibleIn",
+  "countDocument",
   "createTableEditor",
   "DEFAULT_GUARDS",
   "defineBlockCommand",

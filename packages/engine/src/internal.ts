@@ -88,7 +88,7 @@ export type {
   SetBlockBackgroundsPayload,
 } from './commands/BlockGroupCommands';
 
-export { EMPTY_STATS } from './stats';
+export { EMPTY_STATS, countDocument } from './stats';
 
 export { MAX_MATCHES, textBlocks } from './find';
 export { matchInlineMarkdown } from './markdown';

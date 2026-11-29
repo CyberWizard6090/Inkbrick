@@ -3,8 +3,8 @@ import { readDocSelection } from '@inkbrick/view';
 
 import { useEditor } from '../hooks/useEditor';
 import { useEditorView } from '../hooks/useEditorView';
-import { documentStats, selectionStats, type StatsOptions, type TextStats } from '@inkbrick/engine';
-import { EMPTY_STATS } from '@inkbrick/engine/internal';
+import { selectionStats, type StatsOptions, type TextStats } from '@inkbrick/engine';
+import { EMPTY_STATS, countDocument } from '@inkbrick/engine/internal';
 
 export interface WordCountOptions extends StatsOptions {
   /** Пауза после правки или выделения перед пересчётом, мс. На огромных документах не даёт считать на каждую букву. */
@@ -22,31 +22,39 @@ export interface WordCountState {
  * Слова и символы документа и выделения; пересчитываются с задержкой (`delay`, по умолчанию 250 мс) после правок и
  * смены выделения.
  */
+/** Сколько подряд считать документ, прежде чем отдать поток браузеру, мс. */
+const SLICE_MS = 8;
+
 export function useWordCount({ code, delay = 250 }: WordCountOptions = {}): WordCountState {
   const editor = useEditor();
   const view = useEditorView();
-  const [state, setState] = useState<WordCountState>(() => ({
-    document: documentStats(editor, { code }),
-    selection: null,
-  }));
+  // Небольшой документ считается сразу; большой — порциями в эффекте ниже, а пока счётчик показывает ноль.
+  const [state, setState] = useState<WordCountState>(() => {
+    const until = performance.now() + SLICE_MS;
+
+    return {
+      document:
+        countDocument(editor, { code }).next(() => performance.now() > until) ?? EMPTY_STATS,
+      selection: null,
+    };
+  });
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let documentStale = true;
+    // Подсчёт документа идёт порциями (не дольше ~8 мс подряд), чтобы первый подсчёт большого документа не подвешивал
+    // прокрутку и ввод; правка посреди подсчёта начинает его заново.
+    let counting: ReturnType<typeof countDocument> | null = null;
 
-    const measure = () => {
-      timer = undefined;
-
+    const publish = (document: TextStats | null) => {
       const root = view.getRoot();
       const range = root ? readDocSelection(root) : null;
 
       setState((previous) => {
         const next: WordCountState = {
-          document: documentStale ? documentStats(editor, { code }) : previous.document,
+          document: document ?? previous.document,
           selection: selectionStats(editor, range, { code }),
         };
-
-        documentStale = false;
 
         const same = (a: TextStats | null, b: TextStats | null) =>
           a === b ||
@@ -60,6 +68,30 @@ export function useWordCount({ code, delay = 250 }: WordCountOptions = {}): Word
           ? previous
           : next;
       });
+    };
+
+    const measure = () => {
+      timer = undefined;
+
+      if (documentStale) {
+        counting = countDocument(editor, { code });
+        documentStale = false;
+      }
+
+      if (!counting) {
+        publish(null);
+        return;
+      }
+
+      const until = performance.now() + SLICE_MS;
+      const total = counting.next(() => performance.now() > until);
+
+      if (total) {
+        counting = null;
+        publish(total);
+      } else {
+        timer = setTimeout(measure, 0);
+      }
     };
     const later = () => {
       clearTimeout(timer);

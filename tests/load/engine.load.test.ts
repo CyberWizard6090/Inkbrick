@@ -19,6 +19,7 @@ import {
   columnsBlocks,
   tableBlocks,
   findMatches,
+  documentStats,
 } from '@inkbrick/engine';
 
 /**
@@ -123,6 +124,22 @@ describe('a document of 50 000 blocks', () => {
     const part = markdown.slice(0, markdown.lastIndexOf('\n', 999_000));
 
     measure('~1 MB: fromMarkdown', 6000, () => fromMarkdown(part, { schema }));
+  });
+
+  it('counts words; after an edit only the changed block is counted again', () => {
+    const editor = editorOf(50_000);
+    const first = measure('50k: documentStats (first)', 800, () => documentStats(editor));
+    const target = children(editor)[25_000];
+
+    editor.dispatch({
+      type: 'insertText',
+      payload: { text: ' two words', selection: { anchor: { blockId: target, offset: 0 } } },
+    });
+
+    // Счётчик слов пересчитывает документ после каждой правки: это должна быть не новая сотня миллисекунд.
+    const after = measure('50k: documentStats after an edit', 30, () => documentStats(editor));
+
+    expect(after.words).toBe(first.words + 2);
   });
 
   it('finds every match of a word', () => {
