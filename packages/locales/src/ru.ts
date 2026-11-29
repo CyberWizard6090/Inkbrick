@@ -82,6 +82,7 @@ export const ru: Messages = {
   'image.error.generic': 'Не удалось добавить изображение',
 
   'formula.source': 'Формула LaTeX',
+  'markdownSource.label': 'Исходный Markdown',
   'formula.placeholder': 'Введите LaTeX, например \\frac{a}{b}',
   'formula.hint': 'Ctrl+Enter — применить, Esc — отмена',
   'formula.empty': 'Добавить формулу',

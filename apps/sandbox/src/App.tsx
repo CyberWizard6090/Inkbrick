@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CommandPalette,
   createFootnote,
-  DocumentView,
   EditorProvider,
   FindReplacePanel,
   TagHighlights,
@@ -32,6 +31,7 @@ import { createSandboxI18n, SandboxI18nContext } from './i18n';
 import { loadLargeDocument } from './largeDocument';
 import { SandboxNav } from './components/SandboxNav';
 import { ShortcutsHelp } from './components/ShortcutsHelp';
+import { SourceArea, SourceModeProvider } from './components/SourceMode';
 import { VersionHistoryPanel } from './components/VersionHistoryPanel';
 import { availableLocales, initialLocale, persistLocale } from './locales';
 import { applyTheme, initialTheme, type Theme } from './theme';
@@ -493,41 +493,43 @@ export function App({ initial }: { initial: RestoredEditor }) {
           onTagClick={(tag) => setNotice({ value: { key: 'notice.tagClicked', params: { tag } } })}
         />
         {tocPanelSide && <TocPanel side={tocPanelSide} maxLevel={3} />}
-        <SandboxNav
-          readOnly={readOnly}
-          onReadOnlyChange={setReadOnly}
-          debug={debug}
-          onToggleDebug={() => setDebug((value) => !value)}
-          onLoadSample={() => loadSample(editor)}
-          onLoadLarge={() => loadLargeDocument(editor)}
-          onAddUnknown={() => addUnknownBlock(editor)}
-          onShowShortcuts={() => setShortcuts(true)}
-          onShowVersions={() => setVersionsOpen(true)}
-          onExportJson={() => downloadDocument(editor)}
-          onImportJson={() => fileInput.current?.click()}
-          onResetData={() => void resetData()}
-          theme={theme}
-          onThemeChange={setTheme}
-          locale={locale}
-          locales={availableLocales()}
-          onLocaleChange={changeLocale}
-          spellcheck={spellcheck}
-          onSpellcheckChange={setSpellcheck}
-        />
-        <div className="playground-root" data-inkbrick-surface="">
-          <div className="playground-editor" style={{ maxWidth: editorWidth }}>
-            <EditorWidthHandle width={editorWidth} onChange={setEditorWidth} />
-            <header className="playground-header">{t('app.title')}</header>
-            <HistoryButtons />
-            <div className="playground-content">
-              <DocumentView renderer={renderer} />
+        <SourceModeProvider>
+          <SandboxNav
+            readOnly={readOnly}
+            onReadOnlyChange={setReadOnly}
+            debug={debug}
+            onToggleDebug={() => setDebug((value) => !value)}
+            onLoadSample={() => loadSample(editor)}
+            onLoadLarge={() => loadLargeDocument(editor)}
+            onAddUnknown={() => addUnknownBlock(editor)}
+            onShowShortcuts={() => setShortcuts(true)}
+            onShowVersions={() => setVersionsOpen(true)}
+            onExportJson={() => downloadDocument(editor)}
+            onImportJson={() => fileInput.current?.click()}
+            onResetData={() => void resetData()}
+            theme={theme}
+            onThemeChange={setTheme}
+            locale={locale}
+            locales={availableLocales()}
+            onLocaleChange={changeLocale}
+            spellcheck={spellcheck}
+            onSpellcheckChange={setSpellcheck}
+          />
+          <div className="playground-root" data-inkbrick-surface="">
+            <div className="playground-editor" style={{ maxWidth: editorWidth }}>
+              <EditorWidthHandle width={editorWidth} onChange={setEditorWidth} />
+              <header className="playground-header">{t('app.title')}</header>
+              <HistoryButtons />
+              <div className="playground-content">
+                <SourceArea renderer={renderer} />
+              </div>
+              <div className="playground-stats">
+                <WordCount />
+              </div>
+              {debug && <DebugPanel />}
             </div>
-            <div className="playground-stats">
-              <WordCount />
-            </div>
-            {debug && <DebugPanel />}
           </div>
-        </div>
+        </SourceModeProvider>
         {shortcuts && <ShortcutsHelp onClose={() => setShortcuts(false)} />}
         {versionsOpen && (
           <VersionHistoryPanel

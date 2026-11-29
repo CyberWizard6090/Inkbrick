@@ -4,6 +4,13 @@ export const ru: Readonly<Record<SandboxKey, string>> = {
   'nav.mode': 'Режим',
   'nav.edit': 'Редактирование',
   'nav.read': 'Чтение',
+  'nav.view': 'Вид',
+  'nav.blocks': 'Блоки',
+  'nav.markdown': 'Markdown',
+  'source.tooLarge':
+    'Текст слишком большой, его нельзя применить. Сократите его или вернитесь без изменений.',
+  'source.rejected': 'Редактор не принял изменения (режим чтения или закреплённый блок).',
+  'source.discard': 'Отменить изменения',
   'nav.tools': 'Инструменты',
   'nav.settings': 'Настройки',
   'app.title': 'Тестирование редактора',
