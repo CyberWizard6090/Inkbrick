@@ -106,7 +106,7 @@ Guides (in Russian): [writing your own block](docs/custom-blocks.md) ·
 [code highlighting](docs/code-highlighting.md) · [schemas, nesting, versions](docs/schema-rules.md) ·
 [export](docs/export.md) · [keymap](docs/keymap.md) · [tables](docs/tables.md) · [table of contents](docs/toc.md) ·
 [columns](docs/columns.md) · [toggles](docs/toggle.md) · [footnotes](docs/footnotes.md) ·
-[find and replace](docs/find-replace.md) · [version history](docs/versions.md) · [Markdown source](docs/markdown-source.md) · [command palette](docs/command-palette.md) · [tags](docs/tags.md) ·
+[find and replace](docs/find-replace.md) · [version history](docs/versions.md) · [Markdown source](docs/markdown-source.md) · [accessibility](docs/accessibility.md) · [command palette](docs/command-palette.md) · [tags](docs/tags.md) ·
 [word count](docs/word-count.md) · [folding headings](docs/heading-folding.md) ·
 [folding list items](docs/list-folding.md) · [picking several blocks](docs/block-picking.md) ·
 [block background](docs/block-background.md) · [spellcheck](docs/spellcheck.md).
