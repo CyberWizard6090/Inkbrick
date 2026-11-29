@@ -121,3 +121,26 @@ jobs:
           name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  visual:
+    # Снимки экрана документа, меню и тем сравниваются с эталонами в tests/visual/__screenshots__. Эталоны снимает
+    # workflow «Visual baselines» на такой же машине; снимок без эталона пропускается.
+    name: Visual (chromium)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:visual
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          # Отчёт с картинками «ожидалось / получено / разница» для каждого расхождения.
+          name: visual-report
+          path: playwright-report/
+          retention-days: 7

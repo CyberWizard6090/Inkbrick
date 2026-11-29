@@ -25,6 +25,7 @@ CI runs all of them; please run the relevant ones locally before opening a pull 
 | `pnpm test:coverage` | Unit tests (Vitest) with coverage thresholds — the build fails if coverage drops         |
 | `pnpm check:i18n`    | Dictionaries (en, ru, the German example): keys, `{placeholders}`, untranslated strings  |
 | `pnpm test:e2e`      | End-to-end tests (Playwright) in Chromium, Firefox and WebKit                            |
+| `pnpm test:visual`   | Screenshots of the document, menus and themes against baselines (Chromium)               |
 | `pnpm size`          | Bundle size budget (minified + gzip), measured with esbuild and with Vite (Rolldown)     |
 | `pnpm audit`         | Known vulnerabilities in dependencies — must be zero; runs daily in CI (not on every PR) |
 | `pnpm bench`         | Load measurements (not a gate; run when you touch the model, store or rendering)         |
@@ -35,6 +36,12 @@ CI runs all of them; please run the relevant ones locally before opening a pull 
 compiler's JavaScript API — typescript-eslint, typedoc, the `.d.ts` build in tsup and the public API test — use
 `typescript` 6.0, the last version that has one. Both read the same `tsconfig.json`, so code that passes one passes the
 other.
+
+**Visual tests.** `tests/visual` compares screenshots with baselines in `tests/visual/__screenshots__`. Fonts and
+antialiasing differ between systems, so the baselines are made by CI only: after an intended change of the look, run the
+_Visual baselines_ workflow on the branch (Actions → Visual baselines → Run workflow); it commits the new screenshots.
+A screenshot without a baseline is skipped, so locally the suite mostly skips. A failed comparison uploads a report
+with the expected, actual and diff images.
 
 **Two size measurements.** esbuild splits chunks by whole files, so code that only a lazy chunk uses can land in the
 chunk the main bundle loads (it happens with the Markdown export of the source mode); Vite (Rolldown) splits after
