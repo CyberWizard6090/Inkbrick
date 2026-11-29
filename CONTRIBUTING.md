@@ -5,7 +5,8 @@ code base.
 
 ## Setup
 
-Requirements: Node.js ≥ 20 and pnpm ≥ 9.
+Requirements: Node.js ≥ 22.18 and pnpm 12 (the exact version is `packageManager` in `package.json`; with Corepack it is picked
+up automatically).
 
 ```bash
 pnpm install
@@ -19,7 +20,7 @@ CI runs all of them; please run the relevant ones locally before opening a pull 
 
 | Command              | What it checks                                                                           |
 | -------------------- | ---------------------------------------------------------------------------------------- |
-| `pnpm typecheck`     | TypeScript (strict) across all packages, tests and the sandbox                           |
+| `pnpm typecheck`     | TypeScript 7 (strict) across all packages, tests and the sandbox                         |
 | `pnpm lint`          | ESLint; Prettier and ESLint also run on staged files in the pre-commit hook              |
 | `pnpm test:coverage` | Unit tests (Vitest) with coverage thresholds — the build fails if coverage drops         |
 | `pnpm check:i18n`    | Dictionaries (en, ru, the German example): keys, `{placeholders}`, untranslated strings  |
@@ -29,6 +30,11 @@ CI runs all of them; please run the relevant ones locally before opening a pull 
 | `pnpm bench`         | Load measurements (not a gate; run when you touch the model, store or rendering)         |
 | `pnpm test:load`     | Load tests of the engine with time budgets: 50 000 blocks, a 100 × 20 table, mass edits  |
 | `pnpm test:load:e2e` | Load tests in Chromium on the built sandbox: typing, paste, deletion, tables, images     |
+
+**Two TypeScripts.** `pnpm typecheck` runs TypeScript 7 (the native compiler, installed as `tsgo`). The tools that need the
+compiler's JavaScript API — typescript-eslint, typedoc, the `.d.ts` build in tsup and the public API test — use
+`typescript` 6.0, the last version that has one. Both read the same `tsconfig.json`, so code that passes one passes the
+other.
 
 Load tests fail when a scenario exceeds its time budget; `LOAD_BUDGET_SCALE=2` widens every budget on a slow machine
 (CI uses 2). Each run prints a table of the measured times.
