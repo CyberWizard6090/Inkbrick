@@ -39,7 +39,9 @@ const selection = readDocSelection(root);
 if (selection) toggleFormatInSelection(editor, view, selection, 'bold');
 ```
 
-The API follows the editor's alpha: it may change between releases until 1.0.
+**Experimental.** The API was shaped by one binding (React) and may change in minor versions until a second binding uses
+it. The state controllers are reached through `EditorView` (`view.slash`, `view.toolbar`, …) and exported here as types;
+the classes themselves and helper functions live in `@inkbrick/view/internal`, which is not public.
 
 ## License
 

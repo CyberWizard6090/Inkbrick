@@ -24,7 +24,8 @@ const ENTRIES = {
   '@inkbrick/dom': 'packages/dom/src/index.ts',
   '@inkbrick/spellcheck': 'packages/spellcheck/src/index.ts',
   '@inkbrick/locales': 'packages/locales/src/index.ts',
-  '@inkbrick/view': 'packages/view/src/index.ts',
+  '@inkbrick/view (experimental)': 'packages/view/src/index.ts',
+  '@inkbrick/view/internal (not public)': 'packages/view/src/internal.ts',
   '@inkbrick/react': 'packages/react/src/index.ts',
 };
 

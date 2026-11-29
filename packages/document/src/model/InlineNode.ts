@@ -18,10 +18,3 @@ export interface InlineNode {
   insert: string;
   attributes?: TextAttributes;
 }
-
-export interface InlineOp {
-  retain?: number;
-  delete?: number;
-  insert?: string;
-  attributes?: TextAttributes;
-}

@@ -12,12 +12,12 @@ import {
   defaultBlockComponents,
   definePresentation,
   useEditorUI,
-  resolveBlockComponent,
   type BlockComponentRegistry,
   type BlockViewProps,
   type EditorSlots,
   type UnknownBlockViewProps,
 } from '../src';
+import { resolveBlockComponent } from '../src/registry/resolveBlockComponent';
 
 const Mine = ({ block }: BlockViewProps) => <p data-mine={block.id}>mine</p>;
 const Other = ({ block }: BlockViewProps) => <p data-other={block.id}>other</p>;

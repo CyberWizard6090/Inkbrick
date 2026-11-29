@@ -7,7 +7,8 @@ import {
   type DocumentSnapshot,
 } from '@inkbrick/document';
 import { Editor } from '@inkbrick/engine';
-import { readDocSelection, selectAllText, ViewportController } from '@inkbrick/view';
+import { readDocSelection, selectAllText } from '@inkbrick/view';
+import { ViewportController } from '@inkbrick/view/internal';
 
 import {
   DocumentView,

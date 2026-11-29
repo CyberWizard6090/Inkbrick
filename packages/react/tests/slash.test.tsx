@@ -1,10 +1,6 @@
 // @vitest-environment node
-import {
-  orderByGroup,
-  availableSlashItems,
-  visibleSlashItems,
-  SlashMenuController,
-} from '@inkbrick/view';
+import { availableSlashItems, visibleSlashItems } from '@inkbrick/view';
+import { orderByGroup, SlashMenuController } from '@inkbrick/view/internal';
 import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 

@@ -56,7 +56,7 @@ export type {
 
 // Свои команды и блоки.
 export type { AnyCommand, Command, CommandContext } from './commands';
-export { defineBlockCommand, defineBlockController, isBlockDefinition } from './controller';
+export { defineBlockCommand, defineBlockController } from './controller';
 export type {
   AnyBlockCommand,
   AnyBlockController,
@@ -117,7 +117,6 @@ export {
   MAX_TABLE_CELLS,
   MAX_TABLE_COLUMNS,
   TABLE_BORDER_MODES,
-  TABLE_TEXT_FORMATS,
 } from './table';
 export type {
   TableBorderMode,
