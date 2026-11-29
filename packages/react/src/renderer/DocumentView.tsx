@@ -15,14 +15,13 @@ import { useT } from '../hooks/useT';
 import { useEditorUI } from '../ui/EditorUIContext';
 import { FormulaPopoverHost } from '../formula/FormulaPopoverHost';
 import { preloadFormulaPalette } from '../formula/LazyFormulaPalette';
-import { preloadSoon } from '../ui/lazy';
+import { lazyModule, preloadSoon, useLazy } from '../ui/lazy';
 import { installTooltips } from '../ui/tooltips';
 import { preloadIcons } from '../icons/Icon';
 import { SlashMenuHost } from '../slash/SlashMenuHost';
 import { ToolbarHost } from '../toolbar/ToolbarHost';
 import { BlockRenderer } from './BlockRenderer';
 import { DocumentRendererContext, fullRenderer, type DocumentRenderer } from './DocumentRenderer';
-import { defaultVirtualRenderer } from './virtual/virtualRenderer';
 
 export interface DocumentViewProps {
   readonly label?: string;
@@ -38,8 +37,17 @@ export interface DocumentViewProps {
   readonly announcements?: boolean;
 }
 
-function resolveRenderer(renderer: DocumentViewProps['renderer']): DocumentRenderer {
-  if (renderer === 'virtual') return defaultVirtualRenderer;
+// `renderer="virtual"` — отдельный чанк: приложению, которое рисует документ целиком, виртуальный список не нужен.
+const virtualModule = lazyModule(() => import('./virtual/defaultVirtualRenderer'));
+
+/** Пока чанк виртуального рендерера грузится (миллисекунды), блоки не рисуются: полное дерево большого документа хуже. */
+const loadingRenderer: DocumentRenderer = { ChildList: () => null };
+
+function resolveRenderer(
+  renderer: DocumentViewProps['renderer'],
+  virtual: DocumentRenderer | undefined,
+): DocumentRenderer {
+  if (renderer === 'virtual') return virtual ?? loadingRenderer;
   if (!renderer || renderer === 'full') return fullRenderer;
   return renderer;
 }
@@ -57,6 +65,7 @@ export function DocumentView({ label, renderer, announcements = true }: Document
 
   const readOnly = useReadOnly();
   const t = useT();
+  const virtual = useLazy(virtualModule, renderer === 'virtual')?.defaultVirtualRenderer;
 
   useEditorInput(ref, !readOnly);
   useSelectionSync(ref);
@@ -112,7 +121,7 @@ export function DocumentView({ label, renderer, announcements = true }: Document
         aria-readonly={readOnly || undefined}
         data-readonly={readOnly || undefined}
       >
-        <DocumentRendererContext.Provider value={resolveRenderer(renderer)}>
+        <DocumentRendererContext.Provider value={resolveRenderer(renderer, virtual)}>
           <BlockRenderer id={editor.document.rootId} />
         </DocumentRendererContext.Provider>
       </div>

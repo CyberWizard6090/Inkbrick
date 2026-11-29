@@ -31,5 +31,3 @@ export function virtualRenderer(options: VirtualRendererOptions = {}): DocumentR
 
   return { ChildList: VirtualChildren };
 }
-
-export const defaultVirtualRenderer = virtualRenderer();
