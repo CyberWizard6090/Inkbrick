@@ -6,26 +6,21 @@
 
 ## Подключение
 
-Движок — отдельный вход `@inkbrick/engine/versions`: приложению без истории версий он не добавляет веса. Панель — компонент
-`VersionHistoryPanel` из `@inkbrick/react`; когда её показывать, решает приложение.
+История версий — отдельный вход движка `@inkbrick/engine/versions`: приложению без неё она не добавляет веса. Готовой панели в
+`@inkbrick/react` пока нет: интерфейс делает приложение. Пример — панель песочницы
+(`apps/sandbox/src/components/VersionHistoryPanel.tsx`, стили рядом), её можно взять за основу.
 
-```tsx
+```ts
 import { VersionHistory } from '@inkbrick/engine/versions';
-import { DocumentView, EditorProvider, VersionHistoryPanel } from '@inkbrick/react';
 
 const history = new VersionHistory(editor, { storage: myStorage });
 
-<EditorProvider editor={editor} blocks={blocks}>
-  <DocumentView />
-  {open && (
-    <VersionHistoryPanel history={history} onClose={() => setOpen(false)} preview={{ blocks }} />
-  )}
-</EditorProvider>;
+await history.save('Черновик');
+const [latest] = await history.list();
+await history.restore(latest.id);
 ```
 
-`preview` — настройки, с которыми рисуется просмотр версии. Передайте те же свои блоки, компоненты и язык, что у
-`<EditorProvider>` документа, иначе свои блоки в просмотре покажутся как неизвестные. Когда история больше не нужна (сменили
-документ), вызовите `history.dispose()`.
+Когда история больше не нужна (сменили документ), вызовите `history.dispose()`.
 
 ## Где хранятся версии
 
@@ -78,13 +73,13 @@ new VersionHistory(editor, { autoSave: false }); // только вручную
 подключить самому: `editor.dispatcher.register(RestoreDocumentCommand)`. Команда меняет только блоки, которые отличаются от
 снимка, проходит обычные проверки (только для чтения, закреплённый блок) и нормализацию.
 
-## Панель
+## Панель песочницы
+
+Песочница: Инструменты → История версий.
 
 - Слева: поле названия и «Сохранить версию», список версий (новые сверху, автоснимки — серым), у каждой «Переименовать» и
   «Удалить».
-- Справа: выбранная версия только для чтения. Добавленные в ней блоки отмечены зелёной полоской, изменённые — синей; над
-  просмотром — сколько добавлено, изменено и удалено. «Восстановить эту версию» скрыта в режиме чтения.
+- Справа: выбранная версия только для чтения — свой `Editor` из снимка в `<EditorProvider readOnly>`. Добавленные в ней блоки
+  отмечены зелёной полоской, изменённые — синей (`changesIn` → CSS по `data-block-id`); над просмотром — сколько добавлено,
+  изменено и удалено. «Восстановить эту версию» скрыта в режиме чтения.
 - Esc или клик мимо окна закрывают панель. На узком экране список стоит над просмотром.
-
-Стили — часть `versions` в `@inkbrick/styles` (`data-inkbrick-ui="versions"`): цвета отметок задают
-`--inkbrick-version-added` и `--inkbrick-version-changed`.

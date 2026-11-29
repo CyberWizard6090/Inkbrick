@@ -7,7 +7,6 @@ import {
   FindReplacePanel,
   TagHighlights,
   TocPanel,
-  VersionHistoryPanel,
   WordCount,
   commandPalette,
   findReplace,
@@ -33,6 +32,7 @@ import { createSandboxI18n, SandboxI18nContext } from './i18n';
 import { loadLargeDocument } from './largeDocument';
 import { SandboxNav } from './components/SandboxNav';
 import { ShortcutsHelp } from './components/ShortcutsHelp';
+import { VersionHistoryPanel } from './components/VersionHistoryPanel';
 import { availableLocales, initialLocale, persistLocale } from './locales';
 import { applyTheme, initialTheme, type Theme } from './theme';
 import { COUNTER, counterEvents } from './blocks/counter';

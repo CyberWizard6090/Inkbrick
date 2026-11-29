@@ -185,6 +185,3 @@ export type {
   DropSide,
 } from '@inkbrick/view';
 export { DefaultBlockMenu } from './block-handle/DefaultBlockMenu';
-
-export { VersionHistoryPanel } from './versions/VersionHistoryPanel';
-export type { VersionHistoryPanelProps } from './versions/VersionHistoryPanel';

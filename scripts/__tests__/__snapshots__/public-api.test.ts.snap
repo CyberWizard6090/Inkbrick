@@ -853,8 +853,6 @@ exports[`public API of the packages > @inkbrick/react 1`] = `
   "useReadOnly",
   "useT",
   "useWordCount",
-  "VersionHistoryPanel",
-  "type VersionHistoryPanelProps",
   "virtualRenderer",
   "type VirtualRendererOptions",
   "WordCount",

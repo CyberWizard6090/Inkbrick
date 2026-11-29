@@ -4,11 +4,17 @@ import { deserializeDocument, type DocumentSnapshot } from '@inkbrick/document';
 import { Editor } from '@inkbrick/engine';
 import type { SnapshotDiff, VersionHistory, VersionInfo } from '@inkbrick/engine/versions';
 
-import { EditorProvider, type EditorProviderProps } from '../context/EditorProvider';
-import { useEditor } from '../hooks/useEditor';
-import { useEditorView } from '../hooks/useEditorView';
-import { useLocale, useT } from '../hooks/useT';
-import { DocumentView } from '../renderer/DocumentView';
+import {
+  DocumentView,
+  EditorProvider,
+  useEditor,
+  useEditorView,
+  useLocale,
+  type EditorProviderProps,
+} from '@inkbrick/react';
+
+import { useSandboxI18n } from '../i18n';
+import './VersionHistoryPanel.css';
 
 export interface VersionHistoryPanelProps {
   /** История версий этого редактора (`new VersionHistory(editor, …)` из `@inkbrick/engine/versions`). */
@@ -36,14 +42,14 @@ const blocksSelector = (ids: readonly string[]) =>
     .join(',\n');
 
 /**
- * Панель истории версий: список версий (новые сверху), сохранение версии с названием, просмотр выбранной версии только
+ * Панель истории версий песочницы (пример интерфейса к `@inkbrick/engine/versions`): список версий (новые сверху), сохранение версии с названием, просмотр выбранной версии только
  * для чтения с подсветкой того, что в ней добавили и изменили по сравнению с предыдущей, и восстановление — одной правкой,
  * которую можно отменить. Кладётся внутрь `<EditorProvider>` документа; открывать и закрывать её — дело приложения.
  */
 export function VersionHistoryPanel({ history, onClose, preview }: VersionHistoryPanelProps) {
   const editor = useEditor();
   const view = useEditorView();
-  const t = useT();
+  const { t } = useSandboxI18n();
   const locale = useLocale();
   const [versions, setVersions] = useState<readonly VersionInfo[] | null>(null);
   const [selected, setSelected] = useState<Selected | null>(null);
