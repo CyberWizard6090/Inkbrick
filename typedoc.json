@@ -8,6 +8,7 @@
     "packages/store/src/index.ts",
     "packages/engine/src/index.ts",
     "packages/engine/src/html.ts",
+    "packages/engine/src/versions.ts",
     "packages/dom/src/index.ts",
     "packages/locales/src/index.ts",
     "packages/view/src/index.ts",

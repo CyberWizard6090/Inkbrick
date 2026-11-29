@@ -35,6 +35,8 @@ export const en = {
   'tools.debugHint': 'Tree, JSON, export, command log, caret, integrity check',
   'tools.shortcuts': 'Keyboard shortcuts',
   'tools.shortcutsHint': 'Cheat sheet of key bindings',
+  'tools.versions': 'Version history',
+  'tools.versionsHint': 'Saved versions and autosaves; view, compare, restore',
   'tools.export': 'Download JSON',
   'tools.exportHint': 'The document as a .json file',
   'tools.import': 'Upload JSON',

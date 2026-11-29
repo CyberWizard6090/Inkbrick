@@ -12,6 +12,7 @@ interface SandboxNavProps {
   onLoadLarge(): void;
   onAddUnknown(): void;
   onShowShortcuts(): void;
+  onShowVersions(): void;
   onExportJson(): void;
   onImportJson(): void;
   onResetData(): void;
@@ -33,6 +34,7 @@ export function SandboxNav({
   onLoadLarge,
   onAddUnknown,
   onShowShortcuts,
+  onShowVersions,
   onExportJson,
   onImportJson,
   onResetData,
@@ -54,6 +56,7 @@ export function SandboxNav({
         debug={debug}
         onToggleDebug={onToggleDebug}
         onShowShortcuts={onShowShortcuts}
+        onShowVersions={onShowVersions}
         onExportJson={onExportJson}
         onImportJson={onImportJson}
         onResetData={onResetData}

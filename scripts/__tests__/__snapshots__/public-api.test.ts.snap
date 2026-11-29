@@ -337,6 +337,8 @@ exports[`public API of the packages > @inkbrick/engine 1`] = `
   "type RangeFormats",
   "replaceMatches",
   "type ReplaceTextPayload",
+  "type RestoreDocumentPayload",
+  "type RestoreDocumentResult",
   "sanitizeFragment",
   "searchPattern",
   "type SelectionListener",
@@ -622,6 +624,20 @@ exports[`public API of the packages > @inkbrick/engine/internal (not public) 1`]
 ]
 `;
 
+exports[`public API of the packages > @inkbrick/engine/versions 1`] = `
+[
+  "type AutoSaveOptions",
+  "compareSnapshots",
+  "memoryVersionStorage",
+  "RestoreDocumentCommand",
+  "type SnapshotDiff",
+  "VersionHistory",
+  "type VersionHistoryOptions",
+  "type VersionInfo",
+  "type VersionStorage",
+]
+`;
+
 exports[`public API of the packages > @inkbrick/locales 1`] = `
 [
   "type AppMessages",
@@ -848,6 +864,8 @@ exports[`public API of the packages > @inkbrick/react 1`] = `
   "useReadOnly",
   "useT",
   "useWordCount",
+  "VersionHistoryPanel",
+  "type VersionHistoryPanelProps",
   "virtualRenderer",
   "type VirtualRendererOptions",
   "WordCount",

@@ -32,6 +32,8 @@ export const ru: Readonly<Record<SandboxKey, string>> = {
   'tools.debugHint': 'Дерево, JSON, экспорт, лог команд, курсор, проверка целостности',
   'tools.shortcuts': 'Горячие клавиши',
   'tools.shortcutsHint': 'Справка по сочетаниям',
+  'tools.versions': 'История версий',
+  'tools.versionsHint': 'Сохранённые версии и автоснимки: просмотр, сравнение, восстановление',
   'tools.export': 'Скачать JSON',
   'tools.exportHint': 'Документ в файл .json',
   'tools.import': 'Загрузить JSON',

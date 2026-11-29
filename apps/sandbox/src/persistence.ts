@@ -1,10 +1,13 @@
 import type { Editor } from '@inkbrick/engine';
+import { memoryVersionStorage, type VersionStorage } from '@inkbrick/engine/versions';
 
 import type { SandboxMessage } from './i18n';
 import { createSandboxEditor, createSandboxSchema, parseSnapshot } from './sandboxEditor';
 
 const DB_NAME = 'inkbrick-sandbox';
 const STORE = 'documents';
+/** Версии документа (история версий): по записи `{ info, snapshot }` на версию. */
+const VERSIONS = 'versions';
 const DOCUMENT_KEY = 'document';
 const KEY_PREFIX = 'inkbrick-sandbox-';
 
@@ -34,9 +37,15 @@ let connection: Promise<IDBDatabase | null> | undefined;
 function open(): Promise<IDBDatabase | null> {
   connection ??= new Promise((resolve) => {
     try {
-      const request = indexedDB.open(DB_NAME, 1);
+      // Версия 2 добавила хранилище версий документа.
+      const request = indexedDB.open(DB_NAME, 2);
 
-      request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+
+        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+        if (!db.objectStoreNames.contains(VERSIONS)) db.createObjectStore(VERSIONS);
+      };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => resolve(null);
       request.onblocked = () => resolve(null);
@@ -52,6 +61,7 @@ function open(): Promise<IDBDatabase | null> {
 async function run<T>(
   mode: IDBTransactionMode,
   action: (store: IDBObjectStore) => IDBRequest<T>,
+  name: string = STORE,
 ): Promise<T | undefined> {
   const db = await open();
 
@@ -59,8 +69,8 @@ async function run<T>(
 
   return new Promise((resolve) => {
     try {
-      const transaction = db.transaction(STORE, mode);
-      const request = action(transaction.objectStore(STORE));
+      const transaction = db.transaction(name, mode);
+      const request = action(transaction.objectStore(name));
 
       transaction.oncomplete = () => resolve(request.result);
       transaction.onerror = () => resolve(undefined);
@@ -141,6 +151,35 @@ export function startAutosave(editor: Editor): () => void {
     clearTimeout(timer);
     window.removeEventListener('pagehide', flush);
     document.removeEventListener('visibilitychange', onVisibility);
+  };
+}
+
+type StoredVersion = {
+  readonly info: Parameters<VersionStorage['save']>[0];
+  readonly snapshot: Parameters<VersionStorage['save']>[1];
+};
+
+/**
+ * Хранилище истории версий песочницы — в той же базе IndexedDB, что и документ. Если сохранение выключено (тесты,
+ * `?persist=0`), версии живут в памяти до перезагрузки.
+ */
+export function createVersionStorage(): VersionStorage {
+  if (!persistenceEnabled()) return memoryVersionStorage();
+
+  return {
+    list: async () =>
+      (
+        (await run('readonly', (store) => store.getAll(), VERSIONS)) as StoredVersion[] | undefined
+      )?.map((record) => record.info) ?? [],
+    load: async (id) =>
+      ((await run('readonly', (store) => store.get(id), VERSIONS)) as StoredVersion | undefined)
+        ?.snapshot,
+    save: async (info, snapshot) => {
+      await run('readwrite', (store) => store.put({ info, snapshot }, info.id), VERSIONS);
+    },
+    remove: async (id) => {
+      await run('readwrite', (store) => store.delete(id), VERSIONS);
+    },
   };
 }
 

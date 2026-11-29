@@ -8,6 +8,10 @@ import type {
 
 import type { Fragment } from '../clipboard/types';
 import type {
+  RestoreDocumentPayload,
+  RestoreDocumentResult,
+} from '../commands/RestoreDocumentCommand';
+import type {
   BlockGroupPayload,
   BlockGroupResult,
   ConvertBlocksPayload,
@@ -148,6 +152,8 @@ export interface CommandMap {
   deleteText: { payload: DeleteTextPayload; result: CaretResult };
   deleteBackward: { payload: DeleteBackwardPayload; result: CaretResult | undefined };
   deleteForward: { payload: BlockTargetPayload; result: CaretResult | undefined };
+  /** Есть после `new VersionHistory(editor)` или `editor.dispatcher.register(RestoreDocumentCommand)` (`@inkbrick/engine/versions`). */
+  restoreDocument: { payload: RestoreDocumentPayload; result: RestoreDocumentResult };
   splitBlock: { payload: SplitBlockPayload; result: CaretResult };
   morphBlock: { payload: MorphBlockPayload; result: CaretResult };
   replaceText: { payload: ReplaceTextPayload; result: CaretResult };

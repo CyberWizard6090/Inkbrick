@@ -49,6 +49,10 @@ export type {
   MoveBlocksPayload,
   SetBlockBackgroundsPayload,
 } from './commands/BlockGroupCommands';
+export type {
+  RestoreDocumentPayload,
+  RestoreDocumentResult,
+} from './commands/RestoreDocumentCommand';
 
 // Свои команды и блоки.
 export type { AnyCommand, Command, CommandContext } from './commands';

@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./internal": "./src/internal.ts",
     "./html": "./src/html.ts",
+    "./versions": "./src/versions.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -40,6 +41,10 @@
       "./html": {
         "types": "./dist/html.d.ts",
         "import": "./dist/html.js"
+      },
+      "./versions": {
+        "types": "./dist/versions.d.ts",
+        "import": "./dist/versions.js"
       },
       "./package.json": "./package.json"
     }

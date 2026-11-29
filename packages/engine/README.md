@@ -59,6 +59,9 @@ semantic versioning.
 `htmlToFragment(html, { parser })` on a server, where `parser` is any object with `parseFromString` (for example
 `new (new JSDOM('').window.DOMParser)()` from jsdom, or linkedom's `DOMParser`). It is a separate entry so that an editor can load it lazily.
 
+`@inkbrick/engine/versions` keeps a version history of the document: named versions and automatic snapshots in a storage
+you provide (`VersionHistory`), comparison by blocks (`compareSnapshots`) and restoring a version as one undoable edit.
+
 `@inkbrick/engine/internal` holds the mechanisms behind it — single command objects, table and column helpers, merged
 cell ranges. `@inkbrick/react` uses them; they are **not** a public contract and may change in any release. If an
 application needs one of them, open an issue: that is a reason to widen the public entry.

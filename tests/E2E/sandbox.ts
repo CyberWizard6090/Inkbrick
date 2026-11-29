@@ -8,6 +8,7 @@ export async function useTool(
     | 'add-unknown'
     | 'toggle-debug'
     | 'show-shortcuts'
+    | 'show-versions'
     | 'export-json'
     | 'import-json'
     | 'reset-data',
