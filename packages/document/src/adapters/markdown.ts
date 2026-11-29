@@ -15,6 +15,7 @@ import {
   headingLevel,
   isOrdered,
   isTodo,
+  lastFootnoteNumbers,
   plainOf,
   stringProp,
   type ExportNode,
@@ -139,8 +140,73 @@ const softBreaks = (text: string) => text.replace(/ {2}\n/g, '\n');
  * Таблица — таблица GFM (`| a | b |`).
  */
 export function toMarkdown(document: Document, options: ExportOptions = {}): string {
+  return layoutMarkdown(markdownParts(document, options)).text;
+}
+
+/** Часть вывода Markdown: блок верхнего уровня дерева экспорта (со всеми потомками) и его текст. */
+export interface MarkdownPart {
+  readonly node: ExportNode;
+  readonly text: string;
+  /** Пункт списка: соседние пункты разделяет перевод строки, а не пустая строка. */
+  readonly list: boolean;
+}
+
+export interface MarkdownParts {
+  /** Строка заголовка страницы (`# …`) или `undefined`, если его нет. */
+  readonly title: string | undefined;
+  readonly parts: readonly MarkdownPart[];
+  /** Номера сносок вывода по их коду. */
+  readonly footnotes: ReadonlyMap<string, number>;
+}
+
+/** Текст Markdown и строки, которые занимает каждая часть (`part: null` — заголовок страницы). */
+export interface MarkdownLayout {
+  readonly text: string;
+  /** Полуинтервал строк `[start, end)`; пустая строка-разделитель после части входит в неё. */
+  readonly spans: ReadonlyArray<{
+    readonly part: MarkdownPart | null;
+    readonly start: number;
+    readonly end: number;
+  }>;
+}
+
+/** Склеивает части в текст: блоки разделяет пустая строка, пункты одного списка — перевод строки. */
+export function layoutMarkdown({ title, parts }: MarkdownParts): MarkdownLayout {
+  const pieces: Array<{ part: MarkdownPart | null; text: string; list: boolean }> = [];
+
+  if (title !== undefined) pieces.push({ part: null, text: title, list: false });
+  for (const part of parts) if (part.text !== '') pieces.push({ part, ...part });
+
+  const spans: Array<{ part: MarkdownPart | null; start: number; end: number }> = [];
+  const texts: string[] = [];
+  let line = 0;
+
+  pieces.forEach((piece, index) => {
+    const next = pieces[index + 1];
+    const start = line;
+
+    line += piece.text.split('\n').length;
+    texts.push(piece.text);
+
+    if (next) {
+      const blank = !(piece.list && next.list);
+
+      texts.push(blank ? '\n\n' : '\n');
+      if (blank) line++;
+    }
+
+    spans.push({ part: piece.part, start, end: line });
+  });
+
+  const text = texts.join('');
+
+  return { text: text === '' ? '' : `${text}\n`, spans };
+}
+
+/** Части Markdown документа по блокам верхнего уровня: из них `toMarkdown` склеивает текст. */
+export function markdownParts(document: Document, options: ExportOptions = {}): MarkdownParts {
   const { nodes, title } = buildExportTree(document, options);
-  const chunks: string[] = title ? [`# ${escapeText(title).replace(/\s*\n\s*/g, ' ')}`] : [];
+  const footnotes = lastFootnoteNumbers();
 
   const headings = collectHeadings(nodes);
   const renderOutline = (items: readonly OutlineItem[], depth: number): string[] =>
@@ -201,11 +267,15 @@ export function toMarkdown(document: Document, options: ExportOptions = {}): str
     }
   };
 
-  const renderList = (items: readonly ExportNode[], depth: number): string => {
-    const lines: string[] = [];
+  // Строки каждого пункта по отдельности: нумерация идёт сквозь весь список.
+  const renderItems = (items: readonly ExportNode[], depth: number): string[][] => {
+    const out: string[][] = [];
     let ordinal = 0;
 
     for (const { block, children } of items) {
+      const lines: string[] = [];
+
+      out.push(lines);
       ordinal = isOrdered(block) ? ordinal + 1 : 0;
 
       const marker = isTodo(block)
@@ -228,8 +298,13 @@ export function toMarkdown(document: Document, options: ExportOptions = {}): str
       }
     }
 
-    return lines.join('\n');
+    return out;
   };
+
+  const renderList = (items: readonly ExportNode[], depth: number): string =>
+    renderItems(items, depth)
+      .map((lines) => lines.join('\n'))
+      .join('\n');
 
   // Переключатель — `<details>`: Markdown в нём начинается после пустой строки, поэтому вложенные блоки пишутся как обычно.
   const renderNodes = (items: readonly ExportNode[]): string[] => {
@@ -274,9 +349,30 @@ export function toMarkdown(document: Document, options: ExportOptions = {}): str
     return out;
   };
 
-  chunks.push(...renderNodes(nodes));
+  const parts: MarkdownPart[] = [];
 
-  const result = chunks.filter((chunk) => chunk !== '').join('\n\n');
+  for (const group of groupSiblings(nodes)) {
+    if (group.list) {
+      renderItems(group.nodes, 0).forEach((lines, index) =>
+        parts.push({ node: group.nodes[index], text: lines.join('\n'), list: true }),
+      );
+      continue;
+    }
 
-  return result === '' ? '' : `${result}\n`;
+    const node = group.nodes[0];
+
+    parts.push({
+      node,
+      text: renderNodes([node])
+        .filter((chunk) => chunk !== '')
+        .join('\n\n'),
+      list: false,
+    });
+  }
+
+  return {
+    title: title ? `# ${escapeText(title).replace(/\s*\n\s*/g, ' ')}` : undefined,
+    parts,
+    footnotes,
+  };
 }
