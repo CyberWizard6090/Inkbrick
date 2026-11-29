@@ -100,7 +100,7 @@ async function pasteText(page: Page, text: string) {
 test.describe('50 000 blocks', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await measure(page, 'open 50 000 blocks', 8000, async () => {
+    await measure(page, 'open 50 000 blocks', 2000, async () => {
       await useTool(page, 'load-large');
       await expect(page.locator('.editable[data-id="large-0"]')).toBeVisible();
     });
@@ -114,7 +114,7 @@ test.describe('50 000 blocks', () => {
     await page.keyboard.press('End');
 
     const before = await textOf(page, 'large-10');
-    const { ms, longest } = await measure(page, `type ${text.length} characters`, 6000, () =>
+    const { ms, longest } = await measure(page, `type ${text.length} characters`, 1500, () =>
       page.keyboard.type(text),
     );
 
@@ -122,8 +122,82 @@ test.describe('50 000 blocks', () => {
     expect(await textOf(page, 'large-10')).toHaveLength(before.length + text.length);
     expect(await textOf(page, 'large-10')).toContain(text);
     // Каждая клавиша — не дольше кадра-двух в среднем, и ни одна не подвешивает страницу.
-    expect(ms / text.length).toBeLessThan(40 * SCALE);
-    expect(longest).toBeLessThan(250 * SCALE);
+    expect(ms / text.length).toBeLessThan(12 * SCALE);
+    expect(longest).toBeLessThan(100 * SCALE);
+  });
+
+  test('every key answers within a frame or two (interaction to next paint)', async ({ page }) => {
+    await page.locator('.editable[data-id="large-20"]').click();
+    await page.keyboard.press('End');
+    // Event Timing: длительность каждого события ввода от нажатия до следующей отрисовки — то, что видит человек (INP).
+    await page.evaluate(() => {
+      const w = window as unknown as { __events: number[]; __eventObserver?: PerformanceObserver };
+
+      w.__events = [];
+      w.__eventObserver = new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) w.__events.push(entry.duration);
+      });
+      w.__eventObserver.observe({
+        type: 'event',
+        durationThreshold: 16,
+        buffered: false,
+      } as PerformanceObserverInit);
+    });
+    await page.keyboard.type('interaction latency check '.repeat(2));
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Backspace');
+    await settle(page);
+
+    const worst = await page.evaluate(() => {
+      const w = window as unknown as { __events: number[]; __eventObserver?: PerformanceObserver };
+
+      w.__eventObserver?.disconnect();
+
+      return Math.round(Math.max(0, ...w.__events));
+    });
+
+    results.push({ scenario: 'worst key interaction', ms: worst, budget: 100, longest: worst });
+    // «Хорошо» у INP — до 200 мс; редактору нужно с запасом: не дольше 100 мс на любую клавишу.
+    expect(worst).toBeLessThan(100 * SCALE);
+  });
+
+  test('scrolling through the document stays smooth', async ({ page }) => {
+    const FRAMES = 60;
+    // 60 кадров подряд, в каждом — прокрутка на целый экран (быстрый рывок колесом): распорки сменяются блоками на каждом кадре.
+    const { ms, longest } = await measure(
+      page,
+      `scroll ${FRAMES} frames, a screen each`,
+      2000,
+      () =>
+        page.evaluate(
+          (frames) =>
+            new Promise<void>((resolve) => {
+              let left = frames;
+              const step = () => {
+                scrollBy(0, innerHeight * 3);
+                if (--left === 0) resolve();
+                else requestAnimationFrame(step);
+              };
+
+              requestAnimationFrame(step);
+            }),
+          FRAMES,
+        ),
+    );
+
+    // В среднем кадр — не дольше двух кадров 60 Гц, и ни один не подвешивает страницу.
+    expect(ms / FRAMES).toBeLessThan(33 * SCALE);
+    expect(longest).toBeLessThan(100 * SCALE);
+  });
+
+  test('the slash menu opens at once in a large document', async ({ page }) => {
+    await page.locator('.editable[data-id="large-30"]').click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await measure(page, 'open the slash menu', 300, async () => {
+      await page.keyboard.type('/');
+      await expect(page.getByTestId('slash-menu')).toBeVisible();
+    });
   });
 
   test('Enter and Backspace in the middle of the document', async ({ page }) => {
@@ -148,11 +222,11 @@ test.describe('50 000 blocks', () => {
 
     await page.locator(`.editable[data-id="${id}"]`).click();
     await page.keyboard.press('End');
-    await measure(page, '50 × Enter', 5000, async () => {
+    await measure(page, '50 × Enter', 2500, async () => {
       for (let i = 0; i < 50; i++) await page.keyboard.press('Enter');
     });
     expect(await noteChildren(page)).toBe(50_050);
-    await measure(page, '50 × Backspace', 5000, async () => {
+    await measure(page, '50 × Backspace', 2500, async () => {
       for (let i = 0; i < 50; i++) await page.keyboard.press('Backspace');
     });
     expect(await noteChildren(page)).toBe(50_000);
@@ -165,12 +239,10 @@ test.describe('50 000 blocks', () => {
     // Выбраны все блоки (в DOM из них только видимые).
     await expect(page.locator('[data-picked]').first()).toBeVisible();
 
-    await measure(page, 'delete 50 000 picked blocks', 3000, () =>
-      page.keyboard.press('Backspace'),
-    );
+    await measure(page, 'delete 50 000 picked blocks', 800, () => page.keyboard.press('Backspace'));
     expect(await noteChildren(page)).toBe(1);
 
-    await measure(page, 'undo the deletion', 5000, async () => {
+    await measure(page, 'undo the deletion', 800, async () => {
       await page.evaluate(() => window.__inkbrick!.main.editor.undo());
       await expect(page.locator('.editable[data-id="large-0"]')).toHaveCount(1);
     });
@@ -190,12 +262,12 @@ test('paste 5000 paragraphs into an empty document', async ({ page }) => {
 
   const lines = Array.from({ length: 5000 }, (_, i) => `Pasted line ${i}`);
 
-  await measure(page, 'paste 5000 lines', 4000, async () => {
+  await measure(page, 'paste 5000 lines', 2000, async () => {
     await pasteText(page, lines.join('\n'));
     await expect.poll(() => noteChildren(page)).toBeGreaterThanOrEqual(5000);
   });
 
-  await measure(page, 'undo the paste', 3000, async () => {
+  await measure(page, 'undo the paste', 500, async () => {
     await page.evaluate(() => void window.__inkbrick!.main.editor.undo());
   });
   expect(await noteChildren(page)).toBeLessThanOrEqual(2);
@@ -204,7 +276,7 @@ test('paste 5000 paragraphs into an empty document', async ({ page }) => {
 test('a table of 100 × 20 cells', async ({ page }) => {
   await page.goto('/');
 
-  await measure(page, 'build and draw a 100 × 20 table', 8000, async () => {
+  await measure(page, 'build and draw a 100 × 20 table', 1500, async () => {
     await page.evaluate(() => {
       const { editor } = window.__inkbrick!.main;
       const { document: doc } = editor;
@@ -239,12 +311,12 @@ test('a table of 100 × 20 cells', async ({ page }) => {
 
   await cell.click();
 
-  const { ms, longest } = await measure(page, 'type 60 characters in a cell', 4000, () =>
+  const { ms, longest } = await measure(page, 'type 60 characters in a cell', 2000, () =>
     page.keyboard.type('x'.repeat(60)),
   );
 
-  expect(ms / 60).toBeLessThan(40 * SCALE);
-  expect(longest).toBeLessThan(250 * SCALE);
+  expect(ms / 60).toBeLessThan(20 * SCALE);
+  expect(longest).toBeLessThan(100 * SCALE);
   await expect(cell).toHaveText('x'.repeat(60));
 });
 
@@ -253,7 +325,7 @@ test('300 images: draw them and walk through all of them in the viewer', async (
 
   await page.goto('/');
 
-  await measure(page, `insert and draw ${COUNT} images`, 6000, async () => {
+  await measure(page, `insert and draw ${COUNT} images`, 1500, async () => {
     await page.evaluate((count) => {
       const canvas = document.createElement('canvas');
 
@@ -292,12 +364,12 @@ test('300 images: draw them and walk through all of them in the viewer', async (
 
   await expect(viewer.locator('img')).toHaveAttribute('alt', 'image 0');
 
-  const { ms } = await measure(page, `viewer: next × ${COUNT - 1}`, 8000, async () => {
+  const { ms } = await measure(page, `viewer: next × ${COUNT - 1}`, 3000, async () => {
     for (let i = 1; i < COUNT; i++) await page.keyboard.press('ArrowRight');
     await expect(viewer.locator('img')).toHaveAttribute('alt', `image ${COUNT - 1}`);
   });
 
-  expect(ms / COUNT).toBeLessThan(25 * SCALE);
+  expect(ms / COUNT).toBeLessThan(10 * SCALE);
   await page.keyboard.press('Escape');
   await expect(viewer).toHaveCount(0);
 });

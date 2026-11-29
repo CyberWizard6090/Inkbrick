@@ -3,6 +3,9 @@
 // `pnpm size:dist` (после `pnpm build:packages`) — то же по собранным `dist`, то есть по тому, что уходит в npm: сборка
 // пакета не должна мешать приложению выбрасывать неиспользуемое и грузить лениво то, что ленивое в исходниках.
 import { build } from 'esbuild';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -80,6 +83,12 @@ const cases = [
   },
 ];
 
+/**
+ * Бюджеты замера через Vite (ниже): основной чанк, который приложение грузит сразу. Это главные цифры для пользователя
+ * библиотеки; бюджеты esbuild выше нужны для своих причин (сборка пакетов tsup, `pnpm size:dist`).
+ */
+const viteBudgets = { react: 59.5, app: 83 };
+
 let failed = false;
 
 for (const { name, budget, code, bundled = [] } of cases) {
@@ -136,6 +145,86 @@ for (const { name, budget, code, bundled = [] } of cases) {
     `${ok ? '✓' : '✗'} ${name}: ${(now.min / 1024).toFixed(1)} KB min, ${gzip.toFixed(1)} KB gzip (budget ${budget} KB)` +
       (lazy.min > 0 ? `; lazy chunks ${(lazy.gzip / 1024).toFixed(1)} KB gzip` : ''),
   );
+}
+
+/*
+ * Тот же замер сборщиком приложения — Vite (Rolldown), как собирают пользователи. esbuild раскладывает код по чанкам
+ * целыми файлами и тянет в основной чанк то, что нужно только ленивому (экспорт Markdown для режима исходника),
+ * Rolldown — после удаления неиспользуемого. Бюджеты здесь свои: это то, что приложение на самом деле грузит сразу.
+ */
+const viteCases = [
+  { name: 'react (Vite)', budget: viteBudgets.react, source: cases.at(-1) },
+  { name: 'app: editor with zod (Vite)', budget: viteBudgets.app, source: cases[2] },
+];
+
+if (!dist) {
+  const { build: viteBuild } = await import('vite');
+  const root = mkdtempSync(join(tmpdir(), 'inkbrick-size-'));
+
+  try {
+    for (const { name, budget, source } of viteCases) {
+      const entry = join(root, 'entry.ts');
+
+      writeFileSync(entry, source.code);
+
+      const result = await viteBuild({
+        configFile: false,
+        logLevel: 'silent',
+        root,
+        resolve: {
+          // Подпути раньше самих пакетов: алиасы проверяются по порядку.
+          alias: Object.entries(alias)
+            .sort(([a], [b]) => b.length - a.length)
+            .map(([find, replacement]) => ({
+              find: new RegExp(`^${find.replace(/[/.]/g, '\\$&')}(/.*)?$`),
+              replacement: `${replacement}$1`,
+            })),
+          dedupe: ['react', 'react-dom'],
+        },
+        build: {
+          write: false,
+          modulePreload: false,
+          reportCompressedSize: false,
+          rolldownOptions: {
+            input: entry,
+            external: external.filter((item) => !(source.bundled ?? []).includes(item)),
+          },
+        },
+      });
+      const chunks = (Array.isArray(result) ? result[0] : result).output.filter(
+        (item) => item.type === 'chunk',
+      );
+      const byName = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+      const eager = new Set();
+      const visit = (chunk) => {
+        if (eager.has(chunk)) return;
+        eager.add(chunk);
+        for (const imported of chunk.imports) if (byName.has(imported)) visit(byName.get(imported));
+      };
+
+      visit(chunks.find((chunk) => chunk.isEntry));
+
+      const size = (list) =>
+        list.reduce(
+          (total, chunk) => ({
+            min: total.min + Buffer.byteLength(chunk.code),
+            gzip: total.gzip + gzipSync(chunk.code).length,
+          }),
+          { min: 0, gzip: 0 },
+        );
+      const now = size([...eager]);
+      const lazy = size(chunks.filter((chunk) => !eager.has(chunk)));
+      const gzip = now.gzip / 1024;
+      const ok = gzip <= budget;
+
+      failed ||= !ok;
+      console.log(
+        `${ok ? '✓' : '✗'} ${name}: ${(now.min / 1024).toFixed(1)} KB min, ${gzip.toFixed(1)} KB gzip (budget ${budget} KB); lazy chunks ${(lazy.gzip / 1024).toFixed(1)} KB gzip`,
+      );
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 }
 
 if (failed) process.exitCode = 1;
