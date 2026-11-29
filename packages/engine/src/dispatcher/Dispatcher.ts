@@ -16,8 +16,17 @@ import type {
 
 export { PinnedBlockError } from './afterCommand';
 
+/** Выполненная команда (`Editor.subscribeCommands`). */
+export interface CommandEvent {
+  readonly type: string;
+  readonly payload: unknown;
+  readonly result: unknown;
+}
+
 interface BatchState {
   transaction: Transaction;
+  /** Выполненные в batch команды: о них сообщается после записи всей транзакции. */
+  executed: CommandEvent[];
   before?: CaretResult;
   after?: CaretResult;
 }
@@ -86,7 +95,10 @@ export class Dispatcher {
     if (this.batchState) {
       const state = this.batchState;
       const before = caretBefore(type, payload);
-      const result = this.run(command, type, payload, state.transaction);
+      const ran = this.run(command, type, payload, state.transaction);
+      const result = ran?.result;
+
+      if (ran) state.executed.push({ type, payload, result });
 
       if (result !== undefined) {
         state.before ??= before;
@@ -96,9 +108,11 @@ export class Dispatcher {
       return result;
     }
 
+    let ran: { result: unknown } | undefined;
+
     try {
-      return this.engine.store.transact(
-        (transaction) => this.run(command, type, payload, transaction),
+      const result = this.engine.store.transact(
+        (transaction) => (ran = this.run(command, type, payload, transaction))?.result,
         {
           mergeKey: mergeKeyOf(type, payload),
           mergeWindowMs: hasExplicitMergeKey(payload) ? Infinity : undefined,
@@ -108,6 +122,10 @@ export class Dispatcher {
           }),
         },
       );
+
+      if (ran) this.notify([{ type, payload, result }]);
+
+      return result;
     } catch (error) {
       if (error instanceof PinnedBlockError) return undefined;
 
@@ -144,9 +162,9 @@ export class Dispatcher {
 
     let state: BatchState | undefined;
 
-    return this.engine.store.transact(
+    const result = this.engine.store.transact(
       (transaction) => {
-        state = { transaction };
+        state = { transaction, executed: [] };
         this.batchState = state;
 
         try {
@@ -161,9 +179,47 @@ export class Dispatcher {
         describe: () => ({ before: state?.before, after: state?.after }),
       },
     );
+
+    if (state) this.notify(state.executed);
+
+    return result;
   }
 
-  private run(command: AnyCommand, type: string, payload: unknown, transaction: Transaction) {
+  private readonly listeners = new Set<(event: CommandEvent) => void>();
+
+  /** Подписка на выполненные команды, после записи транзакции (см. `Editor.subscribeCommands`). */
+  subscribe(listener: (event: CommandEvent) => void): () => void {
+    this.listeners.add(listener);
+
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private notify(events: readonly CommandEvent[]): void {
+    for (const event of events) {
+      for (const listener of [...this.listeners]) {
+        try {
+          listener(event);
+        } catch (error) {
+          // Ошибка подписчика не отменяет выполненную команду и не мешает остальным; видна как необработанная.
+          if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
+          else
+            queueMicrotask(() => {
+              throw error;
+            });
+        }
+      }
+    }
+  }
+
+  /** `undefined` — команда отклонена; иначе — выполнена (её результат может быть и `undefined`: команда без результата). */
+  private run(
+    command: AnyCommand,
+    type: string,
+    payload: unknown,
+    transaction: Transaction,
+  ): { result: unknown } | undefined {
     if (!this.accepts(command, type, payload, transaction)) return undefined;
 
     const since = transaction.getChanges().length;
@@ -171,7 +227,7 @@ export class Dispatcher {
 
     for (const hook of this.afterCommand) hook(this.engine, transaction, since);
 
-    return result;
+    return { result };
   }
 
   private accepts(

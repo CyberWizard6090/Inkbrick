@@ -9,6 +9,7 @@
 // Редактор.
 export { Editor } from './editor';
 export type { EditorOptions, HistoryResult } from './editor';
+export type { CommandEvent } from './dispatcher';
 export type { Engine } from './editor';
 export type { Dispatcher } from './dispatcher';
 export { PinnedBlockError } from './dispatcher';
