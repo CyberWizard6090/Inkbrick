@@ -19,9 +19,8 @@ const settle = (page: Page) =>
   );
 
 /**
- * Цели меньше 24 × 24 px (2.5.8). Элемент меньше этого проверяется по тому, куда на самом деле попадает указатель: точки
- * на расстоянии 11 px от центра по четырём сторонам должны попадать в сам элемент (так учитывается невидимая область
- * нажатия).
+ * Цели меньше 24 × 24 px (2.5.8). Элемент меньше этого проверяется по тому, куда на самом деле попадает указатель: вокруг
+ * него должен найтись квадрат 24 × 24, весь попадающий в элемент (так учитывается невидимая область нажатия).
  * Исключения критерия: ссылки в тексте и цели, у которых есть равнозначная замена нужного размера (маркеры вставки
  * строк и столбцов, ручки ширины столбца — пункты и ползунок в меню строки и столбца).
  */
@@ -69,20 +68,27 @@ async function smallTargets(page: Page, scroll = false): Promise<string[]> {
         if (width === 0 || height === 0 || style.visibility === 'hidden') return false;
         if (Number(style.opacity) === 0 || style.pointerEvents === 'none') return false;
 
-        const x = left + width / 2;
-        const y = top + height / 2;
-
         // Элемент, которого не видно в точке его центра (закрыт другим), здесь не проверяется.
-        if (!hits(element, x, y)) return false;
+        if (!hits(element, left + width / 2, top + height / 2)) return false;
         // Не меньше 24 × 24 сам по себе — подходит.
         if (width >= 24 && height >= 24) return false;
 
-        return !(
-          hits(element, x - 11, y) &&
-          hits(element, x + 11, y) &&
-          hits(element, x, y - 11) &&
-          hits(element, x, y + 11)
-        );
+        // Есть ли квадрат 24 × 24, накрывающий элемент, все углы и центр которого попадают в него. Квадрат не обязан
+        // стоять по центру: область нажатия может расти в одну сторону (ручки таблицы — наружу от неё).
+        for (let x = Math.min(left, left + width - 24); x <= left; x++) {
+          for (let y = Math.min(top, top + height - 24); y <= top; y++) {
+            if (
+              hits(element, x + 1, y + 1) &&
+              hits(element, x + 23, y + 1) &&
+              hits(element, x + 1, y + 23) &&
+              hits(element, x + 23, y + 23) &&
+              hits(element, x + 12, y + 12)
+            )
+              return false;
+          }
+        }
+
+        return true;
       })
       .map((element) => {
         const { width, height } = element.getBoundingClientRect();
