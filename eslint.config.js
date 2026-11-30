@@ -132,8 +132,14 @@ export default [
         {
           patterns: [
             {
-              // Скрипт Web Worker проверки орфографии — публичный вход, его запускает само приложение.
-              group: ['**/packages/**', '@inkbrick/*/*', '!@inkbrick/spellcheck/worker*'],
+              // Публичные отдельные входы можно: скрипт Web Worker проверки орфографии (его запускает само приложение) и
+              // история версий движка.
+              group: [
+                '**/packages/**',
+                '@inkbrick/*/*',
+                '!@inkbrick/spellcheck/worker*',
+                '!@inkbrick/engine/versions',
+              ],
               message:
                 'The sandbox uses the public entry of a package only: import from "@inkbrick/react", not from its internals.',
             },

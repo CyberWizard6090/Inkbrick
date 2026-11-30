@@ -2,7 +2,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 
 import { Editor } from '@inkbrick/engine';
-import { readDocSelection, normalizeTokens, renderCode } from '@inkbrick/view';
+import { readDocSelection, renderCode } from '@inkbrick/view';
+import { normalizeTokens } from '@inkbrick/view/internal';
 
 import { DocumentView, EditorProvider, type CodeHighlighter } from '../src';
 import { loadDefaultHighlighter } from '../src/code/lazyHighlight';

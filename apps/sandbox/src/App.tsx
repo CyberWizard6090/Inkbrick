@@ -20,6 +20,7 @@ import {
 } from '@inkbrick/react';
 import { type DocumentSnapshot, type TextAttributes } from '@inkbrick/document';
 import type { Editor } from '@inkbrick/engine';
+import { VersionHistory } from '@inkbrick/engine/versions';
 import { InsertChildChange, SetBlockChange } from '@inkbrick/store';
 
 import { DebugPanel } from './components/DebugPanel';
@@ -31,11 +32,13 @@ import { createSandboxI18n, SandboxI18nContext } from './i18n';
 import { loadLargeDocument } from './largeDocument';
 import { SandboxNav } from './components/SandboxNav';
 import { ShortcutsHelp } from './components/ShortcutsHelp';
+import { VersionHistoryPanel } from './components/VersionHistoryPanel';
 import { availableLocales, initialLocale, persistLocale } from './locales';
 import { applyTheme, initialTheme, type Theme } from './theme';
 import { COUNTER, counterEvents } from './blocks/counter';
 import {
   clearSandboxStorage,
+  createVersionStorage,
   downloadDocument,
   saveDocument,
   type RestoredEditor,
@@ -351,6 +354,7 @@ export function App({ initial }: { initial: RestoredEditor }) {
   useEffect(() => saveEditorWidth(editorWidth), [editorWidth]);
   const [debug, setDebug] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
+  const [versionsOpen, setVersionsOpen] = useState(false);
   const [locale, setLocale] = useState(initialLocale);
   const [theme, setTheme] = useState<Theme>(initialTheme);
   // Проверка орфографии браузера: включена, `?spellcheck=off` отключает её при загрузке.
@@ -387,6 +391,14 @@ export function App({ initial }: { initial: RestoredEditor }) {
 
     return startAutosave(editor);
   }, [editor]);
+
+  // История версий документа: своя у каждого редактора (смена документа — новая история), версии лежат в IndexedDB.
+  const versions = useMemo(
+    () => new VersionHistory(editor, { storage: createVersionStorage() }),
+    [editor],
+  );
+
+  useEffect(() => () => versions.dispose(), [versions]);
 
   useEffect(() => {
     if (!notice) return;
@@ -490,6 +502,7 @@ export function App({ initial }: { initial: RestoredEditor }) {
           onLoadLarge={() => loadLargeDocument(editor)}
           onAddUnknown={() => addUnknownBlock(editor)}
           onShowShortcuts={() => setShortcuts(true)}
+          onShowVersions={() => setVersionsOpen(true)}
           onExportJson={() => downloadDocument(editor)}
           onImportJson={() => fileInput.current?.click()}
           onResetData={() => void resetData()}
@@ -516,6 +529,18 @@ export function App({ initial }: { initial: RestoredEditor }) {
           </div>
         </div>
         {shortcuts && <ShortcutsHelp onClose={() => setShortcuts(false)} />}
+        {versionsOpen && (
+          <VersionHistoryPanel
+            history={versions}
+            onClose={() => setVersionsOpen(false)}
+            preview={{
+              blocks: customBlocks,
+              locale,
+              locales: editorMessages,
+              components: folding.components,
+            }}
+          />
+        )}
       </EditorProvider>
       <NoticeBar notice={notice} onClose={() => setNotice(null)} />
     </SandboxI18nContext.Provider>

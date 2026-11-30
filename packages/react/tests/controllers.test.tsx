@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 
 import { Editor } from '@inkbrick/engine';
-import { BlockHandleController, ToolbarController } from '@inkbrick/view';
+import { BlockHandleController, ToolbarController } from '@inkbrick/view/internal';
 
 import { DocumentView, EditorProvider } from '../src';
 

@@ -8,6 +8,7 @@ interface ToolsMenuProps {
   debug: boolean;
   onToggleDebug(): void;
   onShowShortcuts(): void;
+  onShowVersions(): void;
   onExportJson(): void;
   onImportJson(): void;
   onResetData(): void;
@@ -20,6 +21,7 @@ export function ToolsMenu({
   debug,
   onToggleDebug,
   onShowShortcuts,
+  onShowVersions,
   onExportJson,
   onImportJson,
   onResetData,
@@ -64,6 +66,7 @@ export function ToolsMenu({
               <small>{t('tools.debugHint')}</small>
             </button>
             {item('show-shortcuts', 'tools.shortcuts', 'tools.shortcutsHint', onShowShortcuts)}
+            {item('show-versions', 'tools.versions', 'tools.versionsHint', onShowVersions)}
             <hr />
             {item('export-json', 'tools.export', 'tools.exportHint', onExportJson)}
             {item('import-json', 'tools.import', 'tools.importHint', onImportJson)}

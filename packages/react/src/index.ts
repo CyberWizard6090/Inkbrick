@@ -1,11 +1,10 @@
-export * from './context/EditorContext';
 export * from './context/EditorProvider';
 export { definePresentation } from './ui/presentation';
 export type { EditorPresentation } from './ui/presentation';
 export type { Spellchecker } from '@inkbrick/view';
 
 export * from './hooks/useEditor';
-export * from './hooks/useEditorView';
+export { useEditorView } from './hooks/useEditorView';
 export * from './hooks/useDocument';
 export * from './hooks/useBlock';
 export * from './hooks/useChildren';
@@ -123,7 +122,6 @@ export type {
 export { useEditorUI } from './ui/EditorUIContext';
 export { preloadEditorUI } from './ui/lazy';
 export { defaultBlockComponents } from './registry/defaultBlockComponents';
-export { resolveBlockComponent } from './registry/resolveBlockComponent';
 
 export { highlightCode, normalizeLanguage, HIGHLIGHT_LIMIT } from '@inkbrick/dom/code-highlight';
 export type {

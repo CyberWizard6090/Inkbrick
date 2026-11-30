@@ -19,11 +19,13 @@ const ENTRIES = {
   '@inkbrick/store': 'packages/store/src/index.ts',
   '@inkbrick/engine': 'packages/engine/src/index.ts',
   '@inkbrick/engine/html': 'packages/engine/src/html.ts',
+  '@inkbrick/engine/versions': 'packages/engine/src/versions.ts',
   '@inkbrick/engine/internal (not public)': 'packages/engine/src/internal.ts',
   '@inkbrick/dom': 'packages/dom/src/index.ts',
   '@inkbrick/spellcheck': 'packages/spellcheck/src/index.ts',
   '@inkbrick/locales': 'packages/locales/src/index.ts',
-  '@inkbrick/view': 'packages/view/src/index.ts',
+  '@inkbrick/view (experimental)': 'packages/view/src/index.ts',
+  '@inkbrick/view/internal (not public)': 'packages/view/src/internal.ts',
   '@inkbrick/react': 'packages/react/src/index.ts',
 };
 

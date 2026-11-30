@@ -390,13 +390,21 @@ test.describe('Image crop', () => {
   test('the crop window and the image tools pass the accessibility check', async ({ page }) => {
     await addImage(page);
 
-    const serious = async (selector: string) =>
-      (await new AxeBuilder({ page }).include(selector).analyze()).violations
+    const serious = async (selector: string) => {
+      // Контраст меряется после анимаций появления: на полупрозрачном кадре он всегда «плохой».
+      await page.evaluate(() =>
+        Promise.all(
+          document.getAnimations().map((animation) => animation.finished.catch(() => {})),
+        ),
+      );
+
+      return (await new AxeBuilder({ page }).include(selector).analyze()).violations
         .filter((violation) => ['serious', 'critical'].includes(violation.impact ?? ''))
         .map(
           (violation) =>
             violation.id + ' ' + violation.nodes.map((n) => n.html.slice(0, 90)).join(' / '),
         );
+    };
 
     await page.getByRole('button', { name: 'Shape' }).click();
     expect(await serious(cropper)).toEqual([]);

@@ -59,8 +59,12 @@ describe('boundaries: the library and the sandbox', () => {
     const offenders = sandbox.flatMap((file) =>
       importsOf(file)
         .filter((source) => /packages\//.test(source) || /^@inkbrick\/[a-z]+\/.+/.test(source))
-        // Скрипт Web Worker проверки орфографии — публичный вход пакета.
-        .filter((source) => !source.startsWith('@inkbrick/spellcheck/worker'))
+        // Публичные отдельные входы: скрипт Web Worker проверки орфографии и история версий движка.
+        .filter(
+          (source) =>
+            !source.startsWith('@inkbrick/spellcheck/worker') &&
+            source !== '@inkbrick/engine/versions',
+        )
         .map((source) => `${relative(ROOT, file)} → ${source}`),
     );
 

@@ -11,7 +11,8 @@ const stored = (page: Page) =>
   page.evaluate(
     () =>
       new Promise<string | null>((resolve) => {
-        const open = indexedDB.open('inkbrick-sandbox', 1);
+        // Без номера версии: какую базу создала песочница, ту и открываем (версия растёт с новыми хранилищами).
+        const open = indexedDB.open('inkbrick-sandbox');
 
         open.onupgradeneeded = () => open.result.createObjectStore('documents');
         open.onsuccess = () => {
@@ -30,7 +31,8 @@ const putStored = (page: Page, value: unknown) =>
   page.evaluate(
     (data) =>
       new Promise<void>((resolve) => {
-        const open = indexedDB.open('inkbrick-sandbox', 1);
+        // Без номера версии: какую базу создала песочница, ту и открываем (версия растёт с новыми хранилищами).
+        const open = indexedDB.open('inkbrick-sandbox');
 
         open.onupgradeneeded = () => open.result.createObjectStore('documents');
         open.onsuccess = () => {

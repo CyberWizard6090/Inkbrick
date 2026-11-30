@@ -3,7 +3,8 @@ import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { FORMULA_CHAR } from '@inkbrick/document';
 import { Editor } from '@inkbrick/engine';
-import { matchInlineFormula, renderInline, readDocSelection } from '@inkbrick/view';
+import { renderInline, readDocSelection } from '@inkbrick/view';
+import { matchInlineFormula } from '@inkbrick/view/internal';
 
 import { DocumentView, EditorProvider, mountFormula, type FormulaRenderer } from '../src';
 

@@ -46,6 +46,7 @@
 - [Переключатель (toggle)](docs/toggle.md)
 - [Сноски](docs/footnotes.md)
 - [Поиск и замена](docs/find-replace.md)
+- [История версий](docs/versions.md)
 - [Палитра команд](docs/command-palette.md)
 - [Теги `#tag`](docs/tags.md)
 - [Счётчик слов и символов](docs/word-count.md)

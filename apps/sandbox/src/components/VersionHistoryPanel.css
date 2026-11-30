@@ -1,0 +1,299 @@
+/* История версий песочницы: окно над затемнением — слева список версий, справа просмотр выбранной с подсветкой изменений. В слое inkbrick.ui, как остальной интерфейс редактора. */
+@layer inkbrick.ui {
+  :where([data-inkbrick-ui='versions-backdrop']) {
+    position: fixed;
+    inset: 0;
+    z-index: var(--inkbrick-z-dialog);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, 0.3);
+    animation: inkbrick-fade-in var(--inkbrick-appear-duration) var(--inkbrick-curve);
+  }
+
+  :where([data-inkbrick-ui='versions']) {
+    /* Цвет полоски у добавленных и изменённых блоков в просмотре. */
+    --inkbrick-version-added: var(--inkbrick-color-green);
+    --inkbrick-version-changed: var(--inkbrick-brand-bg);
+
+    display: flex;
+    box-sizing: border-box;
+    width: 1040px;
+    max-width: 100%;
+    height: 80vh;
+    border: 1px solid var(--inkbrick-stroke-2);
+    border-radius: var(--inkbrick-radius-surface);
+    background: var(--inkbrick-bg-1);
+    color: var(--inkbrick-fg-1);
+    font-family: var(--inkbrick-font-family);
+    font-size: var(--inkbrick-font-size-ui);
+    box-shadow: var(--inkbrick-shadow-16);
+    overflow: hidden;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='sidebar']) {
+    display: flex;
+    flex: 0 0 300px;
+    flex-direction: column;
+    min-height: 0;
+    border-inline-end: 1px solid var(--inkbrick-stroke-2);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='header']) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 12px 8px 16px;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='title']) {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  :where([data-inkbrick-ui='versions'] button) {
+    border: 1px solid transparent;
+    border-radius: var(--inkbrick-radius-control);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  :where([data-inkbrick-ui='versions'] button:hover) {
+    background: var(--inkbrick-bg-3);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='close']) {
+    width: 32px;
+    height: 32px;
+    font-size: 18px;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='save']),
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='rename']) {
+    display: flex;
+    gap: 8px;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='save']) {
+    padding: 0 12px 12px 16px;
+    border-bottom: 1px solid var(--inkbrick-stroke-2);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='rename']) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='name']) {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--inkbrick-stroke-2);
+    border-radius: var(--inkbrick-radius-control);
+    background: var(--inkbrick-bg-1);
+    color: inherit;
+    font: inherit;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='save-button']),
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='restore']) {
+    flex: none;
+    padding: 0 12px;
+    min-height: 32px;
+    background: var(--inkbrick-brand-bg);
+    color: var(--inkbrick-color-white);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='save-button']:hover),
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='restore']:hover) {
+    background: var(--inkbrick-brand-bg-hover);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='list']) {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    padding: 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    list-style: none;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='version']) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    border-radius: var(--inkbrick-radius-control);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='version'][aria-selected='true']) {
+    background: var(--inkbrick-brand-tint);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='open']) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    padding: 6px 8px;
+    text-align: start;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='version-title']) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-auto] [data-inkbrick-part='version-title']) {
+    color: var(--inkbrick-fg-2);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='version-time']) {
+    color: var(--inkbrick-fg-3);
+    font-size: var(--inkbrick-font-size-caption);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='actions']) {
+    display: flex;
+    flex: none;
+    opacity: 0;
+  }
+
+  :where(
+    [data-inkbrick-ui='versions']
+      [data-inkbrick-part='version']:hover
+      [data-inkbrick-part='actions']
+  ),
+  :where(
+    [data-inkbrick-ui='versions']
+      [data-inkbrick-part='version']:focus-within
+      [data-inkbrick-part='actions']
+  ),
+  :where(
+    [data-inkbrick-ui='versions']
+      [data-inkbrick-part='version'][aria-selected='true']
+      [data-inkbrick-part='actions']
+  ) {
+    opacity: 1;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='actions'] button) {
+    width: 28px;
+    height: 28px;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='preview']) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--inkbrick-bg-2);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='preview-bar']) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--inkbrick-stroke-2);
+    background: var(--inkbrick-bg-1);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='legend']) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    color: var(--inkbrick-fg-2);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='legend-item'][data-change])::before {
+    content: '';
+    display: inline-block;
+    width: 3px;
+    height: 0.9em;
+    margin-inline-end: 6px;
+    border-radius: 1px;
+    vertical-align: -1px;
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-change='added'])::before {
+    background: var(--inkbrick-version-added);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-change='changed'])::before {
+    background: var(--inkbrick-version-changed);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-change='removed'])::before {
+    background: var(--inkbrick-status-danger-fg);
+  }
+
+  :where([data-inkbrick-ui='versions'] [data-inkbrick-part='empty']) {
+    margin: auto;
+    padding: 16px;
+    color: var(--inkbrick-fg-3);
+    text-align: center;
+  }
+
+  :where([data-inkbrick-ui='versions-preview']) {
+    flex: 1;
+    min-height: 0;
+    padding: 24px 32px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Добавленные и изменённые блоки: полоска слева. Какие блоки — задаёт панель (`--inkbrick-version-mark`). */
+  :where([data-inkbrick-ui='versions-preview'] [data-block-id]) {
+    /* Отметку задаёт панель конкретным блокам; вложенные блоки её не наследуют. */
+    --inkbrick-version-mark: initial;
+    --inkbrick-version-marked: initial;
+
+    border-radius: 2px;
+    box-shadow: inset 3px 0 0 var(--inkbrick-version-mark, transparent);
+    background: color-mix(in srgb, var(--inkbrick-version-mark, transparent) 10%, transparent);
+    /* Отступ, только когда блок отмечен: полоска не прилипает к тексту. */
+    padding-inline-start: calc(min(1, var(--inkbrick-version-marked, 0)) * 10px);
+  }
+
+  /* Узкий экран: список сверху, просмотр под ним. */
+  @media (max-width: 720px) {
+    :where([data-inkbrick-ui='versions-backdrop']) {
+      padding: 0;
+    }
+
+    :where([data-inkbrick-ui='versions']) {
+      flex-direction: column;
+      height: 100%;
+      border: none;
+      border-radius: 0;
+    }
+
+    :where([data-inkbrick-ui='versions'] [data-inkbrick-part='sidebar']) {
+      flex: 0 0 auto;
+      max-height: 40%;
+      border-inline-end: none;
+      border-bottom: 1px solid var(--inkbrick-stroke-2);
+    }
+
+    :where([data-inkbrick-ui='versions'] [data-inkbrick-part='actions']) {
+      opacity: 1;
+    }
+
+    :where([data-inkbrick-ui='versions-preview']) {
+      padding: 16px;
+    }
+  }
+}

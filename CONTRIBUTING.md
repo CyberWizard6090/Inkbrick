@@ -63,9 +63,20 @@ no cycles.
 **Public API.** What a package's entry exports is its public contract. `scripts/__tests__/public-api.test.ts` keeps the
 list of exported names of every entry in a snapshot: a name that became public by accident (through `export *`) or
 disappeared fails the test. When the change is intended, update the snapshot (`pnpm vitest run scripts -u`) and note it
-in `CHANGELOG.md`. Prefer explicit named exports to `export *` in an entry. Mechanisms other packages need but
-applications should not rely on go to a separate `internal` entry (`@inkbrick/engine/internal`, used by
-`@inkbrick/react` only; the sandbox may not import it).
+in a changeset (`pnpm changeset`). Prefer explicit named exports to `export *` in an entry. The exception is a module that is
+also loaded lazily (`import('./blocks/CodeBlock')`): a named re-export makes bundlers put it into the main chunk, `export *`
+does not. `pnpm size` catches this. Mechanisms other packages need but
+applications should not rely on go to a separate `internal` entry (`@inkbrick/engine/internal`,
+`@inkbrick/view/internal`; used by other packages and tests only, the sandbox may not import them).
+
+**Stability for 1.0.** Each entry has one of three levels:
+
+- **stable** — `@inkbrick/document` (and `/markdown`), `store`, `engine` (and `/html`, `/versions`), `locales`, `dom`
+  (and its entries), `react`, `spellcheck`, and the `data-inkbrick-*` / CSS token contract of `styles`. Semantic
+  versioning: a removed or changed name is a major version.
+- **experimental** — `@inkbrick/view`. Its API was shaped by one binding (React) and may change in minor versions until a
+  second binding uses it.
+- **internal** — every `internal` entry. No guarantees; applications must not import it.
 
 A new **package** is worth it only when at least one of these is true:
 

@@ -50,8 +50,16 @@ async function formattingPanel(page: Page, format: 'color' | 'highlight') {
 
 async function blockMenu(page: Page) {
   await page.goto('/?lang=en');
-  await page.locator('.editable').first().hover();
-  await page.locator('[data-testid="block-handle"] [data-action="grip"]').click();
+
+  const grip = page.locator('[data-testid="block-handle"] [data-action="grip"]');
+
+  // Ручка блока — ленивый чанк: наведение до его загрузки ничего не показывает, наводим снова.
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await page.locator('.editable').first().hover();
+    await expect(grip).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await grip.click();
 
   return page.getByTestId('block-menu').locator('[data-inkbrick-part="swatches"]');
 }

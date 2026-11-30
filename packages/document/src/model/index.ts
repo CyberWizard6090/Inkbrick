@@ -5,4 +5,3 @@ export * from './BlockMeta';
 export * from './BlockProps';
 export * from './InlineNode';
 export * from './DocumentSnapshot';
-export * from './EditorSelection';

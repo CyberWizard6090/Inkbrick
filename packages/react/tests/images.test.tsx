@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 
 import { Editor, type CaretResult } from '@inkbrick/engine';
-import { UploadTracker } from '@inkbrick/view';
+import { UploadTracker } from '@inkbrick/view/internal';
 
 import { DocumentView, EditorProvider, normalizeImageUrl, uploadImage } from '../src';
 

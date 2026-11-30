@@ -3,7 +3,7 @@ import { act, cleanup } from '@testing-library/react';
 
 import { Editor } from '@inkbrick/engine';
 
-import { BlockHandleController } from '@inkbrick/view';
+import { BlockHandleController } from '@inkbrick/view/internal';
 import type { EditorView } from '@inkbrick/view';
 import {
   EXTERNAL_DRAG,
