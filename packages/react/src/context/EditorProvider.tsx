@@ -22,7 +22,7 @@ import type { ImageOptions } from '../images/types';
 import type { SlashMenuItem } from '../slash/types';
 import { EditorUIContext } from '../ui/EditorUIContext';
 import type { EditorPresentation } from '../ui/presentation';
-import type { BlockComponentRegistry, EditorSlots } from '../ui/types';
+import type { BlockComponentRegistry, EditorErrorInfo, EditorSlots } from '../ui/types';
 import type { FormattingMode } from '../context-menu/types';
 import { EditorContext, EditorViewContext } from './EditorContext';
 import { blockComponentsOf, type AnyReactBlockDefinition } from '../blocks/defineBlock';
@@ -61,6 +61,12 @@ export interface EditorProviderProps {
    * Держите функцию стабильной: смена функции перерисовывает все блоки кода.
    */
   readonly highlighter?: CodeHighlighter | false;
+  /**
+   * Ошибки внутри блоков: свой компонент бросил при отрисовке (на его месте показывается заглушка, остальной документ
+   * работает) или подсветчик кода упал (код показывается без раскраски). Сюда удобно подключить Sentry; без обработчика
+   * ошибка пишется в консоль. Держите функцию стабильной.
+   */
+  readonly onError?: (error: unknown, info: EditorErrorInfo) => void;
   /**
    * Отрисовка формул (блоки и встроенные): по умолчанию Temml → MathML, подгружается при первой формуле.
    * Свой подсчётчик (KaTeX, MathJax) — функция `(latex, target, { display }) => void | Promise<void>`;
@@ -127,6 +133,7 @@ export function EditorProvider({
   slashItems,
   keymap,
   highlighter,
+  onError,
   formulaRenderer,
   locale,
   locales,
@@ -224,6 +231,7 @@ export function EditorProvider({
         block.contextMenu ? [block.contextMenu] : [],
       ),
       readOnly,
+      onError,
     };
   }, [
     editor,
@@ -234,6 +242,7 @@ export function EditorProvider({
     slashItems,
     keymap,
     highlighter,
+    onError,
     formulaRenderer,
     locale,
     t,

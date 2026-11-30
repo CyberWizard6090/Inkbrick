@@ -5,6 +5,7 @@ import {
   createSchemaRegistry,
   deserializeDocument,
   footnoteBlockSchemas,
+  SNAPSHOT_VERSION,
   serializeDocument,
   tableBlockSchemas,
   toggleBlockSchemas,
@@ -44,8 +45,12 @@ function expectGolden(actual: string, file: string) {
 }
 
 describe('golden snapshots of saved documents', () => {
-  it('has at least the current format', () => {
-    expect(fixtures).toContain('v1-rich');
+  it('has a fixture for every snapshot format version, so a new format keeps the old files opening', () => {
+    for (let version = 1; version <= SNAPSHOT_VERSION; version++) {
+      expect(fixtures, `no fixture named v${version}-*`).toContainEqual(
+        expect.stringMatching(new RegExp(`^v${version}-`)),
+      );
+    }
   });
 
   for (const name of fixtures) {

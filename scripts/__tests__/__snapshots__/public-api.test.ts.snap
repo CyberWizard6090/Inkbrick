@@ -729,6 +729,7 @@ exports[`public API of the packages > @inkbrick/react 1`] = `
   "type DropSide",
   "Editable",
   "type EditableProps",
+  "type EditorErrorInfo",
   "type EditorPresentation",
   "EditorProvider",
   "type EditorProviderProps",

@@ -117,6 +117,7 @@ export type {
   BlockComponent,
   BlockComponentRegistry,
   EditorSlots,
+  EditorErrorInfo,
   EditorUIConfig,
   UnknownBlockViewProps,
 } from './ui/types';

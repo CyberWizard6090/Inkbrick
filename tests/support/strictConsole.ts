@@ -15,6 +15,7 @@ const NAMES = ['error', 'warn'] as const;
 let spies: Array<MockInstance<(...args: unknown[]) => void>> = [];
 let seen: string[] = [];
 let expected: RegExp[] = [];
+let allowed: RegExp[] = [];
 let matched = new Set<RegExp>();
 
 const format = (args: unknown[]) =>
@@ -28,9 +29,18 @@ export function expectConsole(...patterns: RegExp[]): void {
   expected.push(...patterns);
 }
 
+/**
+ * Сообщения, которые тест терпит, но не требует: они могут появиться или нет (React печатает пойманную границей ошибку
+ * не при каждом запуске и по-разному в версиях 18 и 19).
+ */
+export function allowConsole(...patterns: RegExp[]): void {
+  allowed.push(...patterns);
+}
+
 beforeEach(() => {
   seen = [];
   expected = [];
+  allowed = [];
   matched = new Set();
   spies = NAMES.map((name) =>
     vi.spyOn(console, name).mockImplementation((...args: unknown[]) => {
@@ -51,6 +61,7 @@ beforeEach(() => {
       const hit = expected.find((pattern) => pattern.test(text));
 
       if (hit) matched.add(hit);
+      else if (allowed.some((pattern) => pattern.test(text))) return;
       else seen.push(`console.${name}: ${text}`);
     }),
   );

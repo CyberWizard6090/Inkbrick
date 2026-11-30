@@ -1,12 +1,19 @@
 import { act, cleanup } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { z, type BlockSchema } from '@inkbrick/document';
 import type { CaretResult } from '@inkbrick/engine';
 
 import { defineBlock, type CustomBlockViewProps } from '../src';
-import { expectConsole } from '../../../tests/support/strictConsole';
+import { allowConsole, expectConsole } from '../../../tests/support/strictConsole';
+import { preloadContextMenu } from '../src/context-menu/ContextMenuHost';
+import { preloadFormulaPalette } from '../src/formula/LazyFormulaPalette';
 import { mountEditor } from './harness';
+
+// Другие ленивые чанки DocumentView грузит при монтировании: загружаем их заранее, чтобы не оборвать при завершении теста.
+beforeAll(async () => {
+  await Promise.all([preloadContextMenu(), preloadFormulaPalette()]);
+});
 
 afterEach(cleanup);
 
@@ -153,5 +160,38 @@ describe('a lazy chunk that fails to load', () => {
     await expect(module.preload()).resolves.toBe('loaded');
     expect(module.get()).toBe('loaded');
     process.off('unhandledRejection', unhandled);
+  });
+});
+
+describe('onError of the provider', () => {
+  it('receives a block that threw and a highlighter that threw, instead of the console', () => {
+    // Свой вывод библиотека заменяет на onError; ошибку, пойманную границей, всё равно печатает сам React.
+    allowConsole(/Boom from a custom block|The above error occurred in the <FragileView>/);
+
+    const calls: Array<[string, string, string]> = [];
+    const onError = (error: unknown, info: { source: string; flavour: string }) =>
+      calls.push([(error as Error).message, info.source, info.flavour]);
+
+    const { editor, ids } = mountEditor(['const x = 1;'], {
+      blocks: [fragile],
+      onError,
+      highlighter: () => {
+        throw new Error('highlighter exploded');
+      },
+    });
+
+    act(() => {
+      editor.dispatch({
+        type: 'convertBlock',
+        payload: { blockId: ids[0], flavour: 'block:code', props: { language: 'javascript' } },
+      });
+      editor.dispatch({
+        type: 'insertBlock',
+        payload: { flavour: 'test:fragile', afterId: ids[0], props: { broken: true } },
+      });
+    });
+
+    expect(calls).toContainEqual(['highlighter exploded', 'highlighter', 'block:code']);
+    expect(calls).toContainEqual(['Boom from a custom block', 'block', 'test:fragile']);
   });
 });

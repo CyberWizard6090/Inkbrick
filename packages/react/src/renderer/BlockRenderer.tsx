@@ -38,7 +38,7 @@ export const BlockRenderer = memo(function BlockRenderer({ id }: BlockRendererPr
   const editor = useEditor();
   const view = useEditorView();
   const readOnly = useReadOnly();
-  const { components, slots } = useEditorUI();
+  const { components, slots, onError } = useEditorUI();
   const selected = useSyncExternalStore(
     view.selection.subscribe,
     () => view.selection.isSelected(id),
@@ -148,7 +148,7 @@ export const BlockRenderer = memo(function BlockRenderer({ id }: BlockRendererPr
 
   if (Component) {
     return (
-      <BlockBoundary block={block}>
+      <BlockBoundary block={block} onError={onError}>
         <Component
           block={block}
           editor={editor}

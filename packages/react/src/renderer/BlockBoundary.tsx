@@ -3,9 +3,11 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import type { BaseBlock } from '@inkbrick/document';
 
 import { useT } from '../hooks/useT';
+import type { EditorErrorInfo } from '../ui/types';
 
 interface Props {
   readonly block: BaseBlock;
+  readonly onError?: (error: unknown, info: EditorErrorInfo) => void;
   readonly children: ReactNode;
 }
 
@@ -48,11 +50,16 @@ export class BlockBoundary extends Component<Props, State> {
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
     this.failedBlock = this.props.block;
-    console.error(
-      `[@inkbrick/react] Block "${this.props.block.flavour}" failed to render`,
-      error,
-      info.componentStack,
-    );
+
+    if (this.props.onError) {
+      this.props.onError(error, { source: 'block', flavour: this.props.block.flavour });
+    } else {
+      console.error(
+        `[@inkbrick/react] Block "${this.props.block.flavour}" failed to render`,
+        error,
+        info.componentStack,
+      );
+    }
   }
 
   componentDidUpdate() {

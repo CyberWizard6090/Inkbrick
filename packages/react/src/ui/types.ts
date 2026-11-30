@@ -60,11 +60,21 @@ export interface EditorSlots {
   readonly ContextMenu?: ComponentType<ContextMenuProps> | null;
 }
 
+/** Откуда пришла ошибка, о которой сообщает `onError`. */
+export interface EditorErrorInfo {
+  /** `block` — компонент блока бросил при отрисовке; `highlighter` — подсветчик кода бросил. */
+  readonly source: 'block' | 'highlighter';
+  /** Тип блока, в котором случилась ошибка. */
+  readonly flavour: string;
+}
+
 export interface EditorUIConfig {
   readonly components: BlockComponentRegistry;
   readonly slots: EditorSlots;
   readonly slashItems: readonly SlashMenuItem[];
   readonly highlighter: CodeHighlighter | null;
+  /** Куда сообщать об ошибках в блоках; без него — в консоль. */
+  readonly onError?: (error: unknown, info: EditorErrorInfo) => void;
   readonly formulaRenderer: FormulaRenderer | null;
   readonly locale: string;
   /**

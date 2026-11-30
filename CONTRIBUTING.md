@@ -55,10 +55,10 @@ tree shaking, as applications are built. The Vite numbers are what an applicatio
   documents, texts and HTML, and shrink a failure to a minimal counterexample. `FC_RUNS=2000 pnpm vitest run` runs more
   cases; a counterexample found this way goes into the regressions block as an ordinary test.
 - _Golden snapshots_ (`packages/document/__tests__/fixtures`): documents saved by earlier formats must open and export
-  exactly as before. Never edit a `*.snapshot.json`; when the format changes, write a migration. The expectations
+  exactly as before. Never edit a `*.snapshot.json`; when the format changes (`SNAPSHOT_VERSION`), keep the old fixtures, add a `v<N>-*` one for the new version (the test requires it) and write a migration. The expectations
   (`.md`, `.html`, `.txt`, `.resaved.json`) are regenerated with `UPDATE_GOLDEN=1` — read the git diff.
 - _Strict console_: a test that prints through `console.error` or `console.warn` fails (see above); an expected message is
-  declared with `expectConsole(/pattern/)`.
+  declared with `expectConsole(/pattern/)` (it must appear) or `allowConsole(/pattern/)` (it may appear).
 - _Leaks and failures_: `leaks.test.tsx` mounts and unmounts the editor and checks window/document listeners and garbage
   collection; `error-injection.test.tsx` and `versions-errors.test.ts` check that a throwing block, a refusing version
   store and a failing lazy chunk do not break the editor.
