@@ -71,6 +71,25 @@ jobs:
       - run: pnpm --filter @inkbrick/react add -D react@18.3.1 react-dom@18.3.1
       - run: pnpm --filter @inkbrick/react exec vitest run
 
+  node:
+    # Библиотека обещает Node >=22.18: проверяем самую старую и самую новую поддерживаемые версии.
+    name: Unit tests on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:unit
+      - run: pnpm build:packages
+
   load:
     name: Load tests
     runs-on: ubuntu-latest
