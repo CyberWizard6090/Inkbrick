@@ -89,6 +89,22 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:load:e2e
 
+  csp:
+    name: Strict CSP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      # Собранная песочница под политикой из SECURITY.md: любое нарушение (eval, inline-скрипт) роняет тест.
+      - run: pnpm build
+      - run: pnpm test:csp
+
   e2e:
     name: E2E (${{ matrix.browser }} ${{ matrix.shard }}/${{ matrix.total }})
     runs-on: ubuntu-latest

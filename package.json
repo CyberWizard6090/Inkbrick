@@ -36,6 +36,7 @@
     "test:visual": "playwright test -c tests/visual/playwright.config.ts",
     "test:visual:update": "playwright test -c tests/visual/playwright.config.ts --update-snapshots",
     "test:load": "vitest run --config tests/load/vitest.config.ts",
+    "test:csp": "playwright test -c tests/csp/playwright.config.ts",
     "test:load:e2e": "playwright test --config tests/load/playwright.config.ts",
     "changeset": "changeset",
     "version-packages": "changeset version"

@@ -1,3 +1,5 @@
+// Первым: настройка zod должна стоять раньше, чем библиотека построит свои схемы.
+import './zodForCsp';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
