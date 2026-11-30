@@ -150,6 +150,10 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
       - run: pnpm test:e2e --project=${{ matrix.browser }} --shard=${{ matrix.shard }}/${{ matrix.total }}
+      # Тест, прошедший только с повтора, не делает CI красным, но копит нестабильность: показываем такие тесты в сводке.
+      - name: Flaky test report
+        if: always()
+        run: node scripts/flaky-report.mjs test-results/e2e.json || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

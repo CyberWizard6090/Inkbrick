@@ -13,7 +13,12 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined,
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  reporter: [['list'], ['html', { open: 'never' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    // В CI ещё и JSON: по нему `scripts/flaky-report.mjs` собирает тесты, прошедшие только с повтора.
+    ...(process.env.CI ? [['json', { outputFile: 'test-results/e2e.json' }] as const] : []),
+  ],
 
   use: {
     baseURL,
