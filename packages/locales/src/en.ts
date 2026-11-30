@@ -26,6 +26,7 @@ export const en = {
   'block.callout.tone.danger': 'danger',
   'block.unknown.title': 'Unknown block type:',
   'block.unknown.hint': 'Register a component for it via',
+  'block.failed': 'This block could not be shown. Its data is untouched.',
 
   'image.options': 'Image options',
   'image.align': 'Alignment',

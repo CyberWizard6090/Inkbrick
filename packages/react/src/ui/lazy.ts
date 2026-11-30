@@ -25,14 +25,30 @@ export function lazyModule<T>(
   const listeners = new Set<() => void>();
 
   const module: LazyModule<T> = {
-    preload: () =>
-      (promise ??= load().then((loaded) => {
-        value = loaded;
+    preload: () => {
+      if (promise) return promise;
 
-        for (const listener of [...listeners]) listener();
+      const loading = load().then(
+        (loaded) => {
+          value = loaded;
 
-        return loaded;
-      })),
+          for (const listener of [...listeners]) listener();
+
+          return loaded;
+        },
+        (error: unknown) => {
+          // Чанк не загрузился (сеть, адрес устарел после выкладки): следующий вызов пробует снова.
+          promise = undefined;
+
+          throw error;
+        },
+      );
+
+      // Вызывающий, который не ждёт результата (`void module.preload()`), не получит необработанного отказа.
+      loading.catch(() => undefined);
+
+      return (promise = loading);
+    },
     get: () => value,
     subscribe(listener) {
       listeners.add(listener);

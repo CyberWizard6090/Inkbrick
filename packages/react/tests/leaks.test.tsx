@@ -23,8 +23,9 @@ function trackListeners(target: EventTarget) {
   const add = target.addEventListener.bind(target);
   const remove = target.removeEventListener.bind(target);
   const ids = new WeakMap<object, number>();
+  let nextId = 0;
   const keyOf = (type: string, listener: Listener, options?: boolean | AddEventListenerOptions) => {
-    if (!ids.has(listener)) ids.set(listener, ids.size + 1);
+    if (!ids.has(listener)) ids.set(listener, ++nextId);
 
     const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
 
@@ -97,6 +98,14 @@ describe('a mounted and unmounted editor leaves nothing behind', () => {
     const doc = trackListeners(document);
 
     try {
+      // Один прогон до замера: одноразовые общие обработчики (подсказки, ленивые чанки) ставятся при первом показе
+      // и живут всю страницу — это не утечка. Растущее с каждым монтированием — утечка.
+      const warm = mountEditor(['one', 'two', 'three'], { blocks: BLOCKS });
+
+      useIt(warm);
+      warm.unmount();
+      cleanup();
+
       const before = { win: win.count(), doc: doc.count() };
 
       for (let i = 0; i < 10; i++) {
@@ -107,11 +116,7 @@ describe('a mounted and unmounted editor leaves nothing behind', () => {
         cleanup();
       }
 
-      expect({
-        win: win.count(),
-        doc: doc.count(),
-        types: [...win.types(), ...doc.types()],
-      }).toEqual({ ...before, types: [] });
+      expect({ win: win.count(), doc: doc.count() }).toEqual(before);
     } finally {
       win.restore();
       doc.restore();
