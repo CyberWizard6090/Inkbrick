@@ -205,7 +205,9 @@ export function Select({
         className={className}
         data-inkbrick-part={part}
         data-value={value}
-        aria-label={label}
+        // В имени — и назначение, и видимое значение: имя, которое не содержит видимого текста кнопки, сбивает голосовое
+        // управление («нажми Python») — WCAG 2.5.3.
+        aria-label={`${label}: ${current?.label ?? value}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? `${id}-list` : undefined}
