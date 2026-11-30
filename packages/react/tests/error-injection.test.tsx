@@ -36,7 +36,7 @@ const fragile = defineBlock<FragileProps>({ schema, component: FragileView });
 describe('a block that throws while rendering', () => {
   it('shows a placeholder, leaves the other blocks working, and renders again once the block is fixed', () => {
     // React и сама библиотека сообщают об ошибке в консоль: это ожидаемо, а любое другое сообщение уронило бы тест.
-    expectConsole(/Boom from a custom block/);
+    expectConsole(/Boom from a custom block|The above error occurred in the <FragileView>/);
 
     const mounted = mountEditor(['before', 'after'], { blocks: [fragile] });
     const { editor, ids, root, type, caret } = mounted;
