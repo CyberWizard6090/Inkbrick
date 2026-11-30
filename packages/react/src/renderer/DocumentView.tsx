@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import { Announcer } from '../announce/Announcer';
 import { LazyBlockHandles } from '../block-handle/LazyBlockHandles';
@@ -10,6 +11,7 @@ import { useMarginClick } from '../editing/useMarginClick';
 import { useSelectionState } from '../editing/useSelectionState';
 import { useEditor } from '../hooks/useEditor';
 import { useEditorView } from '../hooks/useEditorView';
+import { useServerRendered } from '../hooks/useServerRendered';
 import { useReadOnly } from '../hooks/useReadOnly';
 import { useT } from '../hooks/useT';
 import { useEditorUI } from '../ui/EditorUIContext';
@@ -21,7 +23,12 @@ import { preloadIcons } from '../icons/Icon';
 import { SlashMenuHost } from '../slash/SlashMenuHost';
 import { ToolbarHost } from '../toolbar/ToolbarHost';
 import { BlockRenderer } from './BlockRenderer';
-import { DocumentRendererContext, fullRenderer, type DocumentRenderer } from './DocumentRenderer';
+import {
+  DocumentRendererContext,
+  fullRenderer,
+  headRenderer,
+  type DocumentRenderer,
+} from './DocumentRenderer';
 
 export interface DocumentViewProps {
   readonly label?: string;
@@ -40,14 +47,13 @@ export interface DocumentViewProps {
 // `renderer="virtual"` — отдельный чанк: приложению, которое рисует документ целиком, виртуальный список не нужен.
 const virtualModule = lazyModule(() => import('./virtual/defaultVirtualRenderer'));
 
-/** Пока чанк виртуального рендерера грузится (миллисекунды), блоки не рисуются: полное дерево большого документа хуже. */
-const loadingRenderer: DocumentRenderer = { ChildList: () => null };
-
 function resolveRenderer(
   renderer: DocumentViewProps['renderer'],
   virtual: DocumentRenderer | undefined,
+  serverRendered: boolean,
 ): DocumentRenderer {
-  if (renderer === 'virtual') return virtual ?? loadingRenderer;
+  // Серверный рендер и первый кадр гидратации рисуют одно и то же — начало документа, даже если чанк уже загружен.
+  if (renderer === 'virtual') return virtual && !serverRendered ? virtual : headRenderer;
   if (!renderer || renderer === 'full') return fullRenderer;
   return renderer;
 }
@@ -66,6 +72,7 @@ export function DocumentView({ label, renderer, announcements = true }: Document
   const readOnly = useReadOnly();
   const t = useT();
   const virtual = useLazy(virtualModule, renderer === 'virtual')?.defaultVirtualRenderer;
+  const serverRendered = useServerRendered();
 
   useEditorInput(ref, !readOnly);
   useSelectionSync(ref);
@@ -74,7 +81,7 @@ export function DocumentView({ label, renderer, announcements = true }: Document
   useSelectionState(ref);
   useClipboard(ref, readOnly);
 
-  useLayoutEffect(() => view.setRoot(ref.current), [view]);
+  useIsomorphicLayoutEffect(() => view.setRoot(ref.current), [view]);
 
   // Подсказки кнопок редактора — своя плашка в цветах темы вместо системной (`title`), одна на страницу.
   useEffect(() => installTooltips(), []);
@@ -121,7 +128,9 @@ export function DocumentView({ label, renderer, announcements = true }: Document
         aria-readonly={readOnly || undefined}
         data-readonly={readOnly || undefined}
       >
-        <DocumentRendererContext.Provider value={resolveRenderer(renderer, virtual)}>
+        <DocumentRendererContext.Provider
+          value={resolveRenderer(renderer, virtual, serverRendered)}
+        >
           <BlockRenderer id={editor.document.rootId} />
         </DocumentRendererContext.Provider>
       </div>

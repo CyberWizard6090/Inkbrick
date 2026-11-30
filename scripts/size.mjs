@@ -57,7 +57,8 @@ const cases = [
   {
     // Всё, что получает приложение с редактором, вместе с zod: так виден и вес зависимостей.
     name: 'app: editor with zod',
-    budget: 100, // +1,5 KB: Selection API; +0,5 KB: групповые команды движка (duplicateBlocks, moveBlocks, …); +0,5 KB: части в @inkbrick/dom и @inkbrick/locales — лишние границы чанков; +3,5 KB: режим исходного Markdown (см. ниже)
+    // +0,5 KB: серверный рендер (SSR) — текст блоков строкой (`renderInlineToString`) и «голова» документа для виртуального рендерера.
+    budget: 100.5, // +1,5 KB: Selection API; +0,5 KB: групповые команды движка (duplicateBlocks, moveBlocks, …); +0,5 KB: части в @inkbrick/dom и @inkbrick/locales — лишние границы чанков; +3,5 KB: режим исходного Markdown (см. ниже)
     bundled: ['zod'],
     code: "import { EditorProvider, DocumentView } from '@inkbrick/react'; import { Editor } from '@inkbrick/engine'; console.log(EditorProvider, DocumentView, Editor);",
   },
@@ -78,7 +79,8 @@ const cases = [
     // +3,5 KB: режим исходного Markdown. Разбор и слияние — в ленивом чанке, но esbuild раскладывает код по чанкам целыми
     // файлами: файл экспорта Markdown (`toMarkdown`) достижим из основного графа, поэтому весь уходит в общий с ним чанк.
     // Rollup (Vite) раскладывает уже после удаления неиспользуемого кода, и там экспорт остаётся в ленивом чанке.
-    budget: 74, // +1,5 KB: Selection API; +0,5 KB: групповые команды движка; +0,5 KB: части в dom и locales
+    // +0,5 KB: серверный рендер (SSR), см. выше.
+    budget: 74.5, // +1,5 KB: Selection API; +0,5 KB: групповые команды движка; +0,5 KB: части в dom и locales
     code: "import { EditorProvider, DocumentView } from '@inkbrick/react'; import { Editor } from '@inkbrick/engine'; console.log(EditorProvider, DocumentView, Editor);",
   },
 ];
@@ -87,7 +89,8 @@ const cases = [
  * Бюджеты замера через Vite (ниже): основной чанк, который приложение грузит сразу. Это главные цифры для пользователя
  * библиотеки; бюджеты esbuild выше нужны для своих причин (сборка пакетов tsup, `pnpm size:dist`).
  */
-const viteBudgets = { react: 59.5, app: 83 };
+// 59,0 → 60 и 83 → 83,5 KB: серверный рендер (SSR) — текст блоков строкой.
+const viteBudgets = { react: 60, app: 83.5 };
 
 let failed = false;
 
