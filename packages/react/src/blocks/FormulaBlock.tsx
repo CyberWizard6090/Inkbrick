@@ -160,7 +160,9 @@ export function FormulaBlock({ block, editor, selected, readOnly }: BlockViewPro
           data-inkbrick-part="formula-display"
           role={readOnly ? undefined : 'button'}
           tabIndex={readOnly ? undefined : 0}
-          aria-label={readOnly ? undefined : t('formula.edit')}
+          // Имя — сама формула (её текст), назначение — в описании: подпись «Изменить формулу» вместо содержимого
+          // расходилась бы с тем, что видно на экране (WCAG 2.5.3).
+          aria-description={readOnly ? undefined : t('formula.edit')}
           title={readOnly ? undefined : t('formula.edit')}
           onClick={() => !readOnly && setEditing(true)}
           onKeyDown={(event) => {

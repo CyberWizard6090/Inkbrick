@@ -176,7 +176,7 @@ describe('model: N flat blocks', () => {
         heapMb: Math.round(heapMb() - heapBefore),
       });
       record('validateSnapshot', size, time(() => validateSnapshot(snapshot, schema)).ms);
-      record('serialize', size, time(() => serializeDocument(editor.document)).ms);
+      record('serialize', size, time(() => serializeDocument(editor.document, schema)).ms);
       record('full traversal', size, time(() => traverse(editor)).ms);
       record(
         'getChildren(note) ×100',
@@ -381,7 +381,7 @@ describe('10 000 nested blocks', () => {
     record(
       'nested: serialize',
       10_000,
-      safe(() => serializeDocument(ed.document)),
+      safe(() => serializeDocument(ed.document, schema)),
     );
     record(
       'nested: typing in the deepest ×100',

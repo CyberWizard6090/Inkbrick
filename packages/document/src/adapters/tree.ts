@@ -72,6 +72,9 @@ export function buildExportTree(
 /** Номера сносок последнего собранного дерева экспорта (экспорт синхронный: дерево и вывод идут подряд). */
 let numbers: ReadonlyMap<string, number> = new Map();
 
+/** Номера сносок последнего собранного дерева экспорта по коду сноски. */
+export const lastFootnoteNumbers = (): ReadonlyMap<string, number> => numbers;
+
 /** Метка сноски: её номер, а у сноски без ссылки — код. */
 export const footnoteLabel = (id: string): string => String(numbers.get(id) ?? id);
 

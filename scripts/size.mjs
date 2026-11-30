@@ -13,6 +13,9 @@ const pkg = (name) =>
   fileURLToPath(new URL(`../packages/${name}/${dir}/index.${ext}`, import.meta.url));
 
 const alias = {
+  '@inkbrick/document/markdown': fileURLToPath(
+    new URL(`../packages/document/${dir}/markdown.${ext}`, import.meta.url),
+  ),
   '@inkbrick/document': pkg('document'),
   '@inkbrick/store': pkg('store'),
   '@inkbrick/engine/internal': fileURLToPath(
@@ -51,7 +54,7 @@ const cases = [
   {
     // Всё, что получает приложение с редактором, вместе с zod: так виден и вес зависимостей.
     name: 'app: editor with zod',
-    budget: 96.5, // +1,5 KB: Selection API; +0,5 KB: групповые команды движка (duplicateBlocks, moveBlocks, …); +0,5 KB: части в @inkbrick/dom и @inkbrick/locales — лишние границы чанков
+    budget: 100, // +1,5 KB: Selection API; +0,5 KB: групповые команды движка (duplicateBlocks, moveBlocks, …); +0,5 KB: части в @inkbrick/dom и @inkbrick/locales — лишние границы чанков; +3,5 KB: режим исходного Markdown (см. ниже)
     bundled: ['zod'],
     code: "import { EditorProvider, DocumentView } from '@inkbrick/react'; import { Editor } from '@inkbrick/engine'; console.log(EditorProvider, DocumentView, Editor);",
   },
@@ -69,7 +72,10 @@ const cases = [
   },
   {
     name: 'react: EditorProvider + DocumentView',
-    budget: 70.5, // +1,5 KB: Selection API; +0,5 KB: групповые команды движка; +0,5 KB: части в dom и locales
+    // +3,5 KB: режим исходного Markdown. Разбор и слияние — в ленивом чанке, но esbuild раскладывает код по чанкам целыми
+    // файлами: файл экспорта Markdown (`toMarkdown`) достижим из основного графа, поэтому весь уходит в общий с ним чанк.
+    // Rollup (Vite) раскладывает уже после удаления неиспользуемого кода, и там экспорт остаётся в ленивом чанке.
+    budget: 74, // +1,5 KB: Selection API; +0,5 KB: групповые команды движка; +0,5 KB: части в dom и locales
     code: "import { EditorProvider, DocumentView } from '@inkbrick/react'; import { Editor } from '@inkbrick/engine'; console.log(EditorProvider, DocumentView, Editor);",
   },
 ];
