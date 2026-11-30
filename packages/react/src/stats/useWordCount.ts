@@ -3,7 +3,8 @@ import { readDocSelection } from '@inkbrick/view';
 
 import { useEditor } from '../hooks/useEditor';
 import { useEditorView } from '../hooks/useEditorView';
-import { selectionStats, type StatsOptions, type TextStats } from '@inkbrick/engine';
+import { useServerRendered } from '../hooks/useServerRendered';
+import { documentStats, selectionStats, type StatsOptions, type TextStats } from '@inkbrick/engine';
 import { EMPTY_STATS, countDocument } from '@inkbrick/engine/internal';
 
 export interface WordCountOptions extends StatsOptions {
@@ -28,8 +29,14 @@ const SLICE_MS = 8;
 export function useWordCount({ code, delay = 250 }: WordCountOptions = {}): WordCountState {
   const editor = useEditor();
   const view = useEditorView();
-  // Небольшой документ считается сразу; большой — порциями в эффекте ниже, а пока счётчик показывает ноль.
+  const serverRendered = useServerRendered();
+  // Первый кадр должен быть одним и тем же при каждом запуске: сервер выдаёт число в разметку, а гидратация сверяет его
+  // с первым кадром клиента, иначе React выбрасывает серверный HTML. Поэтому на сервере и при гидратации документ
+  // считается целиком (число не зависит от того, успел ли подсчёт за отведённое время). Обычный клиентский рендер ни с
+  // чем не сверяется: там большой документ считается порциями в эффекте ниже, а пока счётчик показывает ноль.
   const [state, setState] = useState<WordCountState>(() => {
+    if (serverRendered) return { document: documentStats(editor, { code }), selection: null };
+
     const until = performance.now() + SLICE_MS;
 
     return {

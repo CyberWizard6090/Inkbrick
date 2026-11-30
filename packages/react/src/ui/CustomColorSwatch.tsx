@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import { Icon } from '../icons/Icon';
 import { lazyModule, useLazy } from './lazy';
@@ -63,7 +64,7 @@ export function CustomColorButton({
   };
 
   // Окошко рядом с меню: справа, если помещается, иначе слева, иначе под кнопкой; по вертикали — вровень с кнопкой.
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const node = popover.current;
     const anchor = button.current;
 

@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import {
   ALIGNMENTS,
@@ -76,7 +77,7 @@ export function DefaultToolbar({
    * У верхнего края окна показываем под выделением. На сенсорных экранах — всегда под ним: сверху системное
    * меню выделения («Копировать», «Вставить») закрыло бы toolbar.
    */
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
 
     setBelow(coarse || position.y - (ref.current?.offsetHeight ?? 40) - 12 < 0);

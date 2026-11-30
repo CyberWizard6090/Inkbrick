@@ -37,6 +37,7 @@ export { createInputActions } from './editing/inputActions';
 export type { InputActions } from './editing/inputActions';
 export { renderCode } from './editing/renderCode';
 export { renderInline } from './editing/renderInline';
+export { renderCodeToString, renderInlineToString } from './editing/renderToString';
 export type { RenderInlineOptions } from './editing/renderInline';
 export {
   findPoint,

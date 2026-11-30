@@ -1,13 +1,13 @@
 import {
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
   type SyntheticEvent,
   type CSSProperties,
 } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import { Icon } from '../icons/Icon';
 import { useSheet } from '../hooks/useSheet';
@@ -85,7 +85,7 @@ export function Select({
     if (option && option.value !== value) onChange(option.value);
   };
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!placement || !list.current) return;
 
     const rect = list.current.getBoundingClientRect();

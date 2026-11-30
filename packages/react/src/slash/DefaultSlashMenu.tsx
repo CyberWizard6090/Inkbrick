@@ -1,4 +1,5 @@
-import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useId, useRef, useState, type CSSProperties } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import { useEditorView } from '../hooks/useEditorView';
 import { useSheet } from '../hooks/useSheet';
@@ -39,7 +40,7 @@ export function DefaultSlashMenu({
   const menuId = useId();
   const optionId = (index: number) => `${menuId}-option-${index}`;
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const menu = ref.current;
 
     if (!menu) return;
@@ -50,7 +51,7 @@ export function DefaultSlashMenu({
     );
   }, [position.x, position.y, items.length]);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     ref.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
   }, [activeIndex, items]);
 
@@ -58,7 +59,7 @@ export function DefaultSlashMenu({
    * Фокус остаётся в тексте документа, а меню управляется с клавиатуры редактором (паттерн combobox ARIA):
    * корень документа ссылается на меню и на выбранный пункт — так экранный чтец озвучивает выбор.
    */
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const root = view.getRoot();
 
     if (!root) return;

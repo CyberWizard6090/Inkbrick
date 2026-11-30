@@ -1,12 +1,12 @@
 import {
   useContext,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
 } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import {
   getBlockAlign,
@@ -95,7 +95,7 @@ export function TableBlock({ block, selected, readOnly }: BlockProps) {
   // Ширина страницы под таблицу: заданные ширины, которые в неё не помещаются, показываются уменьшенными.
   const [available, setAvailable] = useState(Number.POSITIVE_INFINITY);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const element = holder.current;
 
     if (!element) return;
@@ -188,7 +188,7 @@ export function TableRowBlock({ block }: BlockProps) {
   // меняются её ячейки (добавили или удалили столбец), а сама таблица на это не реагирует.
   const first = editor.store.getBlock(block.parentId ?? '')?.children[0] === block.id;
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!first) return;
 
     const table = ref.current?.closest('table');

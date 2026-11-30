@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -8,6 +7,7 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 import { createPortal, flushSync } from 'react-dom';
 
 import type { BaseBlock, TableProps } from '@inkbrick/document';
@@ -157,7 +157,7 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
   frozen.current = menu !== null || sizing !== null;
 
   // Положение элементов берётся из раскладки после каждой отрисовки; размер таблицы и прокрутка вызывают её заново.
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const table = tableRef.current;
     const next = table && active ? measure(table, active, picked?.range) : null;
 

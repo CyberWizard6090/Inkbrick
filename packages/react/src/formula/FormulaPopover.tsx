@@ -1,12 +1,12 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
 } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import { MAX_FORMULA_LENGTH } from '@inkbrick/document';
 
@@ -54,7 +54,7 @@ function Body({ state }: { state: FormulaEditorState }) {
     field.current?.select();
   }, []);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const height = ref.current?.offsetHeight ?? 0;
     const below = state.position.y + 8;
 
