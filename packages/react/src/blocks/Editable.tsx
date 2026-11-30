@@ -1,10 +1,18 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import type { BaseBlock } from '@inkbrick/document';
 
-import { renderCode, renderInline, readDocSelection } from '@inkbrick/view';
+import {
+  readDocSelection,
+  renderCode,
+  renderCodeToString,
+  renderInline,
+  renderInlineToString,
+} from '@inkbrick/view';
 import { useEditor } from '../hooks/useEditor';
 import { useEditorView } from '../hooks/useEditorView';
+import { useServerRendered } from '../hooks/useServerRendered';
 import { useReadOnly } from '../hooks/useReadOnly';
 import { useT } from '../hooks/useT';
 import { isDefaultHighlighterLoaded, subscribeDefaultHighlighter } from '../code/lazyHighlight';
@@ -41,9 +49,23 @@ export function Editable({ block, placeholder }: EditableProps) {
     () => false,
   );
 
-  useLayoutEffect(() => view.register(block.id, ref.current!), [view, block.id]);
+  useIsomorphicLayoutEffect(() => view.register(block.id, ref.current!), [view, block.id]);
 
   const isCode = block.flavour === 'block:code';
+
+  // Серверный рендер и гидратация: сервер выводит текст блока в разметку, а не оставляет пустой `<div>` до эффекта (на
+  // сервере эффекты не выполняются). `true` и на сервере, и в первом кадре гидратации; в обычном клиентском рендере —
+  // `false`, и этот путь ничего не стоит.
+  const serverRendered = useServerRendered();
+  // Разметка запоминается при первом рендере и дальше не меняется: React не трогает `innerHTML`, пока она та же, а
+  // содержимое перерисовывает `renderInline` в эффекте ниже, как и раньше.
+  const [initialHtml] = useState(() =>
+    serverRendered
+      ? isCode
+        ? renderCodeToString(block.content.map((node) => node.insert).join(''))
+        : renderInlineToString(block.content)
+      : undefined,
+  );
   // Встроенный подсветчик грузится отдельным чанком: когда он появится, блок кода перерисуется с раскраской.
   const highlighterReady = useSyncExternalStore(
     subscribeDefaultHighlighter,
@@ -56,7 +78,7 @@ export function Editable({ block, placeholder }: EditableProps) {
   // сбрасывать каретку, которую иначе никто бы не вернул на место.
   const drawn = useRef<BaseBlock['content'] | null>(null);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const plain = block.content.every((node) => !node.attributes);
     const root = view.getRoot();
     const kept =
@@ -123,6 +145,7 @@ export function Editable({ block, placeholder }: EditableProps) {
       data-placeholder={placeholder}
       // Код не проверяется на орфографию: подчёркивание имён и ключевых слов только мешало бы.
       spellCheck={isCode ? false : undefined}
+      dangerouslySetInnerHTML={initialHtml === undefined ? undefined : { __html: initialHtml }}
     />
   );
 }

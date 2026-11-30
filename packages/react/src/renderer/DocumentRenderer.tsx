@@ -30,4 +30,24 @@ function FullChildList({ ids }: ChildListProps) {
 
 export const fullRenderer: DocumentRenderer = { ChildList: FullChildList };
 
+/** Сколько блоков каждого списка рисует `headRenderer`. */
+const HEAD_BLOCKS = 50;
+
+function HeadChildList({ ids }: ChildListProps) {
+  return (
+    <>
+      {ids.slice(0, HEAD_BLOCKS).map((id) => (
+        <BlockRenderer key={id} id={id} />
+      ))}
+    </>
+  );
+}
+
+/**
+ * Начало документа, пока не пришёл чанк виртуального рендерера (`renderer="virtual"`): первые блоки каждого списка.
+ * Так рисуются и серверный рендер (SSR) — там чанка нет вовсе, и первый кадр клиента, который с серверным должен
+ * совпасть при гидратации. Полное дерево большого документа здесь не годится, пустой документ — тоже.
+ */
+export const headRenderer: DocumentRenderer = { ChildList: HeadChildList };
+
 export const DocumentRendererContext = createContext<DocumentRenderer>(fullRenderer);
