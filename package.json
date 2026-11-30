@@ -24,6 +24,7 @@
     "docs:api": "typedoc",
     "size": "node scripts/size.mjs",
     "size:dist": "node scripts/size.mjs --dist",
+    "check:packages": "node scripts/check-packages.mjs",
     "bench": "pnpm --filter @inkbrick/react exec vitest run --config bench/vitest.config.ts",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
@@ -42,6 +43,7 @@
     "version-packages": "changeset version"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
     "@axe-core/playwright": "4.14.1",
     "@changesets/cli": "3.1.0",
     "@eslint/js": "^10.0.1",
@@ -57,6 +59,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^17.6.3",
     "prettier": "^3.10.1",
+    "publint": "0.3.25",
     "tsgo": "npm:typescript@^7.0.2",
     "tsup": "9.0.0",
     "typedoc": "0.28.20",

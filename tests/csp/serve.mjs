@@ -43,4 +43,7 @@ createServer((request, response) => {
     'content-security-policy': POLICY,
   });
   createReadStream(file).pipe(response);
-}).listen(port, '127.0.0.1', () => console.log(`CSP server on http://127.0.0.1:${port}`));
+}).listen(port, '127.0.0.1', () => {
+  // eslint-disable-next-line no-console -- сообщение о порте для человека, который запустил сервер вручную
+  console.log(`CSP server on http://127.0.0.1:${port}`);
+});
