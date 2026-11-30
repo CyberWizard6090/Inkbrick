@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "rootId": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "flavour": "block:page",
+      "parentId": null,
+      "children": ["note"],
+      "content": [],
+      "props": { "title": "Saved before code lost its formatting" }
+    },
+    "note": {
+      "id": "note",
+      "flavour": "block:note",
+      "parentId": "root",
+      "children": ["code", "text"],
+      "content": [],
+      "props": {}
+    },
+    "code": {
+      "id": "code",
+      "flavour": "block:code",
+      "parentId": "note",
+      "children": [],
+      "content": [
+        { "insert": "let ", "attributes": { "bold": true } },
+        { "insert": "x = 1;", "attributes": { "link": "https://example.com", "italic": true } }
+      ],
+      "props": { "language": "ts" }
+    },
+    "text": {
+      "id": "text",
+      "flavour": "block:paragraph",
+      "parentId": "note",
+      "children": [],
+      "content": [
+        { "insert": "Old ", "attributes": {} },
+        { "insert": "paragraph", "attributes": { "bold": true } },
+        { "insert": " with ", "attributes": { "bold": false } },
+        { "insert": "gaps" }
+      ],
+      "props": {}
+    }
+  }
+}
