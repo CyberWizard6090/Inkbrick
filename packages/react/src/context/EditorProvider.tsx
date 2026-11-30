@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 import { flushSync } from 'react-dom';
 
 import type { Editor } from '@inkbrick/engine';
@@ -138,7 +139,7 @@ export function EditorProvider({
   // Правка через `view.commit` отрисовывается сразу: каретка ставится в уже обновлённый DOM.
   const view = useMemo(() => new EditorView({ commit: flushSync }), [editor]);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (readOnly === undefined) return;
 
     const previous = editor.readOnly;

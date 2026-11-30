@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 /** Метка места курсора в шаблоне: удаляется при вставке; выделенный текст подставляется на её место. */
 export const CARET = '⌖';
@@ -48,7 +49,7 @@ export function useSnippetInsert(
 ) {
   const caret = useRef<number | null>(null);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const element = field.current;
 
     if (caret.current === null || !element) return;

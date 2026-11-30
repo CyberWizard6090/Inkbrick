@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 const BOX = ['marginTop', 'marginBottom', 'paddingTop', 'paddingBottom', 'minHeight'] as const;
 
@@ -143,7 +144,7 @@ export function useCollapse<T extends HTMLElement>(
   // Открыли снова, пока содержимое ещё уходило или уже ушло: оно снова нужно.
   if (open && exited) setExited(false);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const initial = first.current;
 
     first.current = false;

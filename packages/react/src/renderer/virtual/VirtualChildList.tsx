@@ -1,6 +1,5 @@
 import {
   useEffect,
-  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -8,6 +7,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { useIsomorphicLayoutEffect } from '../../hooks/useIsomorphicLayoutEffect';
 
 import type { BlockId } from '@inkbrick/document';
 import type { Editor } from '@inkbrick/engine';
@@ -159,7 +159,7 @@ export function VirtualChildList({
   useEffect(() => (windowed ? view.viewport.attach() : undefined), [view, windowed]);
 
   // Рендерер рисует только блоки у экрана: анимации сворачивания разделов ограничены тем, что на странице.
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     view.folds.windowed = windowed;
 
     return () => {
@@ -315,7 +315,7 @@ export function VirtualChildList({
   const passes = useRef(0);
   const deferred = useRef(0);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!windowed || !rendered || !marker.current) return;
 
     const seen = new Set<Element>();

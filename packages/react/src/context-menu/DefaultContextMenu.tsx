@@ -1,11 +1,11 @@
 import {
   Fragment,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import { hideKeyboard, useSheet } from '../hooks/useSheet';
 import { useT } from '../hooks/useT';
@@ -35,7 +35,7 @@ export function DefaultContextMenu({
   const grown = useGrowth(ref, !sheet);
 
   // Меню целиком в окне: у правого/нижнего края открывается влево/вверх от точки клика.
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const menu = ref.current;
 
     // Лист снизу экрана положения не считает.
@@ -55,7 +55,7 @@ export function DefaultContextMenu({
   }, [position.x, position.y, formatting !== null, sheet, grown]);
 
   // Лист на телефоне без кнопок форматирования: экранная клавиатура не закрывает его (кнопкам нужен курсор в тексте).
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (sheet && !formatting) hideKeyboard();
   }, [sheet]);
 
@@ -321,7 +321,7 @@ function Flyout({
   // Панель выросла (например, раскрылся выбор цвета): позиция пересчитывается, чтобы она не уходила за край окна.
   const grown = useGrowth(ref, !sheet);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const panel = ref.current;
     const row = anchor.current?.getBoundingClientRect();
 

@@ -1,5 +1,4 @@
-import { useLayoutEffect } from 'react';
-
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 import type { Editor } from '@inkbrick/engine';
 
 import type { EditorView } from '@inkbrick/view';
@@ -43,7 +42,7 @@ export function useFoldTracking(): void {
   const editor = useEditor();
   const view = useEditorView();
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     let entry = tracked.get(view);
 
     if (!entry) {

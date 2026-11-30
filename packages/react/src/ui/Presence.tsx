@@ -1,4 +1,5 @@
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useRef, useState, type ReactNode } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 import { createPortal } from 'react-dom';
 
 /** Есть ли у элемента сейчас CSS-анимация, которую стоит дождаться. */
@@ -62,11 +63,11 @@ export function Presence({ open, render, reuse = false }: PresenceProps) {
   wasOpen.current = open;
 
   // Новое открытие отменяет выход, который уже закончился: следующее закрытие снова будет выходом.
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (open && finished) setFinished(false);
   }, [open, finished]);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (open || finished || last.current === null) return;
 
     const element = wrapper.current?.firstElementChild;

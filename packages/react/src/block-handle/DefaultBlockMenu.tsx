@@ -1,4 +1,5 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import { MenuSwitch, SheetBackdrop } from '../context-menu/DefaultContextMenu';
 import { hideKeyboard, useSheet } from '../hooks/useSheet';
@@ -21,7 +22,7 @@ export function DefaultBlockMenu({
   const { sheet, inset } = useSheet();
 
   // Лист на телефоне: экранная клавиатура прячется и не закрывает его.
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (sheet) hideKeyboard();
   }, [sheet]);
   const ref = useRef<HTMLDivElement>(null);
@@ -39,7 +40,7 @@ export function DefaultBlockMenu({
   // Меню выросло (раскрылся выбор цвета): положение пересчитывается, чтобы меню не уходило за край окна.
   const grown = useGrowth(ref, !sheet);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const menu = ref.current;
 
     // Лист снизу экрана положения не считает.
