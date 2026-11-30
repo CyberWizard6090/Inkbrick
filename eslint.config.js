@@ -84,6 +84,8 @@ export default [
       '.husky/_/**',
       // Справочник API, его собирает typedoc (`pnpm docs:api`).
       'docs/api/**',
+      // Служебные рабочие копии инструментов (агенты Claude Code): это не код проекта.
+      '.claude/**',
     ],
   },
   js.configs.recommended,

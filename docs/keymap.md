@@ -48,20 +48,20 @@ const keymap: KeyBinding[] = [
 
 ## Стандартные привязки
 
-| id                                              | Сочетания                  | Действие                                               |
-| ----------------------------------------------- | -------------------------- | ------------------------------------------------------ |
-| `slash.next` / `slash.previous`                 | ↓ / ↑                      | Навигация по открытому slash-меню                      |
-| `slash.accept`                                  | Enter, Tab (и с Shift)     | Выбрать пункт; если пунктов нет — закрыть и продолжить |
-| `slash.close`                                   | Esc                        | Закрыть slash-меню                                     |
-| `selectAll`                                     | Mod-a                      | Выделить весь текст документа                          |
-| `undo` / `redo`                                 | Mod-z / Mod-Shift-z, Mod-y | История                                                |
-| `link`                                          | Mod-k                      | Ссылка на выделении                                    |
-| `format.bold` / `italic` / `underline` / `code` | Mod-b / i / u / e          | Форматирование                                         |
-| `format.strike`                                 | Mod-Shift-x                | Зачёркивание                                           |
-| `align.left` / `center` / `right` / `justify`   | Mod-Shift-l / e / r / j    | Выравнивание текста блоков выделения                   |
-| `formula.inline`                                | Mod-Shift-m                | Вставить встроенную формулу (окошко кода)              |
-| `indent`                                        | Tab / Shift-Tab            | Отступ в коде, вложение и подъём пунктов списка        |
-| `delete.blockStart` / `delete.blockEnd`         | Backspace / Delete         | Склейка с соседним блоком на границе блока             |
+| id                                              | Сочетания                  | Действие                                                                                                 |
+| ----------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `slash.next` / `slash.previous`                 | ↓ / ↑                      | Навигация по открытому slash-меню                                                                        |
+| `slash.accept`                                  | Enter, Tab (и с Shift)     | Выбрать пункт; если пунктов нет — закрыть и продолжить                                                   |
+| `slash.close`                                   | Esc                        | Закрыть slash-меню                                                                                       |
+| `selectAll`                                     | Mod-a                      | Выделить весь текст документа                                                                            |
+| `undo` / `redo`                                 | Mod-z / Mod-Shift-z, Mod-y | История                                                                                                  |
+| `link`                                          | Mod-k                      | Ссылка на выделении                                                                                      |
+| `format.bold` / `italic` / `underline` / `code` | Mod-b / i / u / e          | Форматирование                                                                                           |
+| `format.strike`                                 | Mod-Shift-x                | Зачёркивание                                                                                             |
+| `align.left` / `center` / `right` / `justify`   | Mod-Shift-l / e / r / j    | Выравнивание текста блоков выделения                                                                     |
+| `formula.inline`                                | Mod-Shift-m                | Вставить встроенную формулу (окошко кода)                                                                |
+| `indent`                                        | Tab / Shift-Tab            | Отступ в коде, вложение и подъём пунктов списка; у выбранного блока (Esc) Tab выводит фокус из редактора |
+| `delete.blockStart` / `delete.blockEnd`         | Backspace / Delete         | Склейка с соседним блоком на границе блока                                                               |
 
 `delete.blockStart` и `delete.blockEnd` срабатывают только на границе блока (каретка в начале или в конце, без
 выделения, не во время IME-композиции): Safari на границе не присылает `beforeinput`, поэтому склейка блоков

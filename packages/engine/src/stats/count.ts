@@ -1,4 +1,4 @@
-import type { BlockId } from '@inkbrick/document';
+import type { BaseBlock, BlockId } from '@inkbrick/document';
 
 import type { Editor } from '../editor/Editor';
 
@@ -137,11 +137,62 @@ function textOf(
  * Слова и символы всего документа. Скрытое сворачиванием и закрытые переключатели считаются: они остаются в документе.
  * Абзацы друг с другом не склеиваются: границу блока слова не пересекают.
  */
+// Подсчёт по каждому блоку запоминается по самому блоку: блоки неизменяемы, правка даёт новый объект. Пересчёт документа
+// после правки считает только изменённые блоки, а не весь текст заново (50 000 блоков — сотня миллисекунд).
+const blockStats = new WeakMap<BaseBlock, TextStats>();
+
 export function documentStats(editor: Editor, options: StatsOptions = {}): TextStats {
-  return textOf(editor, options).reduce(
-    (total, { text }) => sum(total, statsOf(text)),
-    EMPTY_STATS,
-  );
+  return countDocument(editor, options).next(() => false)!;
+}
+
+/**
+ * Подсчёт документа порциями: `next(stop)` обходит блоки, пока `stop()` не скажет остановиться, и возвращает итог, когда
+ * обошёл всё, иначе `null` (продолжить следующим вызовом). Первый подсчёт большого документа так не занимает поток
+ * дольше кадра; дальше подсчёт быстрый — каждый блок посчитан и запомнен.
+ */
+export function countDocument(
+  editor: Editor,
+  options: StatsOptions = {},
+): { next(stop: () => boolean): TextStats | null } {
+  let words = 0;
+  let characters = 0;
+  let charactersNoSpaces = 0;
+  const stack: BlockId[] = [editor.document.rootId];
+
+  return {
+    next(stop) {
+      let visited = 0;
+
+      while (stack.length > 0) {
+        // Проверка времени — раз в 256 блоков: сама она не бесплатна.
+        if ((++visited & 255) === 0 && stop()) return null;
+
+        const block = editor.store.getBlock(stack.pop()!);
+
+        if (!block) continue;
+
+        if (!(options.code === false && block.flavour === 'block:code')) {
+          let stats = blockStats.get(block);
+
+          if (!stats) {
+            const inline = editor.schema.getBlockSchema(block.flavour)?.inline !== false;
+            const text = inline ? block.content.map((node) => node.insert).join('') : '';
+
+            stats = text === '' ? EMPTY_STATS : statsOf(text);
+            blockStats.set(block, stats);
+          }
+
+          words += stats.words;
+          characters += stats.characters;
+          charactersNoSpaces += stats.charactersNoSpaces;
+        }
+
+        for (let i = block.children.length - 1; i >= 0; i--) stack.push(block.children[i]);
+      }
+
+      return { words, characters, charactersNoSpaces };
+    },
+  };
 }
 
 /** Слова и символы в выделении (в одном блоке или между блоками); `null`, если выделение свёрнуто. */

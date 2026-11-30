@@ -13,7 +13,7 @@ export default defineConfig({
         'packages/view/src/math/mathCss.ts',
       ],
       reporter: ['text-summary', 'html', 'lcov'],
-      thresholds: { lines: 92, statements: 90, functions: 90, branches: 80 },
+      thresholds: { lines: 93, statements: 91, functions: 91.5, branches: 83 },
     },
   },
 });

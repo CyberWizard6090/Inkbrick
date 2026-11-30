@@ -1,0 +1,39 @@
+name: Visual baselines
+
+# Снимает эталоны визуальных тестов (tests/visual) и коммитит их в ветку, с которой запущен. Запуск вручную: Actions →
+# Visual baselines → Run workflow, выбрать ветку. Нужен после намеренной смены вида или нового снимка.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: visual-baselines-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Update the screenshots
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:visual:update
+      - name: Commit the screenshots
+        run: |
+          git add tests/visual/__screenshots__
+          if git diff --cached --quiet; then
+            echo "The screenshots did not change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -m "test(visual): update the screenshots"
+          git push

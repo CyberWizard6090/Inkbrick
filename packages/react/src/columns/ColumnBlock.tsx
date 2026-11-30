@@ -49,6 +49,7 @@ export function ColumnBlock({ block, selected }: BlockProps) {
           tabIndex={0}
           contentEditable={false}
           data-inkbrick-part="divider"
+          data-state={layout?.placing === index ? 'placing' : undefined}
           data-inkbrick-block-ui=""
           onPointerDown={onPointerDown}
           onKeyDown={onKeyDown}

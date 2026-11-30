@@ -38,6 +38,24 @@
     height: 10px;
   }
 
+  /*
+   * Плашка тонкая (10 px), а нажимается полосой 24 px поперёк (WCAG 2.5.8) — только наружу от таблицы, чтобы не
+   * перехватывать нажатия у края ячеек: у строки влево, у столбца вверх. Маркеры вставки и ручки ширины меньше 24 px: у
+   * них есть равнозначные пункты нужного размера в меню строки и столбца («Вставить выше», ползунок ширины), это
+   * исключение критерия.
+   */
+  :where([data-inkbrick-ui='table-controls'][data-inkbrick-part='row-grip'])::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 -14px;
+  }
+
+  :where([data-inkbrick-ui='table-controls'][data-inkbrick-part='column-grip'])::before {
+    content: '';
+    position: absolute;
+    inset: -14px 0 0;
+  }
+
   /* Шесть точек: 3 × 2 у столбца, 2 × 3 у строки. */
   :where([data-inkbrick-ui='table-controls'] > [data-inkbrick-part='dots']) {
     display: block;

@@ -1,5 +1,6 @@
 export {
   EMPTY_STATS,
+  countDocument,
   countCharacters,
   countWords,
   documentStats,

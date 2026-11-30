@@ -164,7 +164,14 @@ export const defaultKeymap: readonly KeyBinding[] = [
     run: ({ editor, view }) => openInlineFormula(editor, view),
   },
 
-  { id: 'indent', keys: ['Tab', 'Shift-Tab'], run: indent },
+  // Выбранный блок (Esc) Tab не сдвигает: Esc, затем Tab выводит фокус из редактора — без этого из него не уйти с
+  // клавиатуры (WCAG 2.1.2).
+  {
+    id: 'indent',
+    keys: ['Tab', 'Shift-Tab'],
+    when: ({ view }) => view.picked.size === 0,
+    run: indent,
+  },
 
   /*
    * Backspace в начале и Delete в конце блока обрабатываются уже на keydown: Safari не присылает beforeinput,

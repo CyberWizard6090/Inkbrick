@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 
+import { Announcer } from '../announce/Announcer';
 import { LazyBlockHandles } from '../block-handle/LazyBlockHandles';
 import { useClipboard } from '../clipboard/useClipboard';
 import { ContextMenuHost, useContextMenu } from '../context-menu/ContextMenuHost';
@@ -14,14 +15,13 @@ import { useT } from '../hooks/useT';
 import { useEditorUI } from '../ui/EditorUIContext';
 import { FormulaPopoverHost } from '../formula/FormulaPopoverHost';
 import { preloadFormulaPalette } from '../formula/LazyFormulaPalette';
-import { preloadSoon } from '../ui/lazy';
+import { lazyModule, preloadSoon, useLazy } from '../ui/lazy';
 import { installTooltips } from '../ui/tooltips';
 import { preloadIcons } from '../icons/Icon';
 import { SlashMenuHost } from '../slash/SlashMenuHost';
 import { ToolbarHost } from '../toolbar/ToolbarHost';
 import { BlockRenderer } from './BlockRenderer';
 import { DocumentRendererContext, fullRenderer, type DocumentRenderer } from './DocumentRenderer';
-import { defaultVirtualRenderer } from './virtual/virtualRenderer';
 
 export interface DocumentViewProps {
   readonly label?: string;
@@ -30,10 +30,24 @@ export interface DocumentViewProps {
    * блоки около видимой области (для документов на тысячи блоков); либо свой `DocumentRenderer`.
    */
   readonly renderer?: 'full' | 'virtual' | DocumentRenderer;
+  /**
+   * Объявления для программ чтения с экрана (невидимая живая область): перенос, удаление, смена типа блоков, отмена и
+   * повтор, выбор блоков, правки таблицы. По умолчанию включены; `false` — у приложения свои объявления.
+   */
+  readonly announcements?: boolean;
 }
 
-function resolveRenderer(renderer: DocumentViewProps['renderer']): DocumentRenderer {
-  if (renderer === 'virtual') return defaultVirtualRenderer;
+// `renderer="virtual"` — отдельный чанк: приложению, которое рисует документ целиком, виртуальный список не нужен.
+const virtualModule = lazyModule(() => import('./virtual/defaultVirtualRenderer'));
+
+/** Пока чанк виртуального рендерера грузится (миллисекунды), блоки не рисуются: полное дерево большого документа хуже. */
+const loadingRenderer: DocumentRenderer = { ChildList: () => null };
+
+function resolveRenderer(
+  renderer: DocumentViewProps['renderer'],
+  virtual: DocumentRenderer | undefined,
+): DocumentRenderer {
+  if (renderer === 'virtual') return virtual ?? loadingRenderer;
   if (!renderer || renderer === 'full') return fullRenderer;
   return renderer;
 }
@@ -42,7 +56,7 @@ function resolveRenderer(renderer: DocumentViewProps['renderer']): DocumentRende
  * Единственный редактируемый элемент документа. Все блоки лежат внутри него, поэтому
  * выделение работает через границы блоков; ввод перехватывается и превращается в команды движка.
  */
-export function DocumentView({ label, renderer }: DocumentViewProps = {}) {
+export function DocumentView({ label, renderer, announcements = true }: DocumentViewProps = {}) {
   const editor = useEditor();
   const view = useEditorView();
   const ref = useRef<HTMLDivElement>(null);
@@ -51,6 +65,7 @@ export function DocumentView({ label, renderer }: DocumentViewProps = {}) {
 
   const readOnly = useReadOnly();
   const t = useT();
+  const virtual = useLazy(virtualModule, renderer === 'virtual')?.defaultVirtualRenderer;
 
   useEditorInput(ref, !readOnly);
   useSelectionSync(ref);
@@ -100,12 +115,13 @@ export function DocumentView({ label, renderer }: DocumentViewProps = {}) {
         role="textbox"
         aria-multiline="true"
         aria-label={label ?? t('editor.label')}
+        aria-description={readOnly ? undefined : t('editor.keyboardHint')}
         // Документ только для чтения должен получать фокус: так работают Ctrl+A и Ctrl+C с клавиатуры.
         tabIndex={readOnly ? 0 : undefined}
         aria-readonly={readOnly || undefined}
         data-readonly={readOnly || undefined}
       >
-        <DocumentRendererContext.Provider value={resolveRenderer(renderer)}>
+        <DocumentRendererContext.Provider value={resolveRenderer(renderer, virtual)}>
           <BlockRenderer id={editor.document.rootId} />
         </DocumentRendererContext.Provider>
       </div>
@@ -114,6 +130,7 @@ export function DocumentView({ label, renderer }: DocumentViewProps = {}) {
       <ContextMenuHost />
       <FormulaPopoverHost />
       <LazyBlockHandles rootRef={ref} handles={slots.BlockHandle !== null} />
+      {announcements && <Announcer />}
     </>
   );
 }

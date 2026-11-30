@@ -51,7 +51,7 @@ describe('pasting foreign HTML before the parser chunk is in', () => {
     await waitFor(() => expect(text(t, t.ids[0])).toBe('just text'));
   });
 
-  it('keeps the own format synchronous: no waiting for the chunk', async () => {
+  it('the own format does not wait for the HTML parser', async () => {
     const t = await freshEditor(['one']);
     const fragment = JSON.stringify({
       blocks: [
@@ -62,6 +62,7 @@ describe('pasting foreign HTML before the parser chunk is in', () => {
     t.caret(t.ids[0], 3);
     t.clipboard('paste', { 'text/plain': 'x', 'application/x-inkbrick-fragment': fragment });
 
-    expect(text(t, t.ids[0])).toContain('copied');
+    // Ждёт только чанк буфера обмена (он грузится сразу после монтирования), не разбор HTML.
+    await waitFor(() => expect(text(t, t.ids[0])).toContain('copied'));
   });
 });

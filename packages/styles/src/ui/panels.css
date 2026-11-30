@@ -380,3 +380,18 @@
     pointer-events: none;
   }
 }
+
+/* Живая область объявлений для программ чтения с экрана: в дереве доступности есть, на экране — нет. */
+@layer inkbrick.ui {
+  :where([data-inkbrick-ui='announcer']) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    border: 0;
+    white-space: nowrap;
+  }
+}

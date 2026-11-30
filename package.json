@@ -33,6 +33,8 @@
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:debug": "playwright test --debug",
     "test:e2e:report": "playwright show-report",
+    "test:visual": "playwright test -c tests/visual/playwright.config.ts",
+    "test:visual:update": "playwright test -c tests/visual/playwright.config.ts --update-snapshots",
     "test:load": "vitest run --config tests/load/vitest.config.ts",
     "test:load:e2e": "playwright test --config tests/load/playwright.config.ts",
     "changeset": "changeset",

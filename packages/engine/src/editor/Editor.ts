@@ -16,7 +16,7 @@ import {
 
 import { createEngine } from './createEngine';
 import type { Engine } from './Engine';
-import { Dispatcher } from '../dispatcher';
+import { Dispatcher, type CommandEvent } from '../dispatcher';
 import type {
   CaretResult,
   CommandName,
@@ -160,6 +160,15 @@ export class Editor {
    */
   dispatch<I extends EditorIntent>(intent: I): CommandResult<I['type']> | undefined {
     return this.followCaret(this.dispatcher.dispatch(intent));
+  }
+
+  /**
+   * Подписка на выполненные команды (`dispatch`, `execute`, команды внутри `batch`): тип, данные и результат, уже после
+   * записи в документ. Для интерфейса, которому важно, *что* сделали, а не только какие блоки изменились: объявления
+   * для программ чтения с экрана, аналитика. Отклонённые команды не приходят. Возвращает отписку.
+   */
+  subscribeCommands(listener: (event: CommandEvent) => void): () => void {
+    return this.dispatcher.subscribe(listener);
   }
 
   /** Команда вернула каретку — выделение встаёт туда (интерфейс ставит её на экране сам). */
