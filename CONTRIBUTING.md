@@ -18,19 +18,21 @@ pnpm dev                # sandbox at http://127.0.0.1:5173
 
 CI runs all of them; please run the relevant ones locally before opening a pull request.
 
-| Command              | What it checks                                                                           |
-| -------------------- | ---------------------------------------------------------------------------------------- |
-| `pnpm typecheck`     | TypeScript 7 (strict) across all packages, tests and the sandbox                         |
-| `pnpm lint`          | ESLint; Prettier and ESLint also run on staged files in the pre-commit hook              |
-| `pnpm test:coverage` | Unit tests (Vitest) with coverage thresholds — the build fails if coverage drops         |
-| `pnpm check:i18n`    | Dictionaries (en, ru, the German example): keys, `{placeholders}`, untranslated strings  |
-| `pnpm test:e2e`      | End-to-end tests (Playwright) in Chromium, Firefox and WebKit                            |
-| `pnpm test:visual`   | Screenshots of the document, menus and themes against baselines (Chromium)               |
-| `pnpm size`          | Bundle size budget (minified + gzip), measured with esbuild and with Vite (Rolldown)     |
-| `pnpm audit`         | Known vulnerabilities in dependencies — must be zero; runs daily in CI (not on every PR) |
-| `pnpm bench`         | Load measurements (not a gate; run when you touch the model, store or rendering)         |
-| `pnpm test:load`     | Load tests of the engine with time budgets: 50 000 blocks, a 100 × 20 table, mass edits  |
-| `pnpm test:load:e2e` | Load tests in Chromium on the built sandbox: typing, paste, deletion, tables, images     |
+| Command               | What it checks                                                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `pnpm typecheck`      | TypeScript 7 (strict) across all packages, tests and the sandbox                                                       |
+| `pnpm lint`           | ESLint; Prettier and ESLint also run on staged files in the pre-commit hook                                            |
+| `pnpm test:coverage`  | Unit tests (Vitest) with coverage thresholds — the build fails if coverage drops                                       |
+| `pnpm check:i18n`     | Dictionaries (en, ru, the German example): keys, `{placeholders}`, untranslated strings                                |
+| `pnpm test:e2e`       | End-to-end tests (Playwright) in Chromium, Firefox and WebKit                                                          |
+| `pnpm test:visual`    | Screenshots of the document, menus and themes against baselines (Chromium)                                             |
+| `pnpm size`           | Bundle size budget (minified + gzip), measured with esbuild and with Vite (Rolldown)                                   |
+| `pnpm audit`          | Known vulnerabilities in dependencies — must be zero; runs daily in CI (not on every PR)                               |
+| `pnpm bench`          | Load measurements (not a gate; run when you touch the model, store or rendering)                                       |
+| `pnpm test:load`      | Load tests of the engine with time budgets: 50 000 blocks, a 100 × 20 table, mass edits                                |
+| `pnpm test:load:e2e`  | Load tests in Chromium on the built sandbox: typing, paste, deletion, tables, images                                   |
+| `pnpm test:csp`       | The built sandbox under the strict CSP from `SECURITY.md`: any violation fails (`pnpm build` first)                    |
+| `pnpm check:packages` | The packed packages: publint, types (attw), clean install, Node import, Vite and webpack (`pnpm build:packages` first) |
 
 **Two TypeScripts.** `pnpm typecheck` runs TypeScript 7 (the native compiler, installed as `tsgo`). The tools that need the
 compiler's JavaScript API — typescript-eslint, typedoc, the `.d.ts` build in tsup and the public API test — use
@@ -46,6 +48,22 @@ with the expected, actual and diff images.
 **Two size measurements.** esbuild splits chunks by whole files, so code that only a lazy chunk uses can land in the
 chunk the main bundle loads (it happens with the Markdown export of the source mode); Vite (Rolldown) splits after
 tree shaking, as applications are built. The Vite numbers are what an application really loads first; both have budgets.
+
+**Stability checks.** Besides the unit tests:
+
+- _Property-based tests_ (`properties.test.ts`, `clipboard-properties.test.ts`, fast-check) build hundreds of random
+  documents, texts and HTML, and shrink a failure to a minimal counterexample. `FC_RUNS=2000 pnpm vitest run` runs more
+  cases; a counterexample found this way goes into the regressions block as an ordinary test.
+- _Golden snapshots_ (`packages/document/__tests__/fixtures`): documents saved by earlier formats must open and export
+  exactly as before. Never edit a `*.snapshot.json`; when the format changes, write a migration. The expectations
+  (`.md`, `.html`, `.txt`, `.resaved.json`) are regenerated with `UPDATE_GOLDEN=1` — read the git diff.
+- _Strict console_: a test that prints through `console.error` or `console.warn` fails (see above); an expected message is
+  declared with `expectConsole(/pattern/)`.
+- _Leaks and failures_: `leaks.test.tsx` mounts and unmounts the editor and checks window/document listeners and garbage
+  collection; `error-injection.test.tsx` and `versions-errors.test.ts` check that a throwing block, a refusing version
+  store and a failing lazy chunk do not break the editor.
+- _Flaky tests_: CI writes a JSON report for every E2E shard and prints the tests that passed only on a retry into the job
+  summary (`scripts/flaky-report.mjs`).
 
 Load tests fail when a scenario exceeds its time budget; `LOAD_BUDGET_SCALE=2` widens every budget on a slow machine
 (CI uses 2). Each run prints a table of the measured times.
