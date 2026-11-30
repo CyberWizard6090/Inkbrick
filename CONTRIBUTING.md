@@ -150,6 +150,11 @@ Dependencies only point down this list. Data flow:
   every key needs `en` and `ru`, and `pnpm check:i18n` checks that the keys, the `{placeholders}` and the translations match.
 - **Comments explain why**, not what. Code comments and docs are written in Russian; public API docs in English
   are welcome too.
+- **The console is strict in unit tests.** A `console.error` or `console.warn` during a test fails it (React warnings
+  about `act`, hydration or keys, a block without a component, errors of the library). A test that waits for a message
+  declares it: `expectConsole(/text/)` from `tests/support/strictConsole.ts`; it fails if the message is not printed.
+  Wrap updates a test causes by hand (`editor.dispatch`, `editor.undo()`) in `act`, and wait for async ones with `waitFor`
+  of Testing Library, not `vi.waitFor`.
 - **Tests:** a bug fix comes with a test that fails without the fix. UI behaviour that does not need a real browser
   is tested in jsdom (`packages/react/tests/harness.tsx`); real-browser behaviour in `tests/E2E`.
 

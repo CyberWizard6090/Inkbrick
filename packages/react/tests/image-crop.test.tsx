@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent } from '@testing-library/react';
+import { act, cleanup, fireEvent, waitFor } from '@testing-library/react';
 
 import { IMAGE_ASPECTS } from '@inkbrick/document';
 import { CROP_ASPECTS } from '@inkbrick/dom/image-tools';
@@ -192,7 +192,7 @@ describe('saveCrop', () => {
 
     const saving = saveCrop(editor, {}, blockId, HALF, 'free');
 
-    await vi.waitFor(() => expect(tools.cropImage).toHaveBeenCalled());
+    await waitFor(() => expect(tools.cropImage).toHaveBeenCalled());
     editor.dispatch({ type: 'setBlockProps', payload: { blockId, props: { src: PNG } } });
     finish(new Blob(['png'], { type: 'image/png' }));
 
@@ -350,14 +350,14 @@ describe('the image block', () => {
     mountImage({ src: PNG, originalSrc: ORIGINAL, cropWidth: 50 });
 
     fireEvent.click($('[data-tool="download"]')!);
-    await vi.waitFor(() => expect(tools.downloadImage).toHaveBeenLastCalledWith(PNG));
+    await waitFor(() => expect(tools.downloadImage).toHaveBeenLastCalledWith(PNG));
 
     fireEvent.click($('[data-tool="more"]')!);
     fireEvent.click($('[data-action="download-original"]')!);
-    await vi.waitFor(() => expect(tools.downloadImage).toHaveBeenLastCalledWith(ORIGINAL));
+    await waitFor(() => expect(tools.downloadImage).toHaveBeenLastCalledWith(ORIGINAL));
 
     fireEvent.click($('[data-tool="view"]')!);
-    await vi.waitFor(() => expect($('[data-testid="image-viewer"]')).not.toBeNull());
+    await waitFor(() => expect($('[data-testid="image-viewer"]')).not.toBeNull());
     expect($<HTMLImageElement>('[data-inkbrick-part="viewer-image"]')!.src).toBe(PNG);
 
     fireEvent.keyDown($('[data-testid="image-viewer"]')!, { key: 'Escape' });
@@ -370,7 +370,7 @@ describe('the image block', () => {
     const { image } = mountImage({ src: ORIGINAL });
 
     fireEvent.click($('[data-tool="crop"]')!);
-    await vi.waitFor(() => expect($('[data-testid="image-cropper"]')).not.toBeNull());
+    await waitFor(() => expect($('[data-testid="image-cropper"]')).not.toBeNull());
 
     const picture = $<HTMLImageElement>('[data-inkbrick-part="cropper-image"]')!;
 
@@ -382,7 +382,7 @@ describe('the image block', () => {
     fireEvent.click($('[data-inkbrick-part="cropper-shape"][data-aspect="1:1"]')!);
     fireEvent.click($('[data-inkbrick-part="cropper-save"]')!);
 
-    await vi.waitFor(() => expect($('[data-testid="image-cropper"]')).toBeNull());
+    await waitFor(() => expect($('[data-testid="image-cropper"]')).toBeNull());
     expect(image().props).toMatchObject({
       aspect: '1:1',
       originalSrc: ORIGINAL,

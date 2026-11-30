@@ -314,7 +314,7 @@ describe('the editor wires the outside drag', () => {
 
     const first = dragEvent('dragover', { 'text/uri-list': 'https://a.test/x.png' });
 
-    root.dispatchEvent(first);
+    act(() => void root.dispatchEvent(first));
     expect(first.defaultPrevented).toBe(true);
     expect(first.dataTransfer!.dropEffect).toBe('copy');
 

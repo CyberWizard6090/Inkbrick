@@ -18,6 +18,7 @@ import {
   type UnknownBlockViewProps,
 } from '../src';
 import { resolveBlockComponent } from '../src/registry/resolveBlockComponent';
+import { expectConsole } from '../../../tests/support/strictConsole';
 
 const Mine = ({ block }: BlockViewProps) => <p data-mine={block.id}>mine</p>;
 const Other = ({ block }: BlockViewProps) => <p data-other={block.id}>other</p>;
@@ -176,6 +177,9 @@ describe('unknown blocks', () => {
   }
 
   it('render a diagnostic fallback that names the flavour', () => {
+    // Библиотека предупреждает о типе без компонента: это ожидаемое поведение, а не шум.
+    expectConsole(/No component registered for block "block:mystery"/);
+
     const html = renderToString(
       <EditorProvider editor={editorWithUnknown()}>
         <DocumentView />
