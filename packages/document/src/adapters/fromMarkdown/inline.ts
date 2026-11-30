@@ -129,7 +129,29 @@ export function tokenize(ctx: Ctx, s: string, level: number): Token[] {
 
       for (let p = 0; p < s.length; p++) {
         if (s[p] === '\\') p++;
-        else if (s[p] === '[') stack.push(p);
+        else if (s[p] === '`') {
+          // Код связывает сильнее скобок: `]` внутри него не закрывает ссылку.
+          let n = 1;
+
+          while (s[p + n] === '`') n++;
+
+          let end = -1;
+
+          for (let from = p + n; end < 0;) {
+            const found = s.indexOf('`', from);
+
+            if (found < 0) break;
+
+            let stop = found;
+
+            while (s[stop] === '`') stop++;
+
+            if (stop - found === n) end = stop;
+            else from = stop;
+          }
+
+          p = end < 0 ? p + n - 1 : end - 1;
+        } else if (s[p] === '[') stack.push(p);
         else if (s[p] === ']' && stack.length > 0) brackets.set(stack.pop()!, p);
       }
     }
