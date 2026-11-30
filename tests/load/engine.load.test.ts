@@ -133,7 +133,7 @@ describe('a document of 50 000 blocks', () => {
 
     editor.dispatch({
       type: 'insertText',
-      payload: { text: ' two words', selection: { anchor: { blockId: target, offset: 0 } } },
+      payload: { text: ' two words ', selection: { anchor: { blockId: target, offset: 0 } } },
     });
 
     // Счётчик слов пересчитывает документ после каждой правки: это должна быть не новая сотня миллисекунд.
