@@ -62,11 +62,13 @@ function inlineToMarkdown(nodes: readonly InlineNode[]): string {
 
       if (attributes?.code) {
         // Код не экранируется; обратные кавычки внутри — более длинным ограничителем.
-        const longest = Math.max(0, ...(insert.match(/`+/g) ?? []).map((run) => run.length));
+        // Крайние пробелы wrap выносит наружу, поэтому ограничитель и отступ считаются по «ядру» без них.
+        const core = insert.trim();
+        const longest = Math.max(0, ...(core.match(/`+/g) ?? []).map((run) => run.length));
         const fence = '`'.repeat(longest + 1);
 
         // Пробелы внутри ограничителей нужны, только если код сам начинается/кончается обратной кавычкой.
-        const pad = /^`|`$/.test(insert) ? ' ' : '';
+        const pad = /^`|`$/.test(core) ? ' ' : '';
 
         out = wrap(insert, `${fence}${pad}`, `${pad}${fence}`);
       } else {

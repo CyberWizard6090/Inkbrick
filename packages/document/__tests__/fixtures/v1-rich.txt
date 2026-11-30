@@ -1,0 +1,33 @@
+Golden document
+
+A paragraph with bold, italic, strike, underline, code, a link and a note[1].
+
+Lists
+
+- bullet one
+- bullet two
+  - nested bullet
+1. first
+2. second
+[ ] open task
+[x] done task
+
+A quote
+over two lines
+
+A callout
+
+const answer: number = 42;
+
+---
+
+Name	Qty
+Apples	3
+Pears	12
+
+More
+  Hidden text
+
+An image
+
+[1] The footnote text.

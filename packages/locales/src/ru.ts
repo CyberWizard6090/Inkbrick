@@ -24,6 +24,7 @@ export const ru: Messages = {
   'block.callout.tone.danger': 'опасность',
   'block.unknown.title': 'Неизвестный тип блока:',
   'block.unknown.hint': 'Зарегистрируйте для него компонент через',
+  'block.failed': 'Не удалось показать этот блок. Его данные не тронуты.',
 
   'image.options': 'Параметры изображения',
   'image.align': 'Расположение',

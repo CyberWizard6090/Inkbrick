@@ -47,7 +47,13 @@ frame-ancestors 'self';
   (`formulaRenderer={false}` or your own) and provide the MathML styles from `@inkbrick/react` yourself.
 - `img-src data:` is needed only if users may embed images as data URLs (the default without an `images.upload`
   handler). With your own upload handler you can drop `data:`.
-- No `unsafe-eval` is required: nothing in Inkbrick evaluates code.
+- No `unsafe-eval` is required: nothing in Inkbrick evaluates code. One caveat: zod, which validates block props,
+  probes `new Function('')` once to decide whether it may compile fast validators. The probe is caught and nothing
+  breaks, but under a strict CSP the browser reports it as a violation (noise in `report-uri` / `report-to`). To silence
+  it, set `config({ jitless: true })` from `zod` in a module imported **before** Inkbrick (see
+  `apps/sandbox/src/zodForCsp.ts`); validation stays the same, only without the compiled fast path.
+- The policy above is enforced by a test: `pnpm build && pnpm test:csp` runs the built sandbox under it and fails on any
+  violation (`tests/csp`).
 
 ## Dependencies
 

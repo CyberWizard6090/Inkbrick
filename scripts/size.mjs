@@ -58,7 +58,7 @@ const cases = [
     // Всё, что получает приложение с редактором, вместе с zod: так виден и вес зависимостей.
     name: 'app: editor with zod',
     // +0,5 KB: серверный рендер (SSR) — текст блоков строкой (`renderInlineToString`) и «голова» документа для виртуального рендерера.
-    budget: 100.5, // +1,5 KB: Selection API; +0,5 KB: групповые команды движка (duplicateBlocks, moveBlocks, …); +0,5 KB: части в @inkbrick/dom и @inkbrick/locales — лишние границы чанков; +3,5 KB: режим исходного Markdown (см. ниже)
+    budget: 100.6, // +0,1 KB: граница ошибок блока и onError; +1,5 KB: Selection API; +0,5 KB: групповые команды движка (duplicateBlocks, moveBlocks, …); +0,5 KB: части в @inkbrick/dom и @inkbrick/locales — лишние границы чанков; +3,5 KB: режим исходного Markdown (см. ниже)
     bundled: ['zod'],
     code: "import { EditorProvider, DocumentView } from '@inkbrick/react'; import { Editor } from '@inkbrick/engine'; console.log(EditorProvider, DocumentView, Editor);",
   },
@@ -80,7 +80,7 @@ const cases = [
     // файлами: файл экспорта Markdown (`toMarkdown`) достижим из основного графа, поэтому весь уходит в общий с ним чанк.
     // Rollup (Vite) раскладывает уже после удаления неиспользуемого кода, и там экспорт остаётся в ленивом чанке.
     // +0,5 KB: серверный рендер (SSR), см. выше.
-    budget: 74.5, // +1,5 KB: Selection API; +0,5 KB: групповые команды движка; +0,5 KB: части в dom и locales
+    budget: 74.6, // +0,1 KB: граница ошибок блока и onError; +1,5 KB: Selection API; +0,5 KB: групповые команды движка; +0,5 KB: части в dom и locales
     code: "import { EditorProvider, DocumentView } from '@inkbrick/react'; import { Editor } from '@inkbrick/engine'; console.log(EditorProvider, DocumentView, Editor);",
   },
 ];

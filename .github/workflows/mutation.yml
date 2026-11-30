@@ -1,0 +1,48 @@
+name: Mutation testing
+
+# Покрытие говорит, что код выполнялся, но не что тесты заметят поломку. Stryker вносит в код мелкие правки (мутации) и
+# смотрит, падает ли после них хоть один тест; выжившая мутация — место, где тесты ничего не проверяют. Прогон долгий
+# (около 20 минут), поэтому идёт по расписанию и вручную, а не на каждом PR.
+on:
+  schedule:
+    - cron: '41 3 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mutation:
+    name: Stryker (@inkbrick/document)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Порог `break` в конфиге: балл ниже него роняет прогон.
+      - run: pnpm test:mutation
+      - name: Summary
+        if: always()
+        run: |
+          node -e "
+          const j = require('./packages/document/reports/mutation/mutation.json');
+          const rows = [];
+          for (const [file, data] of Object.entries(j.files)) {
+            const count = (s) => data.mutants.filter((m) => m.status === s).length;
+            const killed = count('Killed') + count('Timeout');
+            const alive = count('Survived') + count('NoCoverage');
+            rows.push('| ' + file + ' | ' + Math.round((100 * killed) / (killed + alive)) + '% | ' + alive + ' |');
+          }
+          console.log('## Mutation score\n\n| File | Score | Survived |\n| --- | ---: | ---: |\n' + rows.join('\n'));
+          " >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-report
+          path: packages/document/reports/mutation/
+          retention-days: 30

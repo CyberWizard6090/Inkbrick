@@ -207,7 +207,7 @@ describe('table controls: markers on the boundaries', () => {
     click($$('column-insert')[1]);
     expect(size()).toEqual({ rows: 3, columns: 4 });
 
-    editor.undo();
+    act(() => void editor.undo());
     expect(size()).toEqual({ rows: 3, columns: 3 });
   });
 
@@ -376,7 +376,7 @@ describe('table controls: row menu', () => {
 
     open(t, 1);
     t.click(t.action('row-delete'));
-    t.editor.undo();
+    act(() => void t.editor.undo());
 
     expect(t.grid()).toHaveLength(3);
     expect(t.grid()[1]).toEqual(['10', '11', '12']);
@@ -453,7 +453,7 @@ describe('table controls: column menu', () => {
 
     open(t, 2);
     t.click(t.action('column-align-center'));
-    t.editor.undo();
+    act(() => void t.editor.undo());
 
     expect(t.getBlock(t.cell(1, 2))!.props).not.toHaveProperty('align', 'center');
   });
@@ -578,7 +578,7 @@ describe('table controls: resizing', () => {
     expect(t.tableProps().widths).toEqual([100, 160, 40]);
     expect(cols()).toEqual(['100px', '160px', '40px']);
 
-    t.editor.undo();
+    act(() => void t.editor.undo());
     expect(t.tableProps().widths).toBeUndefined();
   });
 

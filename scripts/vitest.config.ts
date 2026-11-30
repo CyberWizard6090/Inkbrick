@@ -5,6 +5,7 @@ export default defineConfig({
   test: {
     name: 'scripts',
     environment: 'node',
+    setupFiles: ['../tests/support/strictConsole.ts'],
     include: ['__tests__/**/*.test.ts'],
   },
 });

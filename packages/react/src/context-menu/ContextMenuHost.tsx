@@ -165,6 +165,12 @@ let loading: Promise<ComponentType> | undefined;
 export function preloadContextMenu(): Promise<ComponentType> {
   return (loading ??= import('./ContextMenuPanel').then(
     (module) => (loaded = module.ContextMenuPanel),
+    (error: unknown) => {
+      // Чанк не загрузился (сеть, устаревший адрес): следующий вызов пробует снова.
+      loading = undefined;
+
+      throw error;
+    },
   ));
 }
 
@@ -186,9 +192,12 @@ export function ContextMenuHost() {
 
     let active = true;
 
-    void preloadContextMenu().then((component) => {
-      if (active) setPanel(() => component);
-    });
+    preloadContextMenu().then(
+      (component) => {
+        if (active) setPanel(() => component);
+      },
+      () => undefined,
+    );
 
     return () => {
       active = false;

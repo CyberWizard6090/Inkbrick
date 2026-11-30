@@ -102,7 +102,7 @@ export function DocumentView({ label, renderer, announcements = true }: Document
   useEffect(() => {
     if (readOnly) return;
 
-    void preloadFormulaPalette();
+    preloadFormulaPalette().catch(() => undefined);
     void preloadIcons();
 
     // Блоки кода и формулы тоже отдельные чанки: подгружаем их сразу после отрисовки, чтобы новый блок принимал ввод.

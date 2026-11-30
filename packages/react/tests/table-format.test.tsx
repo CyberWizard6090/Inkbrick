@@ -267,10 +267,12 @@ describe('table menu (in the context menu of a cell)', () => {
   it('resets column widths', () => {
     const t = mount();
 
-    t.editor.dispatch({
-      type: 'setTableColumnWidth',
-      payload: { blockId: t.tableId, index: 0, width: 150 },
-    } as never);
+    act(() => {
+      t.editor.dispatch({
+        type: 'setTableColumnWidth',
+        payload: { blockId: t.tableId, index: 0, width: 150 },
+      } as never);
+    });
     expect(t.block().props.widths).toBeDefined();
 
     openCellMenu(t);

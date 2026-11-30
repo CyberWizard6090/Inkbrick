@@ -10,6 +10,7 @@ import { useEditor } from '../hooks/useEditor';
 import { useEditorView } from '../hooks/useEditorView';
 import { useReadOnly } from '../hooks/useReadOnly';
 import { resolveBlockComponent } from '../registry/resolveBlockComponent';
+import { BlockBoundary } from './BlockBoundary';
 import { animateCollapse } from '../ui/collapse';
 import { useEditorUI } from '../ui/EditorUIContext';
 
@@ -37,7 +38,7 @@ export const BlockRenderer = memo(function BlockRenderer({ id }: BlockRendererPr
   const editor = useEditor();
   const view = useEditorView();
   const readOnly = useReadOnly();
-  const { components, slots } = useEditorUI();
+  const { components, slots, onError } = useEditorUI();
   const selected = useSyncExternalStore(
     view.selection.subscribe,
     () => view.selection.isSelected(id),
@@ -147,13 +148,15 @@ export const BlockRenderer = memo(function BlockRenderer({ id }: BlockRendererPr
 
   if (Component) {
     return (
-      <Component
-        block={block}
-        editor={editor}
-        selected={selected}
-        readOnly={readOnly}
-        controller={editor.controllers.get(block.flavour)}
-      />
+      <BlockBoundary block={block} onError={onError}>
+        <Component
+          block={block}
+          editor={editor}
+          selected={selected}
+          readOnly={readOnly}
+          controller={editor.controllers.get(block.flavour)}
+        />
+      </BlockBoundary>
     );
   }
 

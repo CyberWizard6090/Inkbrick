@@ -11,6 +11,6 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
     passWithNoTests: true,
-    setupFiles: ['tests/setup.ts'],
+    setupFiles: ['tests/setup.ts', '../../tests/support/strictConsole.ts'],
   },
 });

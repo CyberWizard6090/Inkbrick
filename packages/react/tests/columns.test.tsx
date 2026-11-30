@@ -230,6 +230,12 @@ describe('moving picked blocks into columns', () => {
 
     // Один «a» — можно: он встаёт в новую колонку рядом.
     act(() => captured!.picked.set([ids[0]], ids[0], ids[0]));
-    expect(drag.moveToSide(ids[0], inside, 'right')).toBe(true);
+
+    let moved = false;
+
+    act(() => {
+      moved = drag.moveToSide(ids[0], inside, 'right');
+    });
+    expect(moved).toBe(true);
   });
 });

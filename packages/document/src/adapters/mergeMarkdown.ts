@@ -3,7 +3,7 @@ import type { BaseBlock, BlockId, InlineNode } from '../model';
 import type { SchemaRegistry } from '../schema';
 import { createId } from '../utils/id';
 import { fromMarkdown, type FromMarkdownOptions } from './fromMarkdown';
-import { layoutMarkdown, markdownParts, type MarkdownPart } from './markdown';
+import { layoutMarkdown, markdownParts, toMarkdown, type MarkdownPart } from './markdown';
 
 interface OldPart {
   readonly node: ExportNode;
@@ -51,63 +51,125 @@ export function mergeMarkdown(
   for (const [id, number] of parts.footnotes) labels.set(String(number), id);
 
   const match = matchLines(oldLines, newLines);
-  const units = layout.spans.map((span) => ({
-    ...span,
-    kept: isKept(match, span.start, span.end),
-  }));
-  const merger = new Merger(document, schema, labels);
+  const baseKept = layout.spans.map((span) => isKept(match, span.start, span.end));
+  const broken = brokenBoundaries(layout.spans, baseKept, match, newLines.length);
   const parse = (lines: readonly string[], title: boolean) =>
     fromMarkdown(lines.join('\n'), {
       ...options,
       rootId: document.rootId,
       titleFromHeading: title,
     });
+  const attempt = (level: number): Document => {
+    const units = layout.spans.map((span, i) => ({
+      ...span,
+      kept: baseKept[i] && !nearBroken(broken, i, level),
+    }));
+    const merger = new Merger(document, schema, labels);
+    // Куски между нетронутыми частями: старые части в них заменяются разбором новых строк на этом месте.
+    let previous: (typeof units)[number] | undefined;
+    let newStart = 0;
 
-  // Куски между нетронутыми частями: старые части в них заменяются разбором новых строк на этом месте.
-  let previous: (typeof units)[number] | undefined;
-  let newStart = 0;
+    for (let i = 0; i <= units.length; i++) {
+      const unit = units[i];
 
-  for (let i = 0; i <= units.length; i++) {
-    const unit = units[i];
+      if (unit && !unit.kept) continue;
 
-    if (unit && !unit.kept) continue;
+      const first = units.indexOf(previous!) + 1;
+      const touched = units.slice(first, unit ? i : units.length);
+      const newEnd = unit ? match[unit.start] : newLines.length;
+      const lines = newLines.slice(newStart, newEnd);
 
-    const first = units.indexOf(previous!) + 1;
-    const touched = units.slice(first, unit ? i : units.length);
-    const newEnd = unit ? match[unit.start] : newLines.length;
-    const lines = newLines.slice(newStart, newEnd);
+      if (touched.length > 0 || lines.some((line) => line.trim() !== '')) {
+        const withTitle = touched.some((span) => span.part === null);
+        const parsed = parse(lines, withTitle);
+        const old = touched.flatMap(({ part, start, end }) =>
+          part ? [{ node: part.node, start, end }] : [],
+        );
 
-    if (touched.length > 0 || lines.some((line) => line.trim() !== '')) {
-      const withTitle = touched.some((span) => span.part === null);
-      const parsed = parse(lines, withTitle);
-      const old = touched.flatMap(({ part, start, end }) =>
-        part ? [{ node: part.node, start, end }] : [],
-      );
+        // В документе без видимого текста (только пустые абзацы) его невидимые блоки заменяются тоже.
+        if (!units.some((span) => span.part !== null)) {
+          for (const part of parts.parts) old.push({ node: part.node, start: 0, end: 0 });
+        }
 
-      // В документе без видимого текста (только пустые абзацы) его невидимые блоки заменяются тоже.
-      if (!units.some((span) => span.part !== null)) {
-        for (const part of parts.parts) old.push({ node: part.node, start: 0, end: 0 });
+        if (withTitle) merger.setTitle(parsed.getBlock(parsed.rootId)!.props.title);
+
+        merger.replace(
+          old,
+          (part) => parse(oldLines.slice(part.start, part.end), false),
+          withoutFallback(buildExportTree(parsed, { schema }).nodes),
+          parsed,
+          previous?.part ?? null,
+          unit?.part ?? null,
+        );
       }
 
-      if (withTitle) merger.setTitle(parsed.getBlock(parsed.rootId)!.props.title);
+      if (!unit) break;
 
-      merger.replace(
-        old,
-        (part) => parse(oldLines.slice(part.start, part.end), false),
-        withoutFallback(buildExportTree(parsed, { schema }).nodes),
-        parsed,
-        previous?.part ?? null,
-        unit?.part ?? null,
-      );
+      previous = unit;
+      newStart = match[unit.end - 1] + 1;
     }
 
-    if (!unit) break;
+    return merger.build();
+  };
 
-    previous = unit;
-    newStart = match[unit.end - 1] + 1;
+  // Сверка с полным разбором: правка могла изменить смысл соседних нетронутых блоков (убрана закрывающая ограда кода,
+  // пустая строка между абзацами, первая строка перед заголовком). Тогда «грязная» область расширяется на соседей,
+  // а если и это не сходится — берётся полный разбор: он всегда соответствует тексту.
+  let full: Document | undefined;
+  const parseAll = () =>
+    (full ??= fromMarkdown(markdown, {
+      ...options,
+      rootId: document.rootId,
+      titleFromHeading: true,
+    }));
+  const expected = () => toMarkdown(parseAll(), { schema });
+
+  for (let level = 0; level <= 2; level++) {
+    const merged = attempt(level);
+
+    if (toMarkdown(merged, { schema }) === expected()) return merged;
   }
 
-  return merger.build();
+  return parseAll();
+}
+
+/** Границы между частями (0 — перед первой, `spans.length` — после последней), на которых текст менялся. */
+function brokenBoundaries(
+  spans: ReadonlyArray<{ start: number; end: number }>,
+  kept: readonly boolean[],
+  match: Int32Array,
+  newLength: number,
+): boolean[] {
+  const result: boolean[] = [];
+
+  for (let i = 0; i <= spans.length; i++) {
+    const before = i > 0 ? spans[i - 1] : null;
+    const after = i < spans.length ? spans[i] : null;
+    const expectedStart = before ? match[before.end - 1] + 1 : 0;
+
+    result.push(
+      (before !== null && !kept[i - 1]) ||
+        (after !== null && !kept[i]) ||
+        (after ? match[after.start] !== expectedStart : newLength !== expectedStart),
+    );
+  }
+
+  return result;
+}
+
+/** Часть лежит не дальше `level` частей от изменённой границы. */
+function nearBroken(broken: readonly boolean[], index: number, level: number): boolean {
+  if (level === 0) return false;
+
+  for (
+    let b = Math.max(0, index + 1 - level);
+    b <= Math.min(broken.length - 1, index + level);
+    b++
+  ) {
+    if (broken[b]) return true;
+  }
+
+  return false;
 }
 
 /** `fromMarkdown` ставит в пустой документ пустой абзац; в куске без блоков он не нужен. */

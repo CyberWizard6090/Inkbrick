@@ -103,9 +103,11 @@ describe('the code block loads its toolbar as a separate chunk', () => {
   it('once the chunk is in, the real blocks are drawn and take input', () => {
     const { editor, ids, root } = mountEditor(['let a = 1;']);
 
-    editor.dispatch({
-      type: 'convertBlock',
-      payload: { blockId: ids[0], flavour: 'block:code', props: {} },
+    act(() => {
+      editor.dispatch({
+        type: 'convertBlock',
+        payload: { blockId: ids[0], flavour: 'block:code', props: {} },
+      });
     });
 
     expect(root.querySelector('[data-inkbrick-block="code"][data-loading]')).toBeNull();

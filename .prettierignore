@@ -6,3 +6,4 @@ test-results
 .husky/_
 docs/api
 .claude
+packages/document/__tests__/fixtures

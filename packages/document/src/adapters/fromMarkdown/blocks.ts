@@ -169,9 +169,9 @@ export function takeCaption(lines: Lines, i: number): { caption: string; next: n
 export function parseQuote(ctx: Ctx, lines: Lines, i: number, parentId: string): number {
   let end = i;
 
-  while (end < lines.length && /^ {0,3}>/.test(lines[end])) end++;
+  while (end < lines.length && /^[ \t]*>/.test(lines[end])) end++;
 
-  const body = lines.slice(i, end).map((line) => line.replace(/^ {0,3}> ?/, '').trimEnd());
+  const body = lines.slice(i, end).map((line) => line.replace(/^[ \t]*> ?/, '').trimEnd());
   const label = /^\[!(NOTE|TIP|WARNING|CAUTION)\]$/i.exec(body[0]);
   const content = inline(ctx, (label ? body.slice(1) : body).join('\n').replace(/^\n+|\n+$/g, ''));
   const block = label

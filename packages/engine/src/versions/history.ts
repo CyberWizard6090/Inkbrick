@@ -61,6 +61,11 @@ export interface VersionHistoryOptions {
   readonly autoSave?: false | AutoSaveOptions;
   /** Часы (для тестов). */
   readonly now?: () => number;
+  /**
+   * Что делать, когда автоснимок по таймеру не удался (хранилище отвергло запись, сеть пропала). Правка документа от этого
+   * не страдает, следующая правка попробует снова. По умолчанию ошибка пишется в консоль.
+   */
+  readonly onError?: (error: unknown) => void;
 }
 
 const DEFAULT_INTERVAL = 5 * 60_000;
@@ -89,6 +94,8 @@ export class VersionHistory {
 
   private readonly now: () => number;
 
+  private readonly onError: (error: unknown) => void;
+
   private readonly interval: number;
 
   private readonly keep: number;
@@ -111,6 +118,9 @@ export class VersionHistory {
   ) {
     this.storage = options.storage ?? memoryVersionStorage();
     this.now = options.now ?? Date.now;
+    this.onError =
+      options.onError ??
+      ((error) => console.error('[@inkbrick/engine] Auto-saving a version failed', error));
     this.interval =
       options.autoSave === false ? 0 : (options.autoSave?.intervalMs ?? DEFAULT_INTERVAL);
     this.keep = options.autoSave === false ? 0 : (options.autoSave?.keep ?? DEFAULT_KEEP);
@@ -229,7 +239,8 @@ export class VersionHistory {
     if (this.interval > 0 && this.timer === undefined) {
       this.timer = setTimeout(() => {
         this.timer = undefined;
-        void this.autoSave();
+        // Таймер не ждёт результата: ошибка хранилища не должна стать необработанным отказом промиса.
+        this.autoSave().catch(this.onError);
       }, this.interval);
     }
   }

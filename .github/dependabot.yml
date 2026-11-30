@@ -1,0 +1,35 @@
+# Обновления зависимостей приходят сами: минорные и патчи — одним PR в неделю, мажорные — каждое отдельным, чтобы их
+# можно было разобрать по одному. CI на каждом PR проверяет типы, тесты, размер и сборку, так что поломку видно сразу.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+    # React 18 и 19 проверяются в CI оба: peerDependencies не двигаем.
+    ignore:
+      - dependency-name: react
+        update-types: [version-update:semver-major]
+      - dependency-name: react-dom
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        update-types: [minor, patch]

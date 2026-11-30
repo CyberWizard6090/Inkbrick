@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "rootId": "root",
+  "blocks": {
+    "root": {
+      "id": "root",
+      "flavour": "block:page",
+      "parentId": null,
+      "children": [
+        "note"
+      ],
+      "content": [],
+      "props": {
+        "title": "Saved before code lost its formatting"
+      },
+      "version": 1
+    },
+    "note": {
+      "id": "note",
+      "flavour": "block:note",
+      "parentId": "root",
+      "children": [
+        "code",
+        "text"
+      ],
+      "content": [],
+      "props": {},
+      "version": 1
+    },
+    "code": {
+      "id": "code",
+      "flavour": "block:code",
+      "parentId": "note",
+      "children": [],
+      "content": [
+        {
+          "insert": "let x = 1;"
+        }
+      ],
+      "props": {
+        "language": "ts"
+      },
+      "version": 1
+    },
+    "text": {
+      "id": "text",
+      "flavour": "block:paragraph",
+      "parentId": "note",
+      "children": [],
+      "content": [
+        {
+          "insert": "Old ",
+          "attributes": {}
+        },
+        {
+          "insert": "paragraph",
+          "attributes": {
+            "bold": true
+          }
+        },
+        {
+          "insert": " with ",
+          "attributes": {
+            "bold": false
+          }
+        },
+        {
+          "insert": "gaps"
+        }
+      ],
+      "props": {},
+      "version": 1
+    }
+  },
+  "schemaVersions": {
+    "block:page": 1,
+    "block:note": 1,
+    "block:code": 1,
+    "block:paragraph": 1
+  }
+}

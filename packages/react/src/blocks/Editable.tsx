@@ -42,7 +42,7 @@ export function Editable({ block, placeholder }: EditableProps) {
   const editor = useEditor();
   const t = useT();
   const readOnly = useReadOnly();
-  const { slashItems, highlighter, formulaRenderer } = useEditorUI();
+  const { slashItems, highlighter, formulaRenderer, onError } = useEditorUI();
   const focused = useSyncExternalStore(
     view.caret.subscribe,
     () => view.caret.has(block.id),
@@ -99,7 +99,8 @@ export function Editable({ block, placeholder }: EditableProps) {
         tokens = highlighter(text, language);
       } catch (error) {
         // Ошибка подсветчика (в том числе чужого) не должна ронять редактор: показываем текст без подсветки.
-        console.error('[@inkbrick/react] The code highlighter failed:', error);
+        if (onError) onError(error, { source: 'highlighter', flavour: block.flavour });
+        else console.error('[@inkbrick/react] The code highlighter failed:', error);
       }
 
       renderCode(ref.current!, text, tokens);
@@ -120,6 +121,7 @@ export function Editable({ block, placeholder }: EditableProps) {
     isCode,
     language,
     highlighter,
+    onError,
     formulaRenderer,
     highlighterReady,
   ]);

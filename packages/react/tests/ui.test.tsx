@@ -639,7 +639,7 @@ describe('block menu actions and history', () => {
   it('useHistory reports and runs undo/redo', () => {
     const { history, texts, editor, first } = setup();
 
-    editor.clearHistory();
+    act(() => editor.clearHistory());
     act(() => {
       editor.dispatch({
         type: 'replaceText',

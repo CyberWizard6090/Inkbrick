@@ -14,6 +14,12 @@ let loading: Promise<Palette> | undefined;
 export function preloadFormulaPalette(): Promise<Palette> {
   return (loading ??= import('./FormulaPalette').then(
     (module) => (loaded = module.FormulaPalette),
+    (error: unknown) => {
+      // Чанк не загрузился (сеть, устаревший адрес): следующий вызов пробует снова.
+      loading = undefined;
+
+      throw error;
+    },
   ));
 }
 
@@ -29,9 +35,12 @@ export function LazyFormulaPalette(props: FormulaPaletteProps) {
 
     let active = true;
 
-    void preloadFormulaPalette().then((component) => {
-      if (active) setPalette(() => component);
-    });
+    preloadFormulaPalette().then(
+      (component) => {
+        if (active) setPalette(() => component);
+      },
+      () => undefined,
+    );
 
     return () => {
       active = false;
