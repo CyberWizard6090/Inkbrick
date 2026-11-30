@@ -1,4 +1,5 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { memo, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import type { BlockId } from '@inkbrick/document';
 
@@ -61,7 +62,7 @@ export const BlockRenderer = memo(function BlockRenderer({ id }: BlockRendererPr
   // каждого блока. Здесь — только блок, который появился (прокрутка, смена типа) уже при выборе.
   const flavour = block?.flavour;
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (view.picked.size === 0 || !view.picked.has(id)) return;
 
     view
@@ -70,10 +71,10 @@ export const BlockRenderer = memo(function BlockRenderer({ id }: BlockRendererPr
       ?.setAttribute('data-picked', '');
   }, [view, id, flavour]);
 
-  useLayoutEffect(() => view.folds.register(id), [view, id]);
+  useIsomorphicLayoutEffect(() => view.folds.register(id), [view, id]);
 
   // Сворачивание и разворачивание заголовка: блок плавно уходит или появляется (на его собственном корне, без обёртки).
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const first = !started.current;
     const before = wasFolded.current;
 

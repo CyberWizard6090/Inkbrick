@@ -1,13 +1,13 @@
 import {
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
 } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 import { getPaletteController } from '@inkbrick/view';
 
 import { useEditor } from '../hooks/useEditor';
@@ -82,7 +82,7 @@ export function CommandPalette({ commands = [], builtin = true }: CommandPalette
     [available, query],
   );
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!open) return;
 
     view.panels.add('palette');
@@ -91,7 +91,7 @@ export function CommandPalette({ commands = [], builtin = true }: CommandPalette
   }, [open, view]);
 
   // Фокус переносится до отрисовки: нажатия сразу после появления окна попадают в строку поиска, а не в документ.
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!open) return;
 
     setQuery('');

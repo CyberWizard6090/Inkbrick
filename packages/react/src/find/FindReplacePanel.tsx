@@ -1,10 +1,5 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useSyncExternalStore,
-  type CSSProperties,
-} from 'react';
+import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from 'react';
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 import { getFindController } from '@inkbrick/view';
 
 import { useSheet } from '../hooks/useSheet';
@@ -86,7 +81,7 @@ export function FindReplacePanel() {
 
   useEffect(() => () => controller.close(), [controller]);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!open) return;
 
     view.panels.add('find');
