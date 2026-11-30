@@ -62,6 +62,9 @@ tree shaking, as applications are built. The Vite numbers are what an applicatio
 - _Leaks and failures_: `leaks.test.tsx` mounts and unmounts the editor and checks window/document listeners and garbage
   collection; `error-injection.test.tsx` and `versions-errors.test.ts` check that a throwing block, a refusing version
   store and a failing lazy chunk do not break the editor.
+- _Mutation testing_ (`pnpm test:mutation`, Stryker, about 20 minutes, weekly in CI): small changes are made to the
+  Markdown merge, the inline parser and the URL checks, and a test must fail for each. A _survived_ mutation is a place
+  the tests do not check; `url-boundaries.test.ts` was written from such a report. The job fails below 65 %.
 - _Flaky tests_: CI writes a JSON report for every E2E shard and prints the tests that passed only on a retry into the job
   summary (`scripts/flaky-report.mjs`).
 
