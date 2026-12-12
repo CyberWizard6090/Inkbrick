@@ -46,6 +46,7 @@ export function load(json: string) {
 - Snapshots carry the format and schema versions; `deserializeDocument` migrates older snapshots once.
 - Export escapes text and passes links and images through `isSafeUrl` / `isSafeImageUrl`.
 - `fromMarkdown(text, { schema })` from `@inkbrick/document/markdown` parses Markdown back into a document; it is a separate entry point, so it stays out of the main bundle.
+- `mergeMarkdown(document, text, { schema })` from the same entry applies edits of the document's Markdown text, re-parsing only the changed parts (untouched blocks stay as they were); it powers the Markdown source mode ([docs](../../docs/markdown-source.md)).
 
 The editor itself is [`@inkbrick/engine`](https://www.npmjs.com/package/@inkbrick/engine), the UI is
 [`@inkbrick/react`](https://www.npmjs.com/package/@inkbrick/react).

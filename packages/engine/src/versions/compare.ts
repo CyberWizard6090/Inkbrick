@@ -1,39 +1,8 @@
 import type { BaseBlock, BlockId, DocumentSnapshot } from '@inkbrick/document';
 
-/**
- * Одинаковое ли содержимое у двух блоков: всё, кроме служебных `meta` (кто и когда менял) и `version` (версия схемы, её
- * ставит сериализация). Блок, восстановленный из версии, получает новую `meta`, но с версией совпадает.
- */
-export function sameBlock(a: BaseBlock | undefined, b: BaseBlock | undefined): boolean {
-  if (!a || !b) return a === b;
-  if (a === b) return true;
+import { sameBlock } from '../commands/replaceBlocks';
 
-  const { meta: _a, version: _av, ...left } = a;
-  const { meta: _b, version: _bv, ...right } = b;
-
-  return equal(left, right);
-}
-
-function equal(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-
-  if (Array.isArray(a)) {
-    const other = b as unknown[];
-
-    return a.length === other.length && a.every((value, index) => equal(value, other[index]));
-  }
-
-  const left = a as Record<string, unknown>;
-  const right = b as Record<string, unknown>;
-  const keys = Object.keys(left).filter((key) => left[key] !== undefined);
-
-  return (
-    keys.length === Object.keys(right).filter((key) => right[key] !== undefined).length &&
-    keys.every((key) => equal(left[key], right[key]))
-  );
-}
+export { sameBlock };
 
 /** Отличия между двумя состояниями документа по блокам. */
 export interface SnapshotDiff {

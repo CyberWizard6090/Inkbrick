@@ -12,6 +12,10 @@ import type {
   RestoreDocumentResult,
 } from '../commands/RestoreDocumentCommand';
 import type {
+  ReplaceDocumentPayload,
+  ReplaceDocumentResult,
+} from '../commands/ReplaceDocumentCommand';
+import type {
   BlockGroupPayload,
   BlockGroupResult,
   ConvertBlocksPayload,
@@ -154,6 +158,8 @@ export interface CommandMap {
   deleteForward: { payload: BlockTargetPayload; result: CaretResult | undefined };
   /** Есть после `new VersionHistory(editor)` или `editor.dispatcher.register(RestoreDocumentCommand)` (`@inkbrick/engine/versions`). */
   restoreDocument: { payload: RestoreDocumentPayload; result: RestoreDocumentResult };
+  /** Есть после `editor.dispatcher.register(ReplaceDocumentCommand)`; её регистрирует режим исходного Markdown. */
+  replaceDocument: { payload: ReplaceDocumentPayload; result: ReplaceDocumentResult };
   splitBlock: { payload: SplitBlockPayload; result: CaretResult };
   morphBlock: { payload: MorphBlockPayload; result: CaretResult };
   replaceText: { payload: ReplaceTextPayload; result: CaretResult };

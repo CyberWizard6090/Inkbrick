@@ -672,3 +672,12 @@ body {
   cursor: default;
   opacity: 0.4;
 }
+
+/* Ошибка применения исходного Markdown над полем. */
+.source-error {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--inkbrick-status-danger-bg, rgba(196, 43, 28, 0.1));
+  color: var(--inkbrick-status-danger-fg);
+}

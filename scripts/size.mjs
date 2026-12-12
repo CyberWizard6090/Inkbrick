@@ -16,6 +16,9 @@ const pkg = (name) =>
   fileURLToPath(new URL(`../packages/${name}/${dir}/index.${ext}`, import.meta.url));
 
 const alias = {
+  '@inkbrick/document/markdown': fileURLToPath(
+    new URL(`../packages/document/${dir}/markdown.${ext}`, import.meta.url),
+  ),
   '@inkbrick/document': pkg('document'),
   '@inkbrick/store': pkg('store'),
   '@inkbrick/engine/internal': fileURLToPath(
@@ -55,7 +58,7 @@ const cases = [
     // Всё, что получает приложение с редактором, вместе с zod: так виден и вес зависимостей.
     name: 'app: editor with zod',
     // +0,5 KB: серверный рендер (SSR) — текст блоков строкой (`renderInlineToString`) и «голова» документа для виртуального рендерера.
-    budget: 97.1, // +0,1 KB: граница ошибок блока и onError; +1,5 KB: Selection API; +0,5 KB: групповые команды движка (duplicateBlocks, moveBlocks, …); +0,5 KB: части в @inkbrick/dom и @inkbrick/locales — лишние границы чанков
+    budget: 100.6, // +0,1 KB: граница ошибок блока и onError; +1,5 KB: Selection API; +0,5 KB: групповые команды движка (duplicateBlocks, moveBlocks, …); +0,5 KB: части в @inkbrick/dom и @inkbrick/locales — лишние границы чанков; +3,5 KB: режим исходного Markdown (см. ниже)
     bundled: ['zod'],
     code: "import { EditorProvider, DocumentView } from '@inkbrick/react'; import { Editor } from '@inkbrick/engine'; console.log(EditorProvider, DocumentView, Editor);",
   },
@@ -73,8 +76,11 @@ const cases = [
   },
   {
     name: 'react: EditorProvider + DocumentView',
+    // +3,5 KB: режим исходного Markdown. Разбор и слияние — в ленивом чанке, но esbuild раскладывает код по чанкам целыми
+    // файлами: файл экспорта Markdown (`toMarkdown`) достижим из основного графа, поэтому весь уходит в общий с ним чанк.
+    // Rollup (Vite) раскладывает уже после удаления неиспользуемого кода, и там экспорт остаётся в ленивом чанке.
     // +0,5 KB: серверный рендер (SSR), см. выше.
-    budget: 71.1, // +0,1 KB: граница ошибок блока и onError; +1,5 KB: Selection API; +0,5 KB: групповые команды движка; +0,5 KB: части в dom и locales
+    budget: 74.6, // +0,1 KB: граница ошибок блока и onError; +1,5 KB: Selection API; +0,5 KB: групповые команды движка; +0,5 KB: части в dom и locales
     code: "import { EditorProvider, DocumentView } from '@inkbrick/react'; import { Editor } from '@inkbrick/engine'; console.log(EditorProvider, DocumentView, Editor);",
   },
 ];
@@ -146,7 +152,7 @@ for (const { name, budget, code, bundled = [] } of cases) {
 
 /*
  * Тот же замер сборщиком приложения — Vite (Rolldown), как собирают пользователи. esbuild раскладывает код по чанкам
- * целыми файлами и тянет в основной чанк то, что нужно только ленивому,
+ * целыми файлами и тянет в основной чанк то, что нужно только ленивому (экспорт Markdown для режима исходника),
  * Rolldown — после удаления неиспользуемого. Бюджеты здесь свои: это то, что приложение на самом деле грузит сразу.
  */
 const viteCases = [

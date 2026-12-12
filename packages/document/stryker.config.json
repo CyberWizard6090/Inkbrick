@@ -5,7 +5,11 @@
   "vitest": {
     "configFile": "vitest.config.ts"
   },
-  "mutate": ["src/adapters/fromMarkdown/inline.ts", "src/utils/url.ts"],
+  "mutate": [
+    "src/adapters/mergeMarkdown.ts",
+    "src/adapters/fromMarkdown/inline.ts",
+    "src/utils/url.ts"
+  ],
   "reporters": ["clear-text", "json"],
   "jsonReporter": {
     "fileName": "reports/mutation/mutation.json"

@@ -99,3 +99,12 @@ test('phone width', async ({ page }) => {
   await open(page);
   await snapshot(page, 'phone');
 });
+
+test('Markdown source mode', async ({ page }) => {
+  await open(page);
+  await page.getByTestId('view-source').click();
+  await expect(
+    page.locator('[data-inkbrick-ui="markdown-source"] [data-inkbrick-token]').first(),
+  ).toBeVisible();
+  await snapshot(page.locator('[data-inkbrick-ui="markdown-source"]'), 'markdown-source');
+});

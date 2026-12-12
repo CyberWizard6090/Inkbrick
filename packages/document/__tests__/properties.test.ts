@@ -12,7 +12,7 @@ import {
   type DocumentSnapshot,
   type InlineNode,
 } from '../src';
-import { fromMarkdown } from '../src/markdown';
+import { fromMarkdown, mergeMarkdown } from '../src/markdown';
 
 /*
  * Свойства, которые должны выполняться для любого документа, а не только для примеров из тестов: fast-check строит сотни
@@ -205,6 +205,44 @@ describe('Markdown', () => {
     );
   });
 
+  it('merging the unchanged text returns the very same document', () => {
+    fc.assert(
+      fc.property(documents, (spec) => {
+        const document = load(spec);
+
+        expect(mergeMarkdown(document, toMarkdown(document, { schema }), { schema })).toBe(
+          document,
+        );
+      }),
+      { numRuns: RUNS },
+    );
+  });
+
+  it('merging an edited text gives the same Markdown as parsing the edited text', () => {
+    const edit = fc.constantFrom('delete', 'duplicate', 'word', 'blank');
+
+    fc.assert(
+      fc.property(documents, edit, fc.nat(), (spec, kind, seed) => {
+        const document = load(spec);
+        const lines = toMarkdown(document, { schema }).trimEnd().split('\n');
+        const at = seed % lines.length;
+
+        if (kind === 'delete') lines.splice(at, 1);
+        else if (kind === 'duplicate') lines.splice(at, 0, lines[at]);
+        else if (kind === 'word') lines[at] = lines[at].replace(/[a-z]+/i, 'edited');
+        else lines.splice(at, 0, '', 'inserted paragraph', '');
+
+        const edited = `${lines.join('\n')}\n`;
+        const merged = mergeMarkdown(document, edited, { schema });
+
+        expect(toMarkdown(merged, { schema })).toBe(toMarkdown(parse(edited), { schema }));
+        // Дерево согласовано: у каждого потомка верный родитель, нет висячих блоков.
+        expect(validateSnapshot(serializeDocument(merged, schema), schema)).toEqual([]);
+      }),
+      { numRuns: RUNS },
+    );
+  });
+
   it('parsing any text never throws and always gives a valid document', () => {
     const markdownish = fc.string({
       unit: fc.constantFrom(...'ab \n\n*_~`[]()<>#-+|\\&!.:123>$^\t'),
@@ -275,5 +313,14 @@ describe('regressions found by the properties', () => {
     const markdown = toMarkdown(document, { schema });
 
     expect(toMarkdown(parse(markdown), { schema })).toBe(markdown);
+  });
+
+  it('an edit that changes the meaning of the neighbours gives what a full parse gives', () => {
+    const document = parse('```\nа\n```\n\n- b\n');
+    const edited = '```\nа\n\n- b\n';
+
+    expect(toMarkdown(mergeMarkdown(document, edited, { schema }), { schema })).toBe(
+      toMarkdown(parse(edited), { schema }),
+    );
   });
 });

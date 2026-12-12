@@ -1,0 +1,60 @@
+/*
+ * Режим исходного Markdown: поле ввода поверх слоя подсветки. Часть ui.css: подключается из него, порядок частей важен.
+ * Слой и поле лежат в одной ячейке сетки с одинаковыми шрифтом, отступами и переносом строк, поэтому символы совпадают;
+ * высоту задаёт слой, поле растягивается вместе с ним. Текст поля прозрачный — видна подсветка, каретка и выделение
+ * остаются от поля.
+ */
+@layer inkbrick.ui {
+  :where([data-inkbrick-ui='markdown-source']) {
+    --inkbrick-source-padding: 16px;
+
+    display: grid;
+    box-sizing: border-box;
+    min-height: 200px;
+    border: 1px solid var(--inkbrick-stroke-1);
+    border-radius: var(--inkbrick-radius-surface);
+    background: var(--inkbrick-bg-1);
+    color: var(--inkbrick-fg-1);
+  }
+
+  :where([data-inkbrick-ui='markdown-source']:focus-within) {
+    border-color: var(--inkbrick-brand-bg);
+  }
+
+  :where([data-inkbrick-ui='markdown-source'] > [data-inkbrick-part='highlight']),
+  :where([data-inkbrick-ui='markdown-source'] > [data-inkbrick-part='input']) {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    margin: 0;
+    padding: var(--inkbrick-source-padding);
+    border: 0;
+    font-family: var(--inkbrick-font-mono);
+    font-size: 14px;
+    line-height: 1.6;
+    letter-spacing: normal;
+    tab-size: 4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  :where([data-inkbrick-ui='markdown-source'] > [data-inkbrick-part='highlight']) {
+    pointer-events: none;
+    user-select: none;
+  }
+
+  :where([data-inkbrick-ui='markdown-source'] > [data-inkbrick-part='input']) {
+    width: 100%;
+    min-height: 100%;
+    overflow: hidden;
+    resize: none;
+    outline: none;
+    background: transparent;
+    color: transparent;
+    caret-color: var(--inkbrick-fg-1);
+  }
+
+  :where([data-inkbrick-ui='markdown-source'] > [data-inkbrick-part='input'])::selection {
+    background: var(--inkbrick-selection-bg);
+    color: transparent;
+  }
+}
