@@ -4,5 +4,3 @@
  */
 export { fromMarkdown } from './adapters/fromMarkdown';
 export type { FromMarkdownOptions } from './adapters/fromMarkdown';
-export { mergeMarkdown } from './adapters/mergeMarkdown';
-export type { MergeMarkdownOptions } from './adapters/mergeMarkdown';

@@ -430,24 +430,6 @@ describe('server rendering of the other components', () => {
     expect(errors.map((e) => e.slice(0, 400))).toEqual([]);
   });
 
-  it('MarkdownSourceView renders its text as a textarea and escapes it', async () => {
-    const t = await fresh();
-    const html = t.renderToString(
-      <t.EditorProvider editor={editorFrom(t, SAMPLE(t))}>
-        <t.MarkdownSourceView
-          value={'# Title\n</textarea><script>alert(1)</script>'}
-          onChange={() => {}}
-        />
-      </t.EditorProvider>,
-    );
-
-    expect(html).toContain('<textarea');
-    expect(html).toContain('data-inkbrick-ui="markdown-source"');
-    expect(html).not.toContain('<script');
-    expect(html).toContain('&lt;/textarea&gt;');
-    expect(errors.map((e) => e.slice(0, 400))).toEqual([]);
-  });
-
   it('formulas and footnote references are atoms the CSS fills in (no shadow DOM on the server)', async () => {
     const t = await fresh();
     const editor = editorFrom(

@@ -52,7 +52,6 @@ export {
 } from './find';
 export type { FindMatch, FindOptions, FindState } from './find';
 export { CommandPalette, commandPalette, useCommandPalette } from './palette';
-export * from './markdown-source';
 export {
   footnoteBlocks,
   FootnoteBlock,

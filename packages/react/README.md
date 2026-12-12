@@ -75,7 +75,6 @@ const editor = new Editor({ blocks });
 | ------------------------------------------------------- | --------------------------------------------------------- |
 | `tableBlocks`                                           | Tables: column types, sorting, merged cells               |
 | `tocBlocks`, `TocPanel`                                 | Table of contents block and side panel                    |
-| `useMarkdownSource`, `MarkdownSourceView`               | Edit the document as Markdown text and back               |
 | `columnsBlocks`                                         | Blocks side by side                                       |
 | `toggleBlocks`                                          | Collapsible toggle blocks                                 |
 | `footnoteBlocks`                                        | Numbered footnotes                                        |

@@ -169,8 +169,6 @@ exports[`public API of the packages > @inkbrick/document/markdown 1`] = `
 [
   "fromMarkdown",
   "type FromMarkdownOptions",
-  "mergeMarkdown",
-  "type MergeMarkdownOptions",
 ]
 `;
 
@@ -332,9 +330,6 @@ exports[`public API of the packages > @inkbrick/engine 1`] = `
   "PatchError",
   "PinnedBlockError",
   "type RangeFormats",
-  "ReplaceDocumentCommand",
-  "type ReplaceDocumentPayload",
-  "type ReplaceDocumentResult",
   "replaceMatches",
   "type ReplaceTextPayload",
   "type RestoreDocumentPayload",
@@ -789,9 +784,6 @@ exports[`public API of the packages > @inkbrick/react 1`] = `
   "type ListFold",
   "listFolding",
   "ListItem",
-  "type MarkdownSource",
-  "MarkdownSourceView",
-  "type MarkdownSourceViewProps",
   "matchesShortcut",
   "type MessageKey",
   "type MessageParams",
@@ -863,7 +855,6 @@ exports[`public API of the packages > @inkbrick/react 1`] = `
   "useHeadings",
   "useHistory",
   "useLocale",
-  "useMarkdownSource",
   "useReadOnly",
   "useT",
   "useWordCount",

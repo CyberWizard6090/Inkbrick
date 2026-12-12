@@ -56,11 +56,6 @@ export type {
   RestoreDocumentPayload,
   RestoreDocumentResult,
 } from './commands/RestoreDocumentCommand';
-export { ReplaceDocumentCommand } from './commands/ReplaceDocumentCommand';
-export type {
-  ReplaceDocumentPayload,
-  ReplaceDocumentResult,
-} from './commands/ReplaceDocumentCommand';
 
 // Свои команды и блоки.
 export type { AnyCommand, Command, CommandContext } from './commands';

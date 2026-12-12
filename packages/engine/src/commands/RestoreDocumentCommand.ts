@@ -5,8 +5,10 @@ import {
   type DocumentSnapshot,
   type SchemaRegistry,
 } from '@inkbrick/document';
+import { DeleteBlockChange, SetBlockChange } from '@inkbrick/store';
+
+import { sameBlock } from '../versions/compare';
 import type { Command, CommandContext } from './Command';
-import { replaceBlocks } from './replaceBlocks';
 
 export interface RestoreDocumentPayload {
   /** Состояние документа, к которому вернуться (`editor.serialize()`, сохранённая версия). */
@@ -63,6 +65,24 @@ export const RestoreDocumentCommand: Command<RestoreDocumentPayload, RestoreDocu
   },
 
   execute(context, { snapshot }) {
-    return { changed: replaceBlocks(context, blocksOf(context, snapshot)!) };
+    const { engine, transaction } = context;
+    const target = blocksOf(context, snapshot)!;
+    let changed = 0;
+
+    for (const id of Object.keys(engine.store.document.dump())) {
+      if (id in target) continue;
+
+      transaction.apply(new DeleteBlockChange(id));
+      changed++;
+    }
+
+    for (const [id, block] of Object.entries(target)) {
+      if (sameBlock(transaction.getBlock(id), block)) continue;
+
+      transaction.apply(new SetBlockChange(structuredClone(block)));
+      changed++;
+    }
+
+    return { changed };
   },
 };

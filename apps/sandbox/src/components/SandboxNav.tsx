@@ -1,7 +1,6 @@
 import type { Theme } from '../theme';
 import { ModeSwitch } from './ModeSwitch';
 import { SettingsMenu } from './SettingsMenu';
-import { SourceSwitch } from './SourceMode';
 import { ToolsMenu } from './ToolsMenu';
 
 interface SandboxNavProps {
@@ -50,7 +49,6 @@ export function SandboxNav({
   return (
     <nav className="sandbox-nav" data-testid="sandbox-nav">
       <ModeSwitch readOnly={readOnly} onChange={onReadOnlyChange} />
-      <SourceSwitch />
       <ToolsMenu
         onLoadSample={onLoadSample}
         onLoadLarge={onLoadLarge}

@@ -86,7 +86,6 @@ export const en = {
   'image.error.generic': 'Could not add the image',
 
   'formula.source': 'LaTeX formula',
-  'markdownSource.label': 'Markdown source',
   'formula.placeholder': 'Type LaTeX, e.g. \\frac{a}{b}',
   'formula.hint': 'Ctrl+Enter to apply, Esc to cancel',
   'formula.empty': 'Add a formula',

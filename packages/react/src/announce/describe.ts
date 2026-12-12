@@ -111,7 +111,6 @@ export function describeCommand({ type, payload }: CommandEvent, t: Translate): 
     case 'splitTableCell':
       return t('announce.split');
     case 'restoreDocument':
-    case 'replaceDocument':
       return t('announce.replaced');
     default:
       return null;
