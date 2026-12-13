@@ -5,6 +5,8 @@ import { createId } from '../../utils/id';
 /** Общее для разбора Markdown: состояние, константы, создание блока. */
 
 export interface Ctx {
+  gfm?: boolean;
+  record?: (id: string, start: number, end: number, literal?: boolean) => void;
   readonly schema: SchemaRegistry;
   readonly nodes: Map<string, BaseBlock>;
   readonly maxBlocks: number;

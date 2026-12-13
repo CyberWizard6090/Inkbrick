@@ -27,6 +27,7 @@ export interface MarkdownSource {
 }
 
 interface State {
+  readonly version: number;
   readonly text: string;
   readonly initial: string;
   readonly error: MarkdownSource['error'];
@@ -47,12 +48,21 @@ interface State {
  * )}
  * ```
  */
-export function useMarkdownSource(): MarkdownSource {
+export function useMarkdownSource(draft?: string): MarkdownSource {
   const editor = useEditor();
-  const [state, setRendered] = useState<State | null>(null);
+  const [state, setRendered] = useState<State | null>(() =>
+    draft !== undefined && editor.markdown
+      ? {
+          initial: editor.markdown.read(editor.document),
+          text: draft,
+          version: editor.store.getVersion(),
+          error: null,
+        }
+      : null,
+  );
   // Состояние и ожидающее открытие — в ref: `close()` сразу после `open()` (чанк ещё грузится) должен дождаться
   // открытия и увидеть его текст, а не состояние того рендера, в котором его вызвали.
-  const current = useRef<State | null>(null);
+  const current = useRef<State | null>(state);
   const opening = useRef<Promise<void> | null>(null);
   const setState = useCallback((next: State | null) => {
     current.current = next;
@@ -66,7 +76,7 @@ export function useMarkdownSource(): MarkdownSource {
         .then(({ sourceOf }) => {
           const text = sourceOf(editor);
 
-          setState({ text, initial: text, error: null });
+          setState({ text, initial: text, error: null, version: editor.store.getVersion() });
         })
         .finally(() => {
           opening.current = null;
@@ -81,8 +91,21 @@ export function useMarkdownSource(): MarkdownSource {
 
     if (!state) return true;
 
+    if (
+      state.text !== state.initial &&
+      editor.markdown &&
+      (editor.readOnly || editor.store.getVersion() !== state.version)
+    ) {
+      setState({ ...state, error: 'rejected' });
+      return false;
+    }
     if (state.text !== state.initial && !editor.readOnly) {
       const { applySource } = await sourceModule.preload();
+      if (current.current !== state) return false;
+      if (editor.markdown && editor.store.getVersion() !== state.version) {
+        setState({ ...state, error: 'rejected' });
+        return false;
+      }
       let applied: boolean;
 
       try {
@@ -108,8 +131,17 @@ export function useMarkdownSource(): MarkdownSource {
   }, [editor, setState]);
 
   const setText = useCallback(
-    (text: string) => current.current && setState({ ...current.current, text, error: null }),
-    [setState],
+    (text: string) => {
+      const state = current.current;
+      if (!state) return;
+      // A textarea exposes LF even when the file uses CRLF.
+      if (editor.markdown) {
+        const eol = state.initial.match(/\r\n?|\n/)?.[0] ?? '\n';
+        text = text.replace(/\r\n?|\n/g, eol);
+      }
+      setState({ ...state, text, error: null });
+    },
+    [editor, setState],
   );
   const cancel = useCallback(() => setState(null), [setState]);
 

@@ -1,12 +1,12 @@
 // `/\host` браузер читает как `//host` (чужой сервер), поэтому обратная косая после `/` не считается путём.
-const SAFE_URL = /^(https?:|mailto:|tel:|\/(?!\\)|#)/i;
+const SAFE_URL = /^(https?:|mailto:|tel:|\.{1,2}\/(?![/\\])|\/(?!\\)|#)/i;
 
 /** Безопасен ли адрес ссылки: только http(s), mailto, tel, относительные пути и якоря (никаких javascript:/data:). */
 export function isSafeUrl(url: string): boolean {
   const value = url.trim();
 
   // eslint-disable-next-line no-control-regex
-  return value.length > 0 && !/[\u0000-\u001f\u007f\s]/.test(value) && SAFE_URL.test(value);
+  return !/[\u0000-\u001f\u007f\s]/.test(value) && SAFE_URL.test(value);
 }
 
 /**
@@ -18,12 +18,12 @@ export function normalizeLinkUrl(input: string): string | null {
 
   if (value === '') return null;
 
-  let candidate = value;
-
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(value) && !/^[/#]/.test(value)) {
-    candidate = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) ? `mailto:${value}` : `https://${value}`;
-  }
-
+  const prefix = /^(?:[a-z][a-z0-9+.-]*:|[/#]|\.{1,2}\/)/i.test(value)
+    ? ''
+    : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+      ? 'mailto:'
+      : 'https://';
+  const candidate = prefix + value;
   return isSafeUrl(candidate) ? candidate : null;
 }
 
@@ -37,12 +37,12 @@ export const MAX_DATA_IMAGE_LENGTH = 8_000_000;
 export function isSafeImageUrl(url: string): boolean {
   const value = url.trim();
 
-  if (value.length === 0) return false;
-
   if (/^data:/i.test(value))
     return value.length <= MAX_DATA_IMAGE_LENGTH && IMAGE_DATA_URL.test(value);
 
   // Относительный путь — не `//host` и не `/\host`: браузер ведёт оба на чужой сервер.
-  // eslint-disable-next-line no-control-regex
-  return !/[\u0000-\u001f\u007f\s]/.test(value) && /^(https?:\/\/|\/(?![/\\]))/i.test(value);
+  return (
+    // eslint-disable-next-line no-control-regex
+    !/[\u0000-\u001f\u007f\s]/.test(value) && /^(https?:\/\/|(?:\.{1,2})?\/(?![/\\]))/i.test(value)
+  );
 }

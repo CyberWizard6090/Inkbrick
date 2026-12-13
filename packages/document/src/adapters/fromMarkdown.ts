@@ -33,6 +33,14 @@ export interface FromMarkdownOptions {
  * `MAX_NESTING_DEPTH`: что глубже, остаётся текстом абзаца рядом.
  */
 export function fromMarkdown(markdown: string, options: FromMarkdownOptions): Document {
+  return parseMarkdown(markdown, options);
+}
+
+export function parseMarkdown(
+  markdown: string,
+  options: FromMarkdownOptions,
+  record?: Ctx['record'],
+): Document {
   const { schema, maxLength = 1_000_000, maxBlocks = 20_000 } = options;
 
   if (markdown.length > maxLength)
@@ -58,13 +66,15 @@ export function fromMarkdown(markdown: string, options: FromMarkdownOptions): Do
   };
   const ctx: Ctx = {
     schema,
+    record,
+    gfm: !!record,
     nodes: new Map([
       [page.id, page],
       [note.id, note],
     ]),
     maxBlocks,
-    footnotes: schema.hasBlock('block:footnote'),
-    formulas: schema.hasBlock('block:formula'),
+    footnotes: !record && schema.hasBlock('block:footnote'),
+    formulas: !record && schema.hasBlock('block:formula'),
     count: 0,
   };
 

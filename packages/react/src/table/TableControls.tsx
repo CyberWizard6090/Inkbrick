@@ -681,42 +681,43 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
               />
             </>
           )}
-          {segments.map(({ column, x, top, height }, order) => {
-            const edge = edges[column];
-            // Первый участок границы — фокусируемый разделитель, остальные только для мыши и пальца.
-            const first = order === 0 || segments[order - 1].column !== column;
+          {!editor.markdown &&
+            segments.map(({ column, x, top, height }, order) => {
+              const edge = edges[column];
+              // Первый участок границы — фокусируемый разделитель, остальные только для мыши и пальца.
+              const first = order === 0 || segments[order - 1].column !== column;
 
-            return (
-              <div
-                {...control}
-                key={`${column}:${Math.round(top)}`}
-                role="separator"
-                aria-orientation="vertical"
-                // Фокусируемому разделителю нужно текущее значение: ширина столбца по раскладке.
-                aria-valuenow={Math.round(
-                  edge.x - (column === 0 ? layout.grid.left : edges[column - 1].x),
-                )}
-                aria-valuemin={MIN_WIDTH}
-                aria-valuemax={MAX_WIDTH}
-                aria-label={t('table.resize', { column: column + 1 })}
-                tabIndex={first ? 0 : -1}
-                aria-hidden={first ? undefined : true}
-                data-inkbrick-part="resize"
-                style={{ left: x - 3, top, height }}
-                onPointerDown={(event) => resize(column, event)}
-                onKeyDown={(event) => resizeByKey(column, event)}
-                onDoubleClick={() => {
-                  if (
-                    can('setTableColumnWidth', { index: column, width: null }) &&
-                    props.widths?.[column]
-                  )
-                    perform(() => {
-                      run('setTableColumnWidth', { index: column, width: null });
-                    });
-                }}
-              />
-            );
-          })}
+              return (
+                <div
+                  {...control}
+                  key={`${column}:${Math.round(top)}`}
+                  role="separator"
+                  aria-orientation="vertical"
+                  // Фокусируемому разделителю нужно текущее значение: ширина столбца по раскладке.
+                  aria-valuenow={Math.round(
+                    edge.x - (column === 0 ? layout.grid.left : edges[column - 1].x),
+                  )}
+                  aria-valuemin={MIN_WIDTH}
+                  aria-valuemax={MAX_WIDTH}
+                  aria-label={t('table.resize', { column: column + 1 })}
+                  tabIndex={first ? 0 : -1}
+                  aria-hidden={first ? undefined : true}
+                  data-inkbrick-part="resize"
+                  style={{ left: x - 3, top, height }}
+                  onPointerDown={(event) => resize(column, event)}
+                  onKeyDown={(event) => resizeByKey(column, event)}
+                  onDoubleClick={() => {
+                    if (
+                      can('setTableColumnWidth', { index: column, width: null }) &&
+                      props.widths?.[column]
+                    )
+                      perform(() => {
+                        run('setTableColumnWidth', { index: column, width: null });
+                      });
+                  }}
+                />
+              );
+            })}
           {coarse && !menu && !sizing && (picked || caretPosition) && (
             <>
               {/* Рамка выделения и точка на её углу (как в Notion на телефоне): точку тянут, чтобы выделить несколько ячеек. */}
@@ -770,8 +771,16 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
               position={{ x: menu.x, y: menu.y }}
               actions={
                 menu.kind === 'row'
-                  ? rowActions(lineContext, menu.position)
-                  : groupColumnActions(columnActions(lineContext, menu.position), t)
+                  ? rowActions(lineContext, menu.position).filter(
+                      ({ id }) => !editor.markdown || (id !== 'row-header' && id !== 'row-freeze'),
+                    )
+                  : groupColumnActions(
+                      columnActions(lineContext, menu.position).filter(
+                        ({ id }) =>
+                          !editor.markdown || !/^column-(type-|freeze|width-|auto-width)/.test(id),
+                      ),
+                      t,
+                    )
               }
               turnInto={[]}
               onClose={() => {

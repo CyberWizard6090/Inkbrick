@@ -1,163 +1,7 @@
-import { Icon } from '../icons/Icon';
+import { Icon, type IconName } from '../icons/Icon';
 import type { TFunction } from '@inkbrick/locales';
 import { en, type MessageKey } from '../i18n/en';
 import type { SlashMenuItem } from './types';
-
-export const defaultSlashItems: readonly SlashMenuItem[] = Object.freeze([
-  {
-    id: 'text',
-    group: 'basic',
-    title: 'Text',
-    description: 'Plain paragraph',
-    keywords: ['paragraph', 'p'],
-    icon: <Icon name="text" />,
-    flavour: 'block:paragraph',
-  },
-  {
-    id: 'heading-1',
-    group: 'basic',
-    title: 'Heading 1',
-    description: 'Large section heading',
-    keywords: ['h1', 'title'],
-    icon: <Icon name="heading-1" />,
-    flavour: 'block:heading',
-    props: { level: 1 },
-  },
-  {
-    id: 'heading-2',
-    group: 'basic',
-    title: 'Heading 2',
-    description: 'Medium section heading',
-    keywords: ['h2', 'subtitle'],
-    icon: <Icon name="heading-2" />,
-    flavour: 'block:heading',
-    props: { level: 2 },
-  },
-  {
-    id: 'heading-3',
-    group: 'basic',
-    title: 'Heading 3',
-    description: 'Small section heading',
-    keywords: ['h3'],
-    icon: <Icon name="heading-3" />,
-    flavour: 'block:heading',
-    props: { level: 3 },
-  },
-  {
-    id: 'heading-4',
-    group: 'basic',
-    title: 'Heading 4',
-    description: 'Subsection heading',
-    keywords: ['h4'],
-    icon: <Icon name="heading-4" />,
-    flavour: 'block:heading',
-    props: { level: 4 },
-  },
-  {
-    id: 'heading-5',
-    group: 'basic',
-    title: 'Heading 5',
-    description: 'Minor subsection heading',
-    keywords: ['h5'],
-    icon: <Icon name="heading-5" />,
-    flavour: 'block:heading',
-    props: { level: 5 },
-  },
-  {
-    id: 'heading-6',
-    group: 'basic',
-    title: 'Heading 6',
-    description: 'Smallest heading',
-    keywords: ['h6'],
-    icon: <Icon name="heading-6" />,
-    flavour: 'block:heading',
-    props: { level: 6 },
-  },
-  {
-    id: 'bullet-list',
-    group: 'basic',
-    title: 'Bulleted list',
-    description: 'Simple bulleted list',
-    keywords: ['ul', 'unordered', 'list'],
-    icon: <Icon name="list" />,
-    flavour: 'block:list',
-    props: { type: 'bullet' },
-  },
-  {
-    id: 'numbered-list',
-    group: 'basic',
-    title: 'Numbered list',
-    description: 'List with numbering',
-    keywords: ['ol', 'ordered', 'list'],
-    icon: <Icon name="list-ordered" />,
-    flavour: 'block:list',
-    props: { type: 'ordered' },
-  },
-  {
-    id: 'todo-list',
-    group: 'basic',
-    title: 'To-do list',
-    description: 'Track tasks with checkboxes',
-    keywords: ['todo', 'task', 'checkbox', 'check'],
-    icon: <Icon name="list-todo" />,
-    flavour: 'block:list',
-    props: { type: 'todo', checked: false },
-  },
-  {
-    id: 'quote',
-    group: 'basic',
-    title: 'Quote',
-    description: 'Capture a quote',
-    keywords: ['blockquote', 'citation'],
-    icon: <Icon name="quote" />,
-    flavour: 'block:quote',
-  },
-  {
-    id: 'code',
-    group: 'advanced',
-    title: 'Code',
-    description: 'Code snippet with monospace font',
-    keywords: ['snippet', 'pre', 'program'],
-    icon: <Icon name="code" />,
-    flavour: 'block:code',
-  },
-  {
-    id: 'callout',
-    group: 'basic',
-    title: 'Callout',
-    description: 'Highlight important information',
-    keywords: ['info', 'note', 'warning', 'tip', 'alert'],
-    icon: <Icon name="info" />,
-    flavour: 'block:callout',
-  },
-  {
-    id: 'image',
-    group: 'media',
-    title: 'Image',
-    description: 'Upload or embed an image',
-    keywords: ['picture', 'photo', 'img', 'upload'],
-    icon: <Icon name="image" />,
-    flavour: 'block:image',
-  },
-  {
-    id: 'formula',
-    group: 'advanced',
-    title: 'Formula',
-    description: 'Display a LaTeX formula',
-    keywords: ['math', 'equation', 'latex', 'tex'],
-    icon: <Icon name="sigma" />,
-    flavour: 'block:formula',
-  },
-  {
-    id: 'divider',
-    group: 'basic',
-    title: 'Divider',
-    description: 'Visually separate sections',
-    keywords: ['hr', 'line', 'separator', 'rule'],
-    icon: <Icon name="divider" />,
-    flavour: 'block:divider',
-  },
-] satisfies SlashMenuItem[]);
 
 const messageKey = (id: string, part: 'title' | 'description' | 'keywords') =>
   `slash.item.${id}.${part}` as MessageKey;
@@ -193,8 +37,43 @@ const splitKeywords = (value: string) =>
     .map((word) => word.trim())
     .filter(Boolean);
 
-export function localizeSlashItems(t: TFunction): readonly SlashMenuItem[] {
-  return defaultSlashItems.map((item) => ({
+function item(
+  id: string,
+  icon: IconName,
+  flavour = id,
+  props?: SlashMenuItem['props'],
+  group: SlashMenuItem['group'] = 'basic',
+): SlashMenuItem {
+  return {
+    id,
+    group,
+    flavour: 'block:' + flavour,
+    icon: <Icon name={icon} />,
+    title: en[messageKey(id, 'title')],
+    description: en[messageKey(id, 'description')],
+    keywords: splitKeywords(en[messageKey(id, 'keywords')]),
+    ...(props && { props }),
+  };
+}
+
+export const defaultSlashItems: readonly SlashMenuItem[] = Object.freeze([
+  item('text', 'text', 'paragraph'),
+  ...([1, 2, 3, 4, 5, 6] as const).map((level) =>
+    item(`heading-${level}`, `heading-${level}`, 'heading', { level }),
+  ),
+  item('bullet-list', 'list', 'list', { type: 'bullet' }),
+  item('numbered-list', 'list-ordered', 'list', { type: 'ordered' }),
+  item('todo-list', 'list-todo', 'list', { type: 'todo', checked: false }),
+  item('quote', 'quote'),
+  item('code', 'code', 'code', undefined, 'advanced'),
+  item('callout', 'info'),
+  item('image', 'image', 'image', undefined, 'media'),
+  item('formula', 'sigma', 'formula', undefined, 'advanced'),
+  item('divider', 'divider'),
+]);
+
+function translateItem(item: SlashMenuItem, t: TFunction): SlashMenuItem {
+  return {
     ...item,
     title: t(messageKey(item.id, 'title')),
     description: t(messageKey(item.id, 'description')),
@@ -202,7 +81,10 @@ export function localizeSlashItems(t: TFunction): readonly SlashMenuItem[] {
     keywords: [
       ...new Set([...(item.keywords ?? []), ...splitKeywords(t(messageKey(item.id, 'keywords')))]),
     ],
-  }));
+  };
+}
+export function localizeSlashItems(t: TFunction): readonly SlashMenuItem[] {
+  return defaultSlashItems.map((item) => translateItem(item, t));
 }
 
 /**
@@ -227,17 +109,7 @@ export function resolveSlashItems(
       t && (item.titleKey || item.descriptionKey || item.keywordsKey)
         ? localizeByKeys(item, t)
         : t && messageKey(item.id, 'title') in en
-          ? {
-              ...item,
-              title: t(messageKey(item.id, 'title')),
-              description: t(messageKey(item.id, 'description')),
-              keywords: [
-                ...new Set([
-                  ...(item.keywords ?? []),
-                  ...splitKeywords(t(messageKey(item.id, 'keywords'))),
-                ]),
-              ],
-            }
+          ? translateItem(item, t)
           : item,
     );
 

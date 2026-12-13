@@ -93,6 +93,38 @@ export function destination(s: string, from: number): { url: string; end: number
   return s[p] === ')' ? { url: unescapeMarkdown(url), end: p + 1 } : null;
 }
 
+// Restrict matching to a token boundary. A sticky expression avoids scanning the
+// rest of a long paragraph on every failed match.
+const autoLink = /(?:https?:\/\/|www\.)[^\s<>]+|[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/iy;
+
+function automaticLink(text: string, start: number) {
+  const angled = text[start] === '<';
+  if (!angled && start > 0 && !/[\s(*~]/.test(text[start - 1])) return;
+  autoLink.lastIndex = start + Number(angled);
+  const match = autoLink.exec(text);
+  if (!match || match[0].length > MAX_DESTINATION) return;
+  let label = match[0];
+  if (angled) {
+    if (text[autoLink.lastIndex] !== '>') return;
+  } else {
+    label = label.replace(/[.,:;!?*~]+$/, '');
+    if (label.endsWith(')')) {
+      let balance = 0;
+      for (const ch of label) balance += ch === '(' ? 1 : ch === ')' ? -1 : 0;
+      while (balance < 0 && label.endsWith(')')) {
+        label = label.slice(0, -1);
+        balance++;
+      }
+    }
+  }
+  const link = normalizeLinkUrl(label);
+  if (link)
+    return {
+      node: { insert: label, attributes: { link } },
+      end: start + label.length + (angled ? 2 : 0),
+    };
+}
+
 export function tokenize(ctx: Ctx, s: string, level: number): Token[] {
   const out: Token[] = [];
   let buffer = '';
@@ -165,6 +197,20 @@ export function tokenize(ctx: Ctx, s: string, level: number): Token[] {
 
   for (let i = 0; i < s.length;) {
     const c = s[i];
+    if (ctx.gfm && c === '&' && (s.startsWith('&#32;', i) || s.startsWith('&#9;', i))) {
+      const tab = s[i + 2] === '9';
+      buffer += tab ? '\t' : ' ';
+      i += tab ? 4 : 5;
+      continue;
+    }
+    if (ctx.gfm && level === 0) {
+      const match = automaticLink(s, i);
+      if (match) {
+        push([match.node]);
+        i = match.end;
+        continue;
+      }
+    }
 
     if (c === '\\') {
       const x = s[i + 1];
@@ -221,7 +267,15 @@ export function tokenize(ctx: Ctx, s: string, level: number): Token[] {
       const close = closingBracket(i);
       const reference = ctx.footnotes ? /^\[\^([\w-]{1,64})\]/.exec(s.slice(i, i + 70)) : null;
       const target = close > 0 && s[close + 1] === '(' ? destination(s, close + 2) : null;
-      const url = target && level < MAX_INLINE_LEVEL ? normalizeLinkUrl(target.url) : null;
+      const path = target?.url;
+      const relative =
+        ctx.gfm &&
+        path &&
+        /^[\w.-][^:\\]*$/.test(path) &&
+        !path.startsWith('./') &&
+        !path.startsWith('../');
+      const url =
+        path && level < MAX_INLINE_LEVEL ? normalizeLinkUrl(relative ? './' + path : path) : null;
       const nodes = url ? inlineNodes(ctx, s.slice(i + 1, close), level + 1) : [];
 
       if (reference) {
@@ -258,7 +312,9 @@ export function tokenize(ctx: Ctx, s: string, level: number): Token[] {
       }
     } else if (c === '<') {
       const end =
-        /^<u>/i.test(s.slice(i, i + 3)) && level < MAX_INLINE_LEVEL ? nextUnderlineEnd(i + 3) : -1;
+        !ctx.gfm && /^<u>/i.test(s.slice(i, i + 3)) && level < MAX_INLINE_LEVEL
+          ? nextUnderlineEnd(i + 3)
+          : -1;
       const br = /^<br\s{0,3}\/?>/i.exec(s.slice(i, i + 9));
 
       if (end >= 0) {

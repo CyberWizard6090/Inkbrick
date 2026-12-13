@@ -103,7 +103,7 @@ export function CodeShell({ block, editor, selected, readOnly, Toolbar, Caption 
             collapsed={collapsed}
             bodyId={bodyId}
             lines={code().split('\n').length}
-            showCaption={showCaption}
+            showCaption={showCaption || !!editor.markdown}
             copied={copied}
             onToggle={toggle}
             onCopy={copy}

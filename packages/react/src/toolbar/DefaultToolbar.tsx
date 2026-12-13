@@ -10,6 +10,7 @@ import {
 } from '@inkbrick/document';
 
 import { useSheet } from '../hooks/useSheet';
+import { useEditor } from '../hooks/useEditor';
 import { useT } from '../hooks/useT';
 import { Icon, type IconName } from '../icons/Icon';
 import { ColorSwatches } from '../ui/ColorSwatches';
@@ -55,6 +56,7 @@ export function DefaultToolbar({
   onClearFormat,
 }: ToolbarProps) {
   const t = useT();
+  const { markdown } = useEditor();
   const input = useRef<HTMLInputElement>(null);
   const ref = useRef<HTMLDivElement>(null);
   const [value, setValue] = useState('');
@@ -232,24 +234,26 @@ export function DefaultToolbar({
               />
             </>
           )}
-          {BUTTONS.map(({ format, icon }) => (
-            <button
-              key={format}
-              type="button"
-              className="inkbrick-toolbar__button"
-              data-inkbrick-part="button"
-              data-format={format}
-              data-pressed={formats[format] || undefined}
-              // Код не оформляется: у выделения из одного кода доступны только сам код и ссылка.
-              disabled={formats.code && format !== 'code'}
-              aria-label={t(`toolbar.${format}.label`)}
-              aria-pressed={formats[format]}
-              title={t(`toolbar.${format}.title`)}
-              onClick={() => onToggle(format)}
-            >
-              <Icon name={icon} />
-            </button>
-          ))}
+          {BUTTONS.filter(({ format }) => !markdown || format !== 'underline').map(
+            ({ format, icon }) => (
+              <button
+                key={format}
+                type="button"
+                className="inkbrick-toolbar__button"
+                data-inkbrick-part="button"
+                data-format={format}
+                data-pressed={formats[format] || undefined}
+                // Код не оформляется: у выделения из одного кода доступны только сам код и ссылка.
+                disabled={formats.code && format !== 'code'}
+                aria-label={t(`toolbar.${format}.label`)}
+                aria-pressed={formats[format]}
+                title={t(`toolbar.${format}.title`)}
+                onClick={() => onToggle(format)}
+              >
+                <Icon name={icon} />
+              </button>
+            ),
+          )}
           <span
             className="inkbrick-toolbar__separator"
             data-inkbrick-part="separator"
@@ -270,75 +274,83 @@ export function DefaultToolbar({
               >
                 <Icon name="link" />
               </button>
-              <button
-                type="button"
-                className="inkbrick-toolbar__button"
-                data-inkbrick-part="button"
-                data-format="formula"
-                aria-label={t('toolbar.formula.label')}
-                title={t('toolbar.formula.title')}
-                onClick={onInsertFormula}
-              >
-                <Icon name="sigma" />
-              </button>
-              <span
-                className="inkbrick-toolbar__separator"
-                data-inkbrick-part="separator"
-                role="separator"
-              />
+              {!markdown && (
+                <button
+                  type="button"
+                  className="inkbrick-toolbar__button"
+                  data-inkbrick-part="button"
+                  data-format="formula"
+                  aria-label={t('toolbar.formula.label')}
+                  title={t('toolbar.formula.title')}
+                  onClick={onInsertFormula}
+                >
+                  <Icon name="sigma" />
+                </button>
+              )}
+              {!markdown && (
+                <span
+                  className="inkbrick-toolbar__separator"
+                  data-inkbrick-part="separator"
+                  role="separator"
+                />
+              )}
             </>
           )}
-          {PANELS.map(({ panel: name, icon }) => {
-            const current = name === 'color' ? formats.color : formats.backgroundColor;
-            const own =
-              current !== undefined && !isColorName(current) ? safeCssColor(current) : null;
+          {!markdown &&
+            PANELS.map(({ panel: name, icon }) => {
+              const current = name === 'color' ? formats.color : formats.backgroundColor;
+              const own =
+                current !== undefined && !isColorName(current) ? safeCssColor(current) : null;
 
-            return (
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  className="inkbrick-toolbar__button"
+                  data-inkbrick-part="button"
+                  data-format={name}
+                  data-pressed={panel === name || undefined}
+                  data-current-color={isColorName(current) ? current : undefined}
+                  disabled={formats.code}
+                  aria-label={t(`toolbar.${name}.label`)}
+                  aria-haspopup="true"
+                  aria-expanded={panel === name}
+                  title={t(`toolbar.${name}.title`)}
+                  onClick={() => onTogglePanel(name)}
+                >
+                  <Icon name={icon} />
+                  <span
+                    className="inkbrick-toolbar__indicator"
+                    data-inkbrick-part="indicator"
+                    style={own ? { background: own } : undefined}
+                  />
+                </button>
+              );
+            })}
+          {!markdown && (
+            <span
+              className="inkbrick-toolbar__separator"
+              data-inkbrick-part="separator"
+              role="separator"
+            />
+          )}
+          {!markdown &&
+            ALIGNMENTS.map((align) => (
               <button
-                key={name}
+                key={align}
                 type="button"
                 className="inkbrick-toolbar__button"
                 data-inkbrick-part="button"
-                data-format={name}
-                data-pressed={panel === name || undefined}
-                data-current-color={isColorName(current) ? current : undefined}
-                disabled={formats.code}
-                aria-label={t(`toolbar.${name}.label`)}
-                aria-haspopup="true"
-                aria-expanded={panel === name}
-                title={t(`toolbar.${name}.title`)}
-                onClick={() => onTogglePanel(name)}
+                data-format={`align-${align}`}
+                data-pressed={formats.align === align || undefined}
+                aria-label={t(`toolbar.align.${align}.label`)}
+                aria-pressed={formats.align === align}
+                title={t(`toolbar.align.${align}.title`)}
+                onClick={() => onAlign(align)}
               >
-                <Icon name={icon} />
-                <span
-                  className="inkbrick-toolbar__indicator"
-                  data-inkbrick-part="indicator"
-                  style={own ? { background: own } : undefined}
-                />
+                <Icon name={ALIGN_ICONS[align]} />
               </button>
-            );
-          })}
-          <span
-            className="inkbrick-toolbar__separator"
-            data-inkbrick-part="separator"
-            role="separator"
-          />
-          {ALIGNMENTS.map((align) => (
-            <button
-              key={align}
-              type="button"
-              className="inkbrick-toolbar__button"
-              data-inkbrick-part="button"
-              data-format={`align-${align}`}
-              data-pressed={formats.align === align || undefined}
-              aria-label={t(`toolbar.align.${align}.label`)}
-              aria-pressed={formats.align === align}
-              title={t(`toolbar.align.${align}.title`)}
-              onClick={() => onAlign(align)}
-            >
-              <Icon name={ALIGN_ICONS[align]} />
-            </button>
-          ))}
+            ))}
           {onClearFormat && (
             <button
               type="button"

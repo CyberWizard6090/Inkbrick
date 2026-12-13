@@ -151,7 +151,9 @@ export function createClipboardHandlers({
     );
   };
 
-  const pasteFragment = (fragment: Fragment, selection: DocSelection): boolean => {
+  const pasteFragment = (input: Fragment, selection: DocSelection): boolean => {
+    const file = editor.markdown;
+    const fragment = file ? { blocks: input.blocks.map(file.clean) } : input;
     // Проверяем заранее: иначе после удаления выделения вставка могла бы отказать.
     if (!editor.can('pasteFragment', { at: selection.from, fragment })) return false;
 

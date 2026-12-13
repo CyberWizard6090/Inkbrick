@@ -1,3 +1,5 @@
+import { useEditor } from '@inkbrick/react';
+import { useSource } from './SourceMode';
 import { useSandboxI18n, type SandboxKey } from '../i18n';
 import { Dropdown } from './Dropdown';
 
@@ -9,7 +11,8 @@ interface ToolsMenuProps {
   onToggleDebug(): void;
   onShowShortcuts(): void;
   onShowVersions(): void;
-  onExportJson(): void;
+  onExportJson(draft?: string): void;
+  onNewMarkdown(): void;
   onImportJson(): void;
   onResetData(): void;
 }
@@ -23,10 +26,13 @@ export function ToolsMenu({
   onShowShortcuts,
   onShowVersions,
   onExportJson,
+  onNewMarkdown,
   onImportJson,
   onResetData,
 }: ToolsMenuProps) {
   const { t } = useSandboxI18n();
+  const { markdown } = useEditor();
+  const source = useSource();
 
   return (
     <Dropdown testId="tools-menu" label={t('nav.tools')}>
@@ -48,9 +54,9 @@ export function ToolsMenu({
 
         return (
           <>
-            {item('load-sample', 'tools.sample', 'tools.sampleHint', onLoadSample)}
-            {item('load-large', 'tools.large', 'tools.largeHint', onLoadLarge)}
-            {item('add-unknown', 'tools.unknown', 'tools.unknownHint', onAddUnknown)}
+            {!markdown && item('load-sample', 'tools.sample', 'tools.sampleHint', onLoadSample)}
+            {!markdown && item('load-large', 'tools.large', 'tools.largeHint', onLoadLarge)}
+            {!markdown && item('add-unknown', 'tools.unknown', 'tools.unknownHint', onAddUnknown)}
             <button
               type="button"
               role="menuitemcheckbox"
@@ -66,9 +72,15 @@ export function ToolsMenu({
               <small>{t('tools.debugHint')}</small>
             </button>
             {item('show-shortcuts', 'tools.shortcuts', 'tools.shortcutsHint', onShowShortcuts)}
-            {item('show-versions', 'tools.versions', 'tools.versionsHint', onShowVersions)}
+            {!markdown &&
+              item('show-versions', 'tools.versions', 'tools.versionsHint', onShowVersions)}
             <hr />
-            {item('export-json', 'tools.export', 'tools.exportHint', onExportJson)}
+            {item('new-markdown', 'tools.newMarkdown', 'tools.newMarkdownHint', onNewMarkdown)}
+            {markdown
+              ? item('export-markdown', 'tools.exportMarkdown', 'tools.exportMarkdownHint', () =>
+                  onExportJson(source.active ? source.text : undefined),
+                )
+              : item('export-json', 'tools.export', 'tools.exportHint', onExportJson)}
             {item('import-json', 'tools.import', 'tools.importHint', onImportJson)}
             {item('reset-data', 'tools.reset', 'tools.resetHint', onResetData)}
           </>

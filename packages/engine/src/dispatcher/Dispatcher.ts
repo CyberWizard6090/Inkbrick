@@ -3,7 +3,6 @@ import type { Transaction } from '@inkbrick/store';
 import type { AnyCommand } from '../commands/Command';
 import type { Engine } from '../editor/Engine';
 import { assertPinned, PinnedBlockError, type AfterCommand } from './afterCommand';
-import { CommandRegistry } from './CommandRegistry';
 import { DEFAULT_GUARDS, type CommandGuard } from './guards';
 import { caretBefore, hasExplicitMergeKey, isCaret, mergeKeyOf } from './history';
 import type {
@@ -38,7 +37,7 @@ interface BatchState {
  * координирует.
  */
 export class Dispatcher {
-  private readonly registry = new CommandRegistry();
+  private readonly registry = new Map<string, AnyCommand>();
 
   private readonly guards: CommandGuard[] = [...DEFAULT_GUARDS];
 
@@ -54,11 +53,11 @@ export class Dispatcher {
   constructor(private readonly engine: Engine) {}
 
   register(command: AnyCommand): void {
-    this.registry.register(command);
+    this.registry.set(command.type, command);
   }
 
   unregister(type: string): void {
-    this.registry.unregister(type);
+    this.registry.delete(type);
   }
 
   has(type: string): boolean {

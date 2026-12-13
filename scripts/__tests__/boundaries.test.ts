@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -60,10 +60,11 @@ describe('boundaries: the library and the sandbox', () => {
     const offenders = sandbox.flatMap((file) =>
       importsOf(file)
         .filter((source) => /packages\//.test(source) || /^@inkbrick\/[a-z]+\/.+/.test(source))
-        // Публичные отдельные входы: скрипт Web Worker проверки орфографии и история версий движка.
+        // Публичные отдельные входы: скрипт Web Worker проверки орфографии, история версий движка и адаптер Markdown.
         .filter(
           (source) =>
             !source.startsWith('@inkbrick/spellcheck/worker') &&
+            source !== '@inkbrick/document/markdown' &&
             source !== '@inkbrick/engine/versions',
         )
         .map((source) => `${relative(ROOT, file)} → ${source}`),
@@ -77,7 +78,7 @@ describe('boundaries: the library and the sandbox', () => {
       /window\.__inkbrick\s*(\?\?=|=)|\(window\.__inkbrick\s*\?\?=/.test(text),
     );
 
-    expect(setters.every((file) => file.startsWith('apps/sandbox/'))).toBe(true);
+    expect(setters.every((file) => file.startsWith(join('apps', 'sandbox') + sep))).toBe(true);
     expect(setters.length).toBeGreaterThan(0);
   });
 });

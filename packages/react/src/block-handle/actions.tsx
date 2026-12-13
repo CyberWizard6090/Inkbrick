@@ -173,7 +173,7 @@ export function buildBlockActions(
   // Фон есть у текстовых блоков, чья схема его допускает: движок проверяет props, так что свои блоки без фона его не покажут.
   const withBackground = backgroundTargets(editor, group);
   const background: BlockMenuBackground | undefined =
-    block && withBackground.length > 0
+    !editor.markdown && block && withBackground.length > 0
       ? {
           current: commonBackground(editor, withBackground),
           options: BLOCK_BACKGROUNDS,

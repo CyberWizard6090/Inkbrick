@@ -466,7 +466,7 @@ export function ImageBlock({ block, editor, selected, readOnly }: BlockViewProps
             styled={originalSrc === '' && cropped}
             onError={() => setFailed(true)}
           />
-          {!readOnly && (
+          {!editor.markdown && !readOnly && (
             <ResizeHandles
               width={width}
               align={align}
@@ -477,6 +477,7 @@ export function ImageBlock({ block, editor, selected, readOnly }: BlockViewProps
         </div>
 
         <ImageToolbar
+          markdown={!!editor.markdown}
           align={align}
           alt={alt}
           captionShown={captionShown}

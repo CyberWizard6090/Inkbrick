@@ -127,14 +127,15 @@ export function tableContextMenu({
 
   const tableBlock = getBlock(tableId);
   // Форматирование таблицы: заголовки, полосатость, границы, закрепление, ширины.
-  const format = tableBlock
-    ? tableFormatActions(editor, tableBlock, t, (action) => {
-        editor.sealHistory();
-        flushSync(() => {
-          action();
-        });
-      }).map((item, index): ContextMenuItem => ({ ...item, separatorBefore: index === 0 }))
-    : [];
+  const format =
+    !editor.markdown && tableBlock
+      ? tableFormatActions(editor, tableBlock, t, (action) => {
+          editor.sealHistory();
+          flushSync(() => {
+            action();
+          });
+        }).map((item, index): ContextMenuItem => ({ ...item, separatorBefore: index === 0 }))
+      : [];
 
   // Фон ячейки и границы относятся к выделенным ячейкам, а без выделения — к одной ячейке под куркором, а не ко всей таблице.
   const single: CellSelection | null =
@@ -149,15 +150,16 @@ export function tableContextMenu({
       : null;
 
   // Фон ячейки, границы и стиль таблицы: вложенные меню; действие закрывает меню.
-  const design = tableBlock
-    ? tableDesignMenuItems(editor, tableBlock, t, picked ?? single, (action) => {
-        editor.sealHistory();
-        flushSync(() => {
-          action();
-        });
-        close();
-      })
-    : [];
+  const design =
+    !editor.markdown && tableBlock
+      ? tableDesignMenuItems(editor, tableBlock, t, picked ?? single, (action) => {
+          editor.sealHistory();
+          flushSync(() => {
+            action();
+          });
+          close();
+        })
+      : [];
 
   return grouped(t, [
     ...items,
@@ -235,7 +237,7 @@ export function tableContextMenu({
         ),
     },
     // Ширина столбца с клавиатуры: ручки ширины на разделителях доступны только мышью.
-    ...widthItems(column),
+    ...(editor.markdown ? [] : widthItems(column)),
     ...format,
     ...design,
   ]);

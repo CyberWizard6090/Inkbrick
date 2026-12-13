@@ -22,7 +22,7 @@ import {
   type ExportOptions,
 } from './tree';
 
-const escapeText = (text: string) => text.replace(/[\\`*_[\]<>~|]/g, '\\$&');
+export const escapeText = (text: string) => text.replace(/[\\`*_[\]<>~|]/g, '\\$&');
 
 /** Адрес для `(...)` в Markdown: пробелы и скобки кодируются, чтобы не обрывать ссылку. */
 const encodeDestination = (url: string) =>
@@ -31,7 +31,7 @@ const encodeDestination = (url: string) =>
     (char) => `%${char.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`,
   );
 
-const escapeLineStart = (line: string) => line.replace(/^(\s*)([#+\->]|\d+[.)])/, '$1\\$2');
+const escapeLineStart = (line: string) => line.replace(/^([^\S\n]*)([#+\->]|\d+[.)])/, '$1\\$2');
 
 /** Оборачивает только «ядро» текста: пробелы по краям ломают разметку (`** жирный **` не работает). */
 function wrap(text: string, open: string, close = open): string {
@@ -40,7 +40,13 @@ function wrap(text: string, open: string, close = open): string {
   return match[2] === '' ? text : `${match[1]}${open}${match[2]}${close}${match[3]}`;
 }
 
-function inlineToMarkdown(nodes: readonly InlineNode[]): string {
+function backtickFence(value: string, minimum: number) {
+  let length = minimum;
+  for (const match of value.matchAll(/`+/g)) length = Math.max(length, match[0].length + 1);
+  return '`'.repeat(length);
+}
+
+export function inlineToMarkdown(nodes: readonly InlineNode[], escape = escapeText): string {
   return nodes
     .map((node) => {
       const { insert, attributes } = node;
@@ -64,15 +70,14 @@ function inlineToMarkdown(nodes: readonly InlineNode[]): string {
         // Код не экранируется; обратные кавычки внутри — более длинным ограничителем.
         // Крайние пробелы wrap выносит наружу, поэтому ограничитель и отступ считаются по «ядру» без них.
         const core = insert.trim();
-        const longest = Math.max(0, ...(core.match(/`+/g) ?? []).map((run) => run.length));
-        const fence = '`'.repeat(longest + 1);
+        const fence = backtickFence(core, 1);
 
         // Пробелы внутри ограничителей нужны, только если код сам начинается/кончается обратной кавычкой.
         const pad = /^`|`$/.test(core) ? ' ' : '';
 
         out = wrap(insert, `${fence}${pad}`, `${pad}${fence}`);
       } else {
-        out = escapeText(insert).replace(/\n/g, '  \n');
+        out = escape(insert).replace(/\n/g, '  \n');
       }
 
       if (!attributes) return out;
@@ -205,11 +210,15 @@ export function layoutMarkdown({ title, parts }: MarkdownParts): MarkdownLayout 
   return { text: text === '' ? '' : `${text}\n`, spans };
 }
 
-/** Части Markdown документа по блокам верхнего уровня: из них `toMarkdown` склеивает текст. */
-export function markdownParts(document: Document, options: ExportOptions = {}): MarkdownParts {
+/** Части Markdown документа по блокам верхнего уровня. */
+export function markdownParts(
+  document: Document,
+  options: ExportOptions & { file?: (block: BaseBlock) => string } = {},
+): MarkdownParts {
   const { nodes, title } = buildExportTree(document, options);
   const footnotes = lastFootnoteNumbers();
 
+  const renderText = options.file ?? ((block: BaseBlock) => inlineToMarkdown(block.content));
   const headings = collectHeadings(nodes);
   const renderOutline = (items: readonly OutlineItem[], depth: number): string[] =>
     items.flatMap(({ block, children }) => [
@@ -220,11 +229,11 @@ export function markdownParts(document: Document, options: ExportOptions = {}): 
   const renderBlock = (block: BaseBlock): string => {
     if (isToc(block)) return renderOutline(tocOutline(headings, block), 0).join('\n');
 
-    const text = inlineToMarkdown(block.content);
+    const text = renderText(block);
 
     switch (block.flavour) {
       case 'block:heading':
-        return `${'#'.repeat(headingLevel(block))} ${text.replace(/\s*\n\s*/g, ' ')}`;
+        return '#'.repeat(headingLevel(block)) + ' ' + text.replace(/\s*\n\s*/g, ' ');
       case 'block:quote':
         return prefixLines(softBreaks(text), '> ');
       case 'block:callout': {
@@ -234,8 +243,7 @@ export function markdownParts(document: Document, options: ExportOptions = {}): 
       }
       case 'block:code': {
         const code = plainOf(block.content);
-        const longest = Math.max(2, ...(code.match(/`+/g) ?? []).map((run) => run.length));
-        const fence = '`'.repeat(longest + 1);
+        const fence = backtickFence(code, 3);
         const language = stringProp(block, 'language', 'plain');
         const info = language === 'plain' ? '' : language.replace(/[^\w+#.-]/g, '');
 
@@ -262,10 +270,7 @@ export function markdownParts(document: Document, options: ExportOptions = {}): 
         return caption ? `${image}\n\n*${caption}*` : image;
       }
       default:
-        return text
-          .split('\n')
-          .map((line, index) => (index === 0 ? escapeLineStart(line) : line))
-          .join('\n');
+        return escapeLineStart(text);
     }
   };
 
@@ -286,7 +291,7 @@ export function markdownParts(document: Document, options: ExportOptions = {}): 
           ? `${ordinal}. `
           : '- ';
       const indent = '   '.repeat(depth);
-      const [first = '', ...rest] = inlineToMarkdown(block.content).split('\n');
+      const [first = '', ...rest] = renderText(block).split('\n');
 
       lines.push(`${indent}${marker}${first}`);
       for (const line of rest) lines.push(`${indent}${' '.repeat(marker.length)}${line}`);
@@ -331,20 +336,21 @@ export function markdownParts(document: Document, options: ExportOptions = {}): 
             ...renderNodes(node.children),
             '</details>',
           ]
-            .filter((chunk) => chunk !== '')
+            .filter(Boolean)
             .join('\n\n'),
         );
         continue;
       }
 
-      out.push(node.block.flavour === 'block:table' ? renderTable(node) : renderBlock(node.block));
-
-      if (node.block.flavour !== 'block:table') {
-        for (const child of node.children) {
-          out.push(
-            child.block.flavour === 'block:table' ? renderTable(child) : renderBlock(child.block),
-          );
-        }
+      if (node.block.flavour === 'block:table') {
+        out.push(renderTable(node));
+        continue;
+      }
+      out.push(renderBlock(node.block));
+      for (const child of node.children) {
+        out.push(
+          child.block.flavour === 'block:table' ? renderTable(child) : renderBlock(child.block),
+        );
       }
     }
 
@@ -365,9 +371,7 @@ export function markdownParts(document: Document, options: ExportOptions = {}): 
 
     parts.push({
       node,
-      text: renderNodes([node])
-        .filter((chunk) => chunk !== '')
-        .join('\n\n'),
+      text: renderNodes([node]).filter(Boolean).join('\n\n'),
       list: false,
     });
   }

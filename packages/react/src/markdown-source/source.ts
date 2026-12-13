@@ -4,6 +4,7 @@ import { ReplaceDocumentCommand, type Editor } from '@inkbrick/engine';
 
 /** Текст Markdown документа редактора — то, что показывает режим исходника. */
 export const sourceOf = (editor: Editor): string =>
+  editor.markdown?.read(editor.document) ??
   toMarkdown(editor.store.document, { schema: editor.schema });
 
 /**
@@ -12,7 +13,8 @@ export const sourceOf = (editor: Editor): string =>
  */
 export function applySource(editor: Editor, text: string): boolean {
   const current = editor.store.document;
-  const document = mergeMarkdown(current, text, { schema: editor.schema });
+  const document =
+    editor.markdown?.parse(text) ?? mergeMarkdown(current, text, { schema: editor.schema });
 
   if (document === current) return true;
 

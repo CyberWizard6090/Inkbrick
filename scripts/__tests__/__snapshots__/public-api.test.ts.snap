@@ -167,6 +167,7 @@ exports[`public API of the packages > @inkbrick/document 1`] = `
 
 exports[`public API of the packages > @inkbrick/document/markdown 1`] = `
 [
+  "createMarkdownFile",
   "fromMarkdown",
   "type FromMarkdownOptions",
   "mergeMarkdown",
