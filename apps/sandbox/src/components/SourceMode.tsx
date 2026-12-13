@@ -8,7 +8,15 @@ import {
   type DocumentRenderer,
   type MarkdownSource,
 } from '@inkbrick/react';
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 
 import { saveDocument, startAutosave, persistenceEnabled } from '../persistence';
 import { useSandboxI18n } from '../i18n';
@@ -75,10 +83,15 @@ export function SourceSwitch({ onConvert }: { onConvert: () => void }) {
   const markdown = !!editor.markdown;
   const scroll = useRef<{ blocks?: number; source?: number }>({});
   const restore = useRef<(() => void) | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const apply = restore.current;
     restore.current = null;
     if (!apply) return;
+    // Установить выделение до первого ввода в исходнике.
+    if (source.active) {
+      apply();
+      return;
+    }
     // Дождаться повторной регистрации DOM-блоков в React StrictMode.
     const frame = requestAnimationFrame(apply);
     return () => cancelAnimationFrame(frame);

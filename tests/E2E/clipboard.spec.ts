@@ -497,6 +497,7 @@ test.describe('Paste: code, URLs and plain text', () => {
 test.describe('HTML parser', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
+    await page.locator('[data-inkbrick-root]').waitFor();
   });
 
   const outlineOf = (fragment: any): string[] => {

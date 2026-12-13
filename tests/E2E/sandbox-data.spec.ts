@@ -94,6 +94,7 @@ test.describe('Saving the document in the browser', () => {
     page,
   }) => {
     await page.goto('/?persist=1');
+    await expect(page.locator(editable).first()).toBeVisible();
     await putStored(page, { not: 'a snapshot' });
     await page.reload();
 

@@ -187,6 +187,7 @@ test.describe('Picked blocks and columns', () => {
   /** Документ: колонки [a1, a2, a3 | b1], потом абзац c. */
   async function layout(page: Page) {
     await page.goto('/?lang=en');
+    await page.locator('[data-inkbrick-root]').waitFor();
     await page.evaluate(() => {
       const { editor } = window.__inkbrick!.main;
       const note = editor.document.getBlock(editor.document.rootId)!.children[0];

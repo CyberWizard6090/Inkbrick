@@ -250,6 +250,7 @@ test.describe('Inline formula', () => {
 
   test('formulas are not editable in read-only mode', async ({ page }) => {
     await page.goto('/?formatting=toolbar');
+    await page.locator('[data-inkbrick-root]').waitFor();
     await page.evaluate(() => {
       const { editor } = (window as any).__inkbrick.main;
       const note = editor.document.getBlock(editor.document.rootId).children[0];

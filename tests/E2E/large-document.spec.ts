@@ -381,6 +381,7 @@ test('hundreds of images (much shorter than estimated before they load) do not l
 
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
+  await page.locator('[data-inkbrick-root]').waitFor();
   await page.evaluate(() => {
     const canvas = document.createElement('canvas');
 
