@@ -336,6 +336,17 @@ body:has(.sidebar-toggle) .sandbox-nav {
   body:has(#sandbox-sidebar:not([hidden])) .sandbox-nav {
     padding-left: 16px;
   }
+  body:has(#sandbox-sidebar:not([hidden])) [data-inkbrick-ui='toc-panel'] {
+    max-width: calc((100vw - 216px - 816px) / 2 - 24px);
+  }
+  body:has(#sandbox-sidebar:not([hidden])) [data-inkbrick-ui='toc-panel'][data-side='left'] {
+    left: 232px;
+  }
+}
+@media (max-width: 1316px) {
+  body:has(#sandbox-sidebar:not([hidden])) [data-inkbrick-ui='toc-panel'] {
+    display: none;
+  }
 }
 @media (max-width: 959px) {
   #sandbox-sidebar {

@@ -78,7 +78,10 @@ export function SourceSwitch({ onConvert }: { onConvert: () => void }) {
   useEffect(() => {
     const apply = restore.current;
     restore.current = null;
-    apply?.();
+    if (!apply) return;
+    // Дождаться повторной регистрации DOM-блоков в React StrictMode.
+    const frame = requestAnimationFrame(apply);
+    return () => cancelAnimationFrame(frame);
   }, [source.active]);
   const readOnly = useReadOnly();
   const convert = async () => {
