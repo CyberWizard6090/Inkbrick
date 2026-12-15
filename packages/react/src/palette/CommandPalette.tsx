@@ -72,7 +72,11 @@ export function CommandPalette({ commands = [], builtin = true }: CommandPalette
     const all = [...commands, ...own.filter((command) => !replaced.has(command.id))];
 
     return all
-      .filter((command) => command.when?.(context) !== false)
+      .filter(
+        (command) =>
+          (!context.editor.markdown || command.id !== 'format.underline') &&
+          command.when?.(context) !== false,
+      )
       .map((command) => resolveCommand(command, t));
     // `nonce` — новое открытие, `context` — выделение на момент открытия.
   }, [open, nonce, builtin, commands, slashItems, t, context]);

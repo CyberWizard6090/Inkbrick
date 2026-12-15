@@ -6,11 +6,13 @@ import { InlineEngine } from '../inline';
 import { DocumentNormalizer, fillEmptyContainers, repairBySchema } from '../normalizer';
 
 export interface EngineOptions {
+  markdown?: import('./Editor').EditorOptions['markdown'];
   store: DocumentStore;
   schema: SchemaRegistry;
 }
 
 export class Engine {
+  readonly markdown?: EngineOptions['markdown'];
   readonly store: DocumentStore;
   readonly schema: SchemaRegistry;
   readonly block: BlockEngine;
@@ -24,6 +26,7 @@ export class Engine {
   pinned: { id: string; parentId: string | null; flavour: string } | null = null;
 
   constructor(options: EngineOptions) {
+    this.markdown = options.markdown;
     this.store = options.store;
     this.schema = options.schema;
     this.block = new BlockEngine(options.schema);

@@ -211,7 +211,7 @@ export function EditorProvider({
                 customSlash ?? [],
               ),
               t,
-            ),
+            ).filter((item) => !editor.markdown || editor.markdown.allowsBlock(item.flavour)),
       highlighter: code === false ? null : (code ?? lazyHighlightCode),
       formulaRenderer: math === false ? null : (math ?? temmlRenderer),
       locale: locale ?? 'en',
@@ -224,7 +224,13 @@ export function EditorProvider({
           }
         : (false as const),
       t,
-      keymap: resolveKeymap(mergeById(controllerKeymap(editor), customKeys, 'preferred-first')),
+      keymap: resolveKeymap(mergeById(controllerKeymap(editor), customKeys, 'preferred-first')).map(
+        (key) => {
+          if (!editor.markdown || editor.markdown.allowsShortcut(key.id)) return key;
+          // Consume disabled formatting shortcuts so the browser cannot apply rich text or open page source.
+          return { ...key, id: 'markdown.disabled.' + key.id, run: () => true };
+        },
+      ),
       images: images ?? {},
       formatting: formatting ?? 'context-menu',
       contextMenu: (blocks ?? []).flatMap((block) =>

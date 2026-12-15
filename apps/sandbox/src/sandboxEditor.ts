@@ -34,6 +34,7 @@ export const createSandboxSchema = (): SchemaRegistry =>
 export function createSandboxEditor(
   schema: SchemaRegistry = createSandboxSchema(),
   document?: Document,
+  markdown?: Editor['markdown'],
 ): Editor {
   const controllers = Object.fromEntries(
     customBlocks.flatMap((block) =>
@@ -44,7 +45,7 @@ export function createSandboxEditor(
   // Со своим реестром схем возможности движка (перенос блока в колонки и т. п.) подключаются явно.
   const features = customBlocks.flatMap((block) => (block.feature ? [block.feature] : []));
 
-  return new Editor({ schema, document, controllers, features });
+  return new Editor({ schema, document, markdown, controllers, features });
 }
 
 export interface ParsedDocument {

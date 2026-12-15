@@ -19,6 +19,11 @@ async function typeBlocks(page: Page, texts: string[]) {
   }
 }
 
+async function gutterX(page: Page) {
+  const root = (await page.locator('.inkbrick-editor').boundingBox())!;
+  return root.x - 60;
+}
+
 const texts = (page: Page) => page.locator(editable).allTextContents();
 
 test.describe('Picking blocks', () => {
@@ -76,10 +81,11 @@ test.describe('Picking blocks', () => {
     const last = (await page.locator(editable).nth(2).boundingBox())!;
 
     // Поле левее документа (за краем корня): пока рамка не дошла до текста, ничего не выбрано.
-    await page.mouse.move(60, first.y + 4);
+    const left = await gutterX(page);
+    await page.mouse.move(left, first.y + 4);
     await page.mouse.down();
-    await page.mouse.move(70, (first.y + last.y) / 2, { steps: 4 });
-    await page.mouse.move(80, last.y + last.height - 4, { steps: 4 });
+    await page.mouse.move(left + 10, (first.y + last.y) / 2, { steps: 4 });
+    await page.mouse.move(left + 20, last.y + last.height - 4, { steps: 4 });
     await expect(page.locator('[data-inkbrick-ui="marquee"]')).toBeVisible();
     await expect(page.locator(picked)).toHaveCount(0);
 
@@ -117,7 +123,7 @@ test.describe('Picking blocks', () => {
   test('a click in the gutter still puts the caret on the line', async ({ page }) => {
     const second = (await page.locator(editable).nth(1).boundingBox())!;
 
-    await page.mouse.click(60, second.y + 4);
+    await page.mouse.click(await gutterX(page), second.y + 4);
     await page.keyboard.type('!');
 
     await expect(page.locator(picked)).toHaveCount(0);
@@ -307,7 +313,8 @@ test.describe('Picking blocks: fill, Ctrl+A, Shift and Ctrl clicks, frame', () =
     const first = (await page.locator(editable).first().boundingBox())!;
     const third = (await page.locator(editable).nth(2).boundingBox())!;
 
-    await page.mouse.move(60, first.y + 4);
+    const left = await gutterX(page);
+    await page.mouse.move(left, first.y + 4);
     await page.mouse.down();
     await page.mouse.move(first.x + 20, third.y + 4, { steps: 5 });
     await expect(page.locator(picked)).toHaveCount(3);

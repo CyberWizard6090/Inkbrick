@@ -824,6 +824,7 @@ test.describe('Image: clipboard and HTML', () => {
 test.describe('Image: read-only', () => {
   test('no editing controls; the caption is plain text', async ({ page }) => {
     await page.goto('/');
+    await page.locator('[data-inkbrick-root]').waitFor();
     await page.evaluate((src) => {
       const { editor } = (window as any).__inkbrick.main;
       const note = editor.document.getBlock(editor.document.rootId).children[0];

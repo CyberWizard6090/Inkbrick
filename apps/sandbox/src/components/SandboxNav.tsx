@@ -1,7 +1,6 @@
 import type { Theme } from '../theme';
 import { ModeSwitch } from './ModeSwitch';
 import { SettingsMenu } from './SettingsMenu';
-import { SourceSwitch } from './SourceMode';
 import { ToolsMenu } from './ToolsMenu';
 
 interface SandboxNavProps {
@@ -14,7 +13,8 @@ interface SandboxNavProps {
   onAddUnknown(): void;
   onShowShortcuts(): void;
   onShowVersions(): void;
-  onExportJson(): void;
+  onExportJson(draft?: string): void;
+  onNewMarkdown(): void;
   onImportJson(): void;
   onResetData(): void;
   theme: Theme;
@@ -37,6 +37,7 @@ export function SandboxNav({
   onShowShortcuts,
   onShowVersions,
   onExportJson,
+  onNewMarkdown,
   onImportJson,
   onResetData,
   theme,
@@ -50,7 +51,6 @@ export function SandboxNav({
   return (
     <nav className="sandbox-nav" data-testid="sandbox-nav">
       <ModeSwitch readOnly={readOnly} onChange={onReadOnlyChange} />
-      <SourceSwitch />
       <ToolsMenu
         onLoadSample={onLoadSample}
         onLoadLarge={onLoadLarge}
@@ -60,6 +60,7 @@ export function SandboxNav({
         onShowShortcuts={onShowShortcuts}
         onShowVersions={onShowVersions}
         onExportJson={onExportJson}
+        onNewMarkdown={onNewMarkdown}
         onImportJson={onImportJson}
         onResetData={onResetData}
       />

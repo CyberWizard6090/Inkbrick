@@ -35,7 +35,10 @@ import { isCaret } from '../dispatcher/history';
 import { SelectionManager } from '../selection';
 import { resolveFeatures, type EditorFeature } from '../feature';
 
+type MarkdownFile = ReturnType<typeof import('@inkbrick/document/markdown').createMarkdownFile>;
+
 export interface EditorOptions {
+  markdown?: MarkdownFile;
   document?: Document;
   schema?: SchemaRegistry;
   /**
@@ -64,6 +67,7 @@ export interface HistoryResult {
 }
 
 export class Editor {
+  readonly markdown?: MarkdownFile;
   readonly document: Document;
   readonly schema: SchemaRegistry;
   readonly store: DocumentStore;
@@ -78,24 +82,24 @@ export class Editor {
       throw new Error('Editor: pass either "schema" or "blocks", not both');
     }
 
-    const { features, blocks: definitions } = resolveFeatures(
-      options.features ?? [],
-      options.blocks ?? [],
-    );
-
+    const { markdown, blocks = [], controllers = {} } = options;
+    const { features, blocks: definitions } = resolveFeatures(options.features ?? [], blocks);
+    this.markdown = markdown;
+    const input = markdown?.resolve(options) ?? options;
     this.schema =
-      options.schema ??
+      input.schema ??
       createSchemaRegistry(
         definitions.map((item) => (isBlockDefinition(item) ? item.schema : item)),
       );
-    this.document = options.document ?? createDocument({ schema: this.schema });
+    this.document = input.document ?? createDocument({ schema: this.schema });
     this.store = createStore({
       document: this.document,
       history: options.history,
       meta: options.meta,
     });
-    this.engine = createEngine({ store: this.store, schema: this.schema });
+    this.engine = createEngine({ store: this.store, schema: this.schema, markdown });
     this.dispatcher = new Dispatcher(this.engine);
+    if (markdown) this.dispatcher.addGuard(markdown.guard);
     this.selection = new SelectionManager({
       rootId: this.document.rootId,
       getBlock: (id) => this.store.getBlock(id),
@@ -116,8 +120,7 @@ export class Editor {
 
     this.controllers = new BlockControllers(this);
 
-    const explicit = new Set(options.blocks ?? []);
-    const own = options.controllers ?? {};
+    const explicit = new Set(blocks);
 
     for (const item of definitions) {
       if (!isBlockDefinition(item) || !item.controller) continue;
@@ -126,11 +129,12 @@ export class Editor {
 
       // Со своим реестром схем (`schema`) контроллер подключается, только если реестр знает этот блок; контроллер из
       // `controllers` главнее контроллера блока, пришедшего с возможностью.
-      if (!this.schema.hasBlock(flavour) || (!explicit.has(item) && flavour in own)) continue;
+      if (!this.schema.hasBlock(flavour) || (!explicit.has(item) && flavour in controllers))
+        continue;
 
       this.controllers.register(flavour, item.controller);
     }
-    for (const [flavour, controller] of Object.entries(options.controllers ?? {})) {
+    for (const [flavour, controller] of Object.entries(controllers)) {
       this.controllers.register(flavour, controller);
     }
 

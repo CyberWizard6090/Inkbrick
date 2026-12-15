@@ -11,6 +11,7 @@ test.describe('Layers', () => {
     page,
   }) => {
     await page.goto('/?lang=en');
+    await page.locator('[data-inkbrick-root]').waitFor();
 
     const z = await page.evaluate(() => {
       const root = document.querySelector('[data-inkbrick-root]')!;

@@ -31,6 +31,10 @@ export const ReplaceDocumentCommand: Command<ReplaceDocumentPayload, ReplaceDocu
   },
 
   execute(context, { document }) {
-    return { changed: replaceBlocks(context, document.dump()) };
+    const { engine, transaction } = context;
+    const revision = engine.markdown?.revision(engine.store.document, document);
+    const changed = replaceBlocks(context, document.dump());
+    if (revision && changed) transaction.apply(revision);
+    return { changed };
   },
 };

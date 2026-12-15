@@ -86,13 +86,24 @@ export const writeStoredDocument = (value: unknown) =>
 
 const removeStoredDocument = () => run('readwrite', (store) => store.delete(DOCUMENT_KEY));
 
-export async function saveDocument(editor: Editor): Promise<void> {
+export async function openMarkdown(text: string) {
+  const { createMarkdownFile } = await import('@inkbrick/document/markdown');
+  const schema = createSandboxSchema();
+  return createSandboxEditor(schema, undefined, createMarkdownFile(text, schema));
+}
+
+export async function saveDocument(editor: Editor, draft?: string): Promise<void> {
   if (disabled || !persistenceEnabled()) return;
 
-  await writeStoredDocument(editor.serialize());
+  await writeStoredDocument(
+    editor.markdown
+      ? { format: 'markdown', text: editor.markdown.read(editor.document), draft }
+      : editor.serialize(),
+  );
 }
 
 export interface RestoredEditor {
+  draft?: string;
   editor: Editor;
   notice?: SandboxMessage;
 }
@@ -104,6 +115,28 @@ export async function restoreEditor(): Promise<RestoredEditor> {
 
   if (stored === undefined) return { editor: createSandboxEditor() };
 
+  if (
+    stored &&
+    typeof stored === 'object' &&
+    'format' in stored &&
+    stored.format === 'markdown' &&
+    'text' in stored &&
+    typeof stored.text === 'string'
+  ) {
+    const draft = 'draft' in stored && typeof stored.draft === 'string' ? stored.draft : undefined;
+    try {
+      return { editor: await openMarkdown(stored.text), draft };
+    } catch (error) {
+      // A file can grow beyond the parser limits during visual editing. Leave
+      // IndexedDB untouched and let the user download or shorten the source.
+      if (!(error instanceof RangeError)) throw error;
+      return {
+        editor: await openMarkdown(''),
+        draft: draft ?? stored.text,
+        notice: { key: 'notice.markdownRecovery' },
+      };
+    }
+  }
   const schema = createSandboxSchema();
 
   try {
@@ -123,7 +156,7 @@ export async function restoreEditor(): Promise<RestoredEditor> {
   }
 }
 
-export function startAutosave(editor: Editor): () => void {
+export function startAutosave(editor: Editor, draft?: () => string | undefined): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let large = false;
 
@@ -133,7 +166,7 @@ export function startAutosave(editor: Editor): () => void {
     clearTimeout(timer);
     timer = undefined;
     large = Object.keys(editor.document.dump()).length > LARGE_DOCUMENT;
-    void saveDocument(editor);
+    void saveDocument(editor, draft?.());
   };
   const onVisibility = () => {
     if (document.visibilityState === 'hidden') flush();
@@ -218,13 +251,18 @@ export async function clearSandboxStorage(): Promise<void> {
   }
 }
 
-export function downloadDocument(editor: Editor): void {
-  const json = JSON.stringify(editor.serialize(), null, 2);
+export function downloadDocument(editor: Editor, draft?: string): void {
+  const md = editor.markdown;
+  const data = md
+    ? (draft ?? md.read(editor.document))
+    : JSON.stringify(editor.serialize(), null, 2);
   const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
   const link = document.createElement('a');
 
-  link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-  link.download = `inkbrick-document-${stamp}.json`;
+  link.href = URL.createObjectURL(
+    new Blob([data], { type: md ? 'text/markdown;charset=utf-8' : 'application/json' }),
+  );
+  link.download = 'inkbrick-document-' + stamp + (md ? '.md' : '.json');
   document.body.append(link);
   link.click();
   link.remove();

@@ -387,7 +387,10 @@ test.describe('Image crop', () => {
     expect(original.suggestedFilename()).toMatch(/\.png$/);
   });
 
-  test('the crop window and the image tools pass the accessibility check', async ({ page }) => {
+  test('the crop window and the image tools pass the accessibility check', async ({
+    page,
+    browserName,
+  }) => {
     await addImage(page);
 
     const serious = async (selector: string) => {
@@ -398,7 +401,11 @@ test.describe('Image crop', () => {
         ),
       );
 
-      return (await new AxeBuilder({ page }).include(selector).analyze()).violations
+      // Firefox в CI падает в axe.runPartial. Оба элемента находятся в основном
+      // документе, их можно проверить одним вызовом axe.run без обхода фреймов.
+      const audit = new AxeBuilder({ page }).include(selector);
+      if (browserName === 'firefox') audit.setLegacyMode();
+      return (await audit.analyze()).violations
         .filter((violation) => ['serious', 'critical'].includes(violation.impact ?? ''))
         .map(
           (violation) =>

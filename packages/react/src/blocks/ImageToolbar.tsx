@@ -146,6 +146,7 @@ function ToolPopover({ icon, label, name, kind, children }: PopoverProps) {
 }
 
 export interface ImageToolbarProps {
+  readonly markdown?: boolean;
   readonly align: string;
   readonly alt: string;
   readonly captionShown: boolean;
@@ -178,7 +179,7 @@ export function ImageToolbar(props: ImageToolbarProps) {
       role="toolbar"
       aria-label={t('image.options')}
     >
-      {!props.readOnly && (
+      {!props.markdown && !props.readOnly && (
         <>
           <ToolPopover icon={current.icon} label={t('image.align')} name="align" kind="menu">
             {(close) =>

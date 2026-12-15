@@ -260,38 +260,99 @@ body {
   color: #4ade80;
 }
 
-/* Переключатель примеров: обычный редактор и редактор таблицы. */
-.demo-switch {
+.sidebar-toggle {
   position: fixed;
-  left: 12px;
-  bottom: 12px;
-  /* Выше ручек таблицы и других элементов редактора (до 9990), но ниже меню и окон песочницы (от 10000). */
-  z-index: 9995;
-  display: flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--inkbrick-border-color);
-  border-radius: 8px;
-  background-color: var(--inkbrick-bg-surface);
-  font-size: 13px;
-}
-
-.demo-switch a {
-  padding: 4px 10px;
+  z-index: 9996;
+  top: 6px;
+  left: 9px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
   border-radius: 6px;
+  background: var(--inkbrick-bg-base);
   color: inherit;
+  cursor: pointer;
+}
+#sandbox-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(216px, 90vw);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 0 12px 20px;
+  z-index: 9995;
+  background: var(--inkbrick-bg-surface);
+  border-right: 1px solid var(--inkbrick-border-color);
+  font-size: 14px;
+}
+#sandbox-sidebar strong {
+  display: block;
+  line-height: 44px;
+  padding-left: 38px;
+}
+#sandbox-sidebar h2 {
+  margin: 24px 10px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.72;
+}
+#sandbox-sidebar :is(a, button) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 2px 0;
+  padding: 9px 10px;
+  color: inherit;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  text-align: left;
   text-decoration: none;
+  font: inherit;
+  cursor: pointer;
 }
-
-.demo-switch a:hover {
-  background-color: var(--inkbrick-bg-base);
+#sandbox-sidebar :is(a, button):hover,
+.sidebar-toggle:hover {
+  background: var(--inkbrick-bg-base);
 }
-
-.demo-switch .is-active {
-  background-color: var(--inkbrick-brand-bg, #0078d4);
-  color: #fff;
+#sandbox-sidebar :is([aria-current], [aria-pressed='true']) {
+  color: white;
+  background: var(--inkbrick-brand-bg, #0078d4);
 }
-
+#sandbox-sidebar button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+body:has(.sidebar-toggle) .sandbox-nav {
+  padding-left: 50px;
+  min-height: 28px;
+}
+@media (min-width: 960px) {
+  body:has(#sandbox-sidebar:not([hidden])) {
+    margin-left: 216px;
+  }
+  body:has(#sandbox-sidebar:not([hidden])) .sandbox-nav {
+    padding-left: 16px;
+  }
+  body:has(#sandbox-sidebar:not([hidden])) [data-inkbrick-ui='toc-panel'] {
+    max-width: calc((100vw - 216px - 816px) / 2 - 24px);
+  }
+  body:has(#sandbox-sidebar:not([hidden])) [data-inkbrick-ui='toc-panel'][data-side='left'] {
+    left: 232px;
+  }
+}
+@media (max-width: 1316px) {
+  body:has(#sandbox-sidebar:not([hidden])) [data-inkbrick-ui='toc-panel'] {
+    display: none;
+  }
+}
+@media (max-width: 959px) {
+  #sandbox-sidebar {
+    box-shadow: 4px 0 24px #0002;
+  }
+}
 .sandbox-nav {
   position: sticky;
   top: 0;
@@ -377,16 +438,6 @@ body {
     height: 55vh;
     border-top: 1px solid var(--inkbrick-border-color);
     border-left: none;
-  }
-
-  /* Переключатель примеров прижат к низу окна: конец документа докручивается выше него. */
-  .playground-editor {
-    padding-bottom: 64px;
-  }
-
-  /* Пока печатаем, переключатель не нужен: он оказывался бы над экранной клавиатурой поверх текста. */
-  body:has([contenteditable='true']:focus) .demo-switch {
-    display: none;
   }
 
   /* Шторка не закрывает конец документа: его можно докрутить выше неё. */

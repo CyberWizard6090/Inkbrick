@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Styling contract (data attributes)', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
+    await page.locator('[data-inkbrick-root]').waitFor();
     await page.evaluate(() => {
       const { editor } = (window as any).__inkbrick.main;
       const note = editor.document.getBlock(editor.document.rootId).children[0];

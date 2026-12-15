@@ -17,7 +17,7 @@ import {
   type PaletteCommand,
   type ImageOptions,
 } from '@inkbrick/react';
-import { type DocumentSnapshot, type TextAttributes } from '@inkbrick/document';
+import { toMarkdown, type DocumentSnapshot, type TextAttributes } from '@inkbrick/document';
 import type { Editor } from '@inkbrick/engine';
 import { VersionHistory } from '@inkbrick/engine/versions';
 import { InsertChildChange, SetBlockChange } from '@inkbrick/store';
@@ -31,7 +31,7 @@ import { createSandboxI18n, SandboxI18nContext } from './i18n';
 import { loadLargeDocument } from './largeDocument';
 import { SandboxNav } from './components/SandboxNav';
 import { ShortcutsHelp } from './components/ShortcutsHelp';
-import { SourceArea, SourceModeProvider } from './components/SourceMode';
+import { SourceArea, SourceModeProvider, SourceSwitch } from './components/SourceMode';
 import { VersionHistoryPanel } from './components/VersionHistoryPanel';
 import { availableLocales, initialLocale, persistLocale } from './locales';
 import { applyTheme, initialTheme, type Theme } from './theme';
@@ -40,9 +40,9 @@ import {
   clearSandboxStorage,
   createVersionStorage,
   downloadDocument,
+  openMarkdown,
   saveDocument,
   type RestoredEditor,
-  startAutosave,
 } from './persistence';
 import { EditorWidthHandle } from './components/EditorWidthHandle';
 import { sandboxSpellchecker } from './spellchecker';
@@ -388,8 +388,6 @@ export function App({ initial }: { initial: RestoredEditor }) {
 
   useEffect(() => {
     publish(editor);
-
-    return startAutosave(editor);
   }, [editor]);
 
   // История версий документа: своя у каждого редактора (смена документа — новая история), версии лежат в IndexedDB.
@@ -433,6 +431,17 @@ export function App({ initial }: { initial: RestoredEditor }) {
 
   const importFile = async (file: File) => {
     try {
+      if (/\.(md|markdown)$/i.test(file.name)) {
+        const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
+          await file.arrayBuffer(),
+        );
+        const next = await openMarkdown(text);
+        setEditor(next);
+        setSession((value) => value + 1);
+        void saveDocument(next);
+        setNotice({ value: { key: 'notice.imported', params: { name: file.name } } });
+        return;
+      }
       const schema = createSandboxSchema();
       const { document, fixes } = parseDocument(await file.text(), schema);
       const next = createSandboxEditor(schema, document);
@@ -463,7 +472,7 @@ export function App({ initial }: { initial: RestoredEditor }) {
       <input
         ref={fileInput}
         type="file"
-        accept="application/json,.json"
+        accept="application/json,.json,.md,.markdown,text/markdown"
         hidden
         data-testid="import-file"
         onChange={(event) => {
@@ -486,14 +495,36 @@ export function App({ initial }: { initial: RestoredEditor }) {
         keymap={sandboxKeymap}
         spellcheck={spellcheck && { checker: sandboxSpellchecker }}
       >
-        <DemoSwitch current="editor" />
         <FindReplacePanel />
         <CommandPalette commands={paletteCommands} />
         <TagHighlights
           onTagClick={(tag) => setNotice({ value: { key: 'notice.tagClicked', params: { tag } } })}
         />
         {tocPanelSide && <TocPanel side={tocPanelSide} maxLevel={3} />}
-        <SourceModeProvider>
+        <SourceModeProvider draft={session === 0 ? initial.draft : undefined}>
+          <DemoSwitch current="editor">
+            <SourceSwitch
+              onConvert={async () => {
+                try {
+                  const next = editor.markdown
+                    ? createSandboxEditor(editor.schema, editor.document)
+                    : await openMarkdown(
+                        toMarkdown(editor.document, {
+                          schema: editor.schema,
+                          title:
+                            editor.document.getBlock(editor.document.rootId)?.props.title !==
+                            'Новый документ',
+                        }),
+                      );
+                  setEditor(next);
+                  setSession((value) => value + 1);
+                  void saveDocument(next);
+                } catch (error) {
+                  setNotice({ value: error, error: true });
+                }
+              }}
+            />
+          </DemoSwitch>
           <SandboxNav
             readOnly={readOnly}
             onReadOnlyChange={setReadOnly}
@@ -504,7 +535,11 @@ export function App({ initial }: { initial: RestoredEditor }) {
             onAddUnknown={() => addUnknownBlock(editor)}
             onShowShortcuts={() => setShortcuts(true)}
             onShowVersions={() => setVersionsOpen(true)}
-            onExportJson={() => downloadDocument(editor)}
+            onExportJson={(draft) => downloadDocument(editor, draft)}
+            onNewMarkdown={() => {
+              if (window.confirm(t('tools.newMarkdownHint')))
+                void importFile(new File([], 'Untitled.md'));
+            }}
             onImportJson={() => fileInput.current?.click()}
             onResetData={() => void resetData()}
             theme={theme}
@@ -518,7 +553,9 @@ export function App({ initial }: { initial: RestoredEditor }) {
           <div className="playground-root" data-inkbrick-surface="">
             <div className="playground-editor" style={{ maxWidth: editorWidth }}>
               <EditorWidthHandle width={editorWidth} onChange={setEditorWidth} />
-              <header className="playground-header">{t('app.title')}</header>
+              <header className="playground-header">
+                {editor.markdown ? 'Markdown · .md' : t('app.title')}
+              </header>
               <HistoryButtons />
               <div className="playground-content">
                 <SourceArea renderer={renderer} />

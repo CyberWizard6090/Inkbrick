@@ -341,7 +341,7 @@ test.describe('Collapse animation: virtual renderer (50 000 blocks)', () => {
         (count) =>
           new Promise<{ top: number | null; height: number | null }[]>((resolve) => {
             const rows: { top: number | null; height: number | null }[] = [];
-            const tick = () => {
+            const measure = () => {
               const next = document.querySelector('.editable[data-id="large-200"]');
               const first = document
                 .querySelector('.editable[data-id="large-101"]')
@@ -351,9 +351,24 @@ test.describe('Collapse animation: virtual renderer (50 000 blocks)', () => {
                 top: next ? next.getBoundingClientRect().top : null,
                 height: first ? first.getBoundingClientRect().height : null,
               });
-
+            };
+            // WebKit can deliver the first animation frame well after the block
+            // mounts. Measure its initial height in the same commit as well.
+            const mounted = new MutationObserver(() => {
+              if (!document.querySelector('.editable[data-id="large-101"]')) return;
+              mounted.disconnect();
+              measure();
+            });
+            if (!document.querySelector('.editable[data-id="large-101"]')) {
+              mounted.observe(document.body, { childList: true, subtree: true });
+            }
+            const tick = () => {
+              measure();
               if (rows.length < count) requestAnimationFrame(tick);
-              else resolve(rows);
+              else {
+                mounted.disconnect();
+                resolve(rows);
+              }
             };
 
             requestAnimationFrame(tick);

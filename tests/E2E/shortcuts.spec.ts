@@ -9,12 +9,13 @@ test.describe('Shortcuts help and tools menu', () => {
     await page.goto('/?lang=en');
   });
 
-  test('the tools menu groups the sample, the large document, the unknown block, Debug, the help, the versions, the JSON file and the reset', async ({
+  test('the tools menu groups the sample, the large document, the unknown block, Debug, the help, the versions, JSON and Markdown files and the reset', async ({
     page,
   }) => {
     await page.getByTestId('tools-menu').click();
 
-    await expect(page.locator('[role^="menuitem"]')).toHaveCount(9);
+    await expect(page.locator('[role^="menuitem"]')).toHaveCount(10);
+    await expect(page.getByTestId('new-markdown')).toBeVisible();
     await expect(page.getByTestId('load-large')).toBeVisible();
 
     await page.keyboard.press('Escape');

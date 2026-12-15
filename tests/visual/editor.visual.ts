@@ -102,6 +102,8 @@ test('phone width', async ({ page }) => {
 
 test('Markdown source mode', async ({ page }) => {
   await open(page);
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.getByTestId('mode-markdown').click();
   await page.getByTestId('view-source').click();
   await expect(
     page.locator('[data-inkbrick-ui="markdown-source"] [data-inkbrick-token]').first(),

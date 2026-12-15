@@ -7,6 +7,13 @@ const texts = (page: Page) => page.locator('.playground-content .editable').allT
 test.describe('Markdown source mode', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/?lang=en');
+    await expect(page.getByTestId('view-switch')).toHaveCount(0);
+    await page.getByTestId('sidebar-toggle').click();
+    await expect(page.getByTestId('demo-table')).toBeHidden();
+    await page.getByTestId('sidebar-toggle').click();
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByTestId('mode-markdown').click();
+    await expect(page.getByTestId('view-switch')).toBeVisible();
     await page.locator('.editable').first().click();
     await page.keyboard.type('First paragraph');
   });
@@ -16,7 +23,7 @@ test.describe('Markdown source mode', () => {
   }) => {
     await page.getByTestId('view-source').click();
     await expect(source(page)).toBeFocused();
-    await expect(source(page)).toHaveValue(/First paragraph\n$/);
+    await expect(source(page)).toHaveValue(/First paragraph\n?$/);
     await expect(page.locator('.playground-content .editable')).toHaveCount(0);
 
     // Подсветка разметки под полем.
@@ -36,6 +43,15 @@ test.describe('Markdown source mode', () => {
     // Каретка в документе: Ctrl+Z отменяет правки текста целиком.
     await page.keyboard.press(`${modifier}+z`);
     await expect.poll(() => texts(page)).toEqual(['First paragraph']);
+  });
+
+  test('converts the edited source to a block document', async ({ page }) => {
+    await page.getByTestId('view-source').click();
+    await source(page).fill('## Changed');
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByTestId('mode-blocks').click();
+    await expect(page.getByTestId('view-switch')).toHaveCount(0);
+    await expect.poll(() => texts(page)).toEqual(['Changed']);
   });
 
   test('going back without edits changes nothing', async ({ page }) => {
