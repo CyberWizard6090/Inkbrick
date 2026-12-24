@@ -17,11 +17,16 @@ overrides:
   browserslist@<5: ^4.29.5
   source-map-js@<2: ^1.2.2
   baseline-browser-mapping@<3: ^2.11.34
-  minimatch@>=9 <11: ^11.0.1
+  minimatch@>=9 <12: ^11.0.12
   undici@>=7 <8: ^7.30.1
   jsdom: ^31.0.1
-  typedoc>minimatch: ^10.2.5
+  typedoc>minimatch: ^11.0.12
+  cross-spawn@>=7 <7.1.1: ^7.1.1
+  qs@>=6.11.1 <6.16.1: ^6.16.1
 
 auditConfig:
   ignoreGhsas:
     - GHSA-g3hv-75wg-m249
+
+patchedDependencies:
+  typedoc@0.28.20: patches/typedoc@0.28.20.patch
