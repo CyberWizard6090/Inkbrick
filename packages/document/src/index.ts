@@ -10,6 +10,8 @@ export type {
   TextAttributes,
 } from './model';
 export { Document } from './document';
+export { toHtmlBlocks } from './adapters/html';
+export { cloneDocument } from './document/Document';
 export {
   builtinBlockSchemas,
   CALLOUT_TONES,
@@ -162,3 +164,5 @@ export type { RepairResult } from './serialization/repair';
  * и следить за совпадением версий со схемами Inkbrick.
  */
 export { z } from 'zod';
+export { withSchemaIntrospection } from './schema/introspection';
+export type * from './schema/introspection';

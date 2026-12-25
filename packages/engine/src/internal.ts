@@ -98,3 +98,4 @@ export { FootnoteIndex, documentBlocks, getFootnoteIndex } from './footnote/Foot
 export type { FootnoteLabel, FootnoteReference } from './footnote/FootnoteIndex';
 export { cellOfRange, visibleCell } from './table/tableQueries';
 export { tabularText } from './clipboard/tabularText';
+export { loadMathCss } from './programmatic/mathStyles';

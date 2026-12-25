@@ -1,4 +1,5 @@
 import type { Transaction } from '@inkbrick/store';
+import { report } from '../report';
 
 import type { AnyCommand } from '../commands/Command';
 import type { Engine } from '../editor/Engine';
@@ -17,6 +18,7 @@ export { PinnedBlockError } from './afterCommand';
 
 /** Выполненная команда (`Editor.subscribeCommands`). */
 export interface CommandEvent {
+  readonly context?: Transaction['context'];
   readonly type: string;
   readonly payload: unknown;
   readonly result: unknown;
@@ -39,6 +41,10 @@ interface BatchState {
 export class Dispatcher {
   private readonly registry = new Map<string, AnyCommand>();
 
+  get commands(): ReadonlyMap<string, AnyCommand> {
+    return this.registry;
+  }
+
   private readonly guards: CommandGuard[] = [...DEFAULT_GUARDS];
 
   // Сначала нормализация документа (правила возможностей и общие), затем обработка возможностей, последней — проверка
@@ -49,6 +55,9 @@ export class Dispatcher {
   ];
 
   private batchState: BatchState | null = null;
+  get inBatch(): boolean {
+    return !!this.batchState;
+  }
 
   constructor(private readonly engine: Engine) {}
 
@@ -71,7 +80,7 @@ export class Dispatcher {
 
   /** Добавляет обработку после каждой выполненной команды (перед проверкой закреплённого блока); снимается вызовом. */
   addAfterCommand(hook: AfterCommand): () => void {
-    return addTo(this.afterCommand, hook, this.afterCommand.indexOf(assertPinned));
+    return addTo(this.afterCommand, hook, -1);
   }
 
   dispatch<I extends EditorIntent>(intent: I): CommandResult<I['type']> | undefined {
@@ -91,40 +100,14 @@ export class Dispatcher {
     }
 
     // Внутри batch() все команды делят одну транзакцию и один шаг истории.
-    if (this.batchState) {
-      const state = this.batchState;
-      const before = caretBefore(type, payload);
-      const ran = this.run(command, type, payload, state.transaction);
-      const result = ran?.result;
-
-      if (ran) state.executed.push({ type, payload, result });
-
-      if (result !== undefined) {
-        state.before ??= before;
-        if (isCaret(result)) state.after = result;
-      }
-
-      return result;
-    }
-
-    let ran: { result: unknown } | undefined;
-
+    const run = () => this.run(command, type, payload);
+    if (this.batchState) return run();
     try {
-      const result = this.engine.store.transact(
-        (transaction) => (ran = this.run(command, type, payload, transaction))?.result,
-        {
-          mergeKey: mergeKeyOf(type, payload),
-          mergeWindowMs: hasExplicitMergeKey(payload) ? Infinity : undefined,
-          describe: (result) => ({
-            before: caretBefore(type, payload),
-            after: isCaret(result) ? result : undefined,
-          }),
-        },
-      );
-
-      if (ran) this.notify([{ type, payload, result }]);
-
-      return result;
+      return this.batch(run, {
+        mergeKey: mergeKeyOf(type, payload),
+        automatic: !hasExplicitMergeKey(payload),
+        before: caretBefore(type, payload),
+      });
     } catch (error) {
       if (error instanceof PinnedBlockError) return undefined;
 
@@ -156,14 +139,23 @@ export class Dispatcher {
    * Выполняет несколько команд как одно действие: одна транзакция, один шаг undo,
    * один рендер. При ошибке откатывается всё.
    */
-  batch<T>(fn: () => T, options: { mergeKey?: string } = {}): T {
+  batch<T>(
+    fn: () => T,
+    options: {
+      mergeKey?: string;
+      context?: Transaction['context'];
+      automatic?: boolean;
+      before?: CaretResult;
+    } = {},
+  ): T {
     if (this.batchState) return fn();
 
     let state: BatchState | undefined;
 
     const result = this.engine.store.transact(
       (transaction) => {
-        state = { transaction, executed: [] };
+        transaction.context = options.context;
+        state = { transaction, executed: [], before: options.before };
         this.batchState = state;
 
         try {
@@ -174,8 +166,8 @@ export class Dispatcher {
       },
       {
         mergeKey: options.mergeKey,
-        mergeWindowMs: options.mergeKey === undefined ? undefined : Infinity,
-        describe: () => ({ before: state?.before, after: state?.after }),
+        mergeWindowMs: options.automatic || options.mergeKey === undefined ? undefined : Infinity,
+        describe: () => ({ before: state?.before, after: state?.after, context: options.context }),
       },
     );
 
@@ -202,23 +194,15 @@ export class Dispatcher {
           listener(event);
         } catch (error) {
           // Ошибка подписчика не отменяет выполненную команду и не мешает остальным; видна как необработанная.
-          if (typeof globalThis.reportError === 'function') globalThis.reportError(error);
-          else
-            queueMicrotask(() => {
-              throw error;
-            });
+          report(error);
         }
       }
     }
   }
 
-  /** `undefined` — команда отклонена; иначе — выполнена (её результат может быть и `undefined`: команда без результата). */
-  private run(
-    command: AnyCommand,
-    type: string,
-    payload: unknown,
-    transaction: Transaction,
-  ): { result: unknown } | undefined {
+  private run(command: AnyCommand, type: string, payload: unknown): unknown {
+    const state = this.batchState!;
+    const { transaction } = state;
     if (!this.accepts(command, type, payload, transaction)) return undefined;
 
     const since = transaction.getChanges().length;
@@ -226,7 +210,10 @@ export class Dispatcher {
 
     for (const hook of this.afterCommand) hook(this.engine, transaction, since);
 
-    return { result };
+    state.executed.push({ type, payload, result, context: transaction.context });
+    if (result !== undefined) state.before ??= caretBefore(type, payload);
+    if (isCaret(result)) state.after = result;
+    return result;
   }
 
   private accepts(
@@ -244,9 +231,9 @@ export class Dispatcher {
   }
 }
 
-/** Кладёт `item` в список (на место `at`, иначе в конец) и возвращает функцию, которая его убирает. */
+/** Индекс для splice, в том числе -1 перед последней проверкой. */
 function addTo<T>(list: T[], item: T, at = list.length): () => void {
-  list.splice(at === -1 ? list.length : at, 0, item);
+  list.splice(at, 0, item);
 
   return () => {
     const index = list.indexOf(item);

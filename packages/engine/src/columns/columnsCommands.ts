@@ -9,7 +9,7 @@ import type { Transaction } from '@inkbrick/store';
 
 import { defineBlockCommand, type BlockCommandContext } from '../controller/BlockController';
 import type { CaretResult } from '../dispatcher/Intents';
-import type { NormalizeRule } from '../normalizer';
+import type { NormalizeRule } from '../normalizer/DocumentNormalizer';
 import type { Engine } from '../editor/Engine';
 
 type Context = BlockCommandContext<ColumnsProps>;

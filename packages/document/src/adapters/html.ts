@@ -172,7 +172,7 @@ function renderBlock(block: BaseBlock): string {
   }
 }
 
-function renderTable(node: ExportNode): string {
+function renderTable(node: ExportNode, identify = false): string {
   const {
     header,
     headerColumn,
@@ -186,11 +186,14 @@ function renderTable(node: ExportNode): string {
   if (rows.length === 0) return '';
 
   // `rowspan` не может пересечь границу `thead` и `tbody`: объединение из строки заголовка обрезается по ней.
-  const merges = header
-    ? wholeMerges.map((merge) =>
-        merge.row < 1 && merge.row + merge.rows > 1 ? { ...merge, rows: 1 } : merge,
-      )
-    : wholeMerges;
+  const joinedHeader =
+    identify && header && wholeMerges.some((merge) => merge.row === 0 && merge.rows > 1);
+  const merges =
+    header && !joinedHeader
+      ? wholeMerges.map((merge) =>
+          merge.row < 1 && merge.row + merge.rows > 1 ? { ...merge, rows: 1 } : merge,
+        )
+      : wholeMerges;
 
   const cellHtml = (
     cell: BaseBlock | undefined,
@@ -217,20 +220,23 @@ function renderTable(node: ExportNode): string {
     const name = rowHeader ? 'th' : tag;
     const scope = rowHeader ? ' scope="row"' : '';
 
-    return `<${name}${scope}${spans}${cell ? alignStyle(cell, borderStyle(cell, borders !== false)) : ''}>${inlineToHtml(cell?.content ?? [])}</${name}>`;
+    const key = identify && cell ? ` data-cell="${escapeHtml(cell.id)}"` : '';
+    return `<${name}${key}${scope}${spans}${cell ? alignStyle(cell, borderStyle(cell, borders !== false)) : ''}>${inlineToHtml(cell?.content ?? [])}</${name}>`;
   };
   const row = (cells: readonly (BaseBlock | undefined)[], tag: 'td' | 'th', rowIndex: number) => {
     // Полосатость: каждая вторая строка тела; цвет светлой темы, потому что стилей темы в экспорте нет.
     const band = striped && tag === 'td' && (rowIndex - (header ? 1 : 0)) % 2 === 1;
 
-    return `<tr${band ? ' style="background-color:#f4f4f4"' : ''}>${cells.map((cell, columnIndex) => cellHtml(cell, tag, rowIndex, columnIndex)).join('')}</tr>`;
+    const key =
+      identify && cells[0]?.parentId ? ` data-row="${escapeHtml(cells[0].parentId)}"` : '';
+    return `<tr${key}${band ? ' style="background-color:#f4f4f4"' : ''}>${cells.map((cell, columnIndex) => cellHtml(cell, tag, rowIndex, columnIndex)).join('')}</tr>`;
   };
   const columns = widths.some((width) => width !== null)
     ? `<colgroup>${widths
         .map((width) => (width === null ? '<col>' : `<col style="width:${width}px">`))
         .join('')}</colgroup>`
     : '';
-  const head = header ? `<thead>${row(rows[0], 'th', 0)}</thead>` : '';
+  const head = header && !joinedHeader ? `<thead>${row(rows[0], 'th', 0)}</thead>` : '';
   const offset = header ? 1 : 0;
   const body = rows
     .slice(offset)
@@ -239,7 +245,8 @@ function renderTable(node: ExportNode): string {
 
   const attributes = (borders ? '' : ' data-borders="none"') + (striped ? ' data-striped' : '');
 
-  return `<table${attributes}>${columns}${head}<tbody>${body}</tbody></table>`;
+  const first = joinedHeader ? row(rows[0], 'th', 0) : '';
+  return `<table${attributes}>${columns}${head}<tbody>${first}${body}</tbody></table>`;
 }
 
 function renderOutline(items: readonly OutlineItem[]): string {
@@ -316,4 +323,27 @@ export function toHtml(document: Document, options: ExportOptions = {}): string 
   const body = renderGroups(nodes, collectHeadings(nodes));
 
   return title ? `<h1>${escapeHtml(title)}</h1>\n${body}` : body;
+}
+
+/** Individually measurable fragments using the same sanitizers and table rules as HTML export. */
+export function toHtmlBlocks(document: Document, options: ExportOptions = {}) {
+  const { nodes } = buildExportTree(document, options);
+  const headings = collectHeadings(nodes);
+  const result: { id: string; html: string; depth: number }[] = [];
+  function visit(items: readonly ExportNode[], depth: number) {
+    let ordered = 0;
+    for (const node of items) {
+      const { block, children } = node;
+      const table = block.flavour === 'block:table';
+      let html = table
+        ? renderTable(node, true)
+        : renderGroups([{ block, children: [] }], headings);
+      if (html.startsWith('<ol>')) html = html.replace('<ol>', `<ol start="${++ordered}">`);
+      else ordered = 0;
+      result.push({ id: block.id, depth, html });
+      if (!table) visit(children, depth + 1);
+    }
+  }
+  visit(nodes, 0);
+  return result;
 }

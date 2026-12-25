@@ -10,15 +10,7 @@ import type {
   TypedBlock,
 } from './BlockController';
 
-function report(error: unknown): void {
-  if (typeof globalThis.reportError === 'function') {
-    globalThis.reportError(error);
-  } else {
-    queueMicrotask(() => {
-      throw error;
-    });
-  }
-}
+import { report } from '../report';
 
 function propsDiffer(a: BlockProps, b: BlockProps): boolean {
   return a !== b && JSON.stringify(a) !== JSON.stringify(b);
@@ -52,6 +44,7 @@ function toCommand(flavour: BlockFlavour, command: AnyBlockCommand): AnyCommand 
 
   return {
     type: command.type,
+    blockCommand: command,
     canExecute(context, payload) {
       const blockId = targetOf(context, payload);
 

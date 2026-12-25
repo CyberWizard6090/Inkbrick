@@ -8,6 +8,7 @@ export type StoreListener = () => void;
 
 /** Откуда изменение: правка (`edit`), отмена или повтор; `origin` — метка правки (`TransactOptions.origin`). */
 export interface ChangeInfo {
+  readonly context?: import('../OperationContext').OperationContext;
   readonly source: 'edit' | 'undo' | 'redo';
   readonly origin?: string;
 }
@@ -214,12 +215,7 @@ export class DocumentStore {
 
     if (!entry) return undefined;
 
-    const affected = this.replay(entry, 'undo');
-    this.history.pushRedo(entry);
-    this.touchHistory();
-    this.emitChanges(affected, { source: 'undo' });
-
-    return { meta: entry.meta };
+    return this.step(entry, 'undo');
   }
 
   redo(): HistoryStep | undefined {
@@ -227,10 +223,15 @@ export class DocumentStore {
 
     if (!entry) return undefined;
 
-    const affected = this.replay(entry, 'redo');
-    this.history.pushUndo(entry);
+    return this.step(entry, 'redo');
+  }
+
+  private step(entry: HistoryEntry, source: 'undo' | 'redo'): HistoryStep {
+    const affected = this.replay(entry, source);
+    if (source === 'redo') this.history.pushUndo(entry);
+    else this.history.pushRedo(entry);
     this.touchHistory();
-    this.emitChanges(affected, { source: 'redo' });
+    this.emitChanges(affected, { source, context: entry.meta?.context });
 
     return { meta: entry.meta };
   }
@@ -310,7 +311,11 @@ export class DocumentStore {
     }
 
     this.notify();
-    this.emitChanges(changed, { source: 'edit', origin: options.origin });
+    this.emitChanges(changed, {
+      source: 'edit',
+      origin: options.origin,
+      context: options.meta?.context,
+    });
   }
 
   /** Затрагивает ли история отмены и повтора эти блоки. */
@@ -319,15 +324,9 @@ export class DocumentStore {
   }
 
   private emitChanges(blockIds: readonly BlockId[], info: ChangeInfo): void {
-    if (this.changeListeners.size === 0 || blockIds.length === 0) return;
+    if (!blockIds.length) return;
 
-    for (const listener of [...this.changeListeners]) {
-      try {
-        listener(blockIds, info);
-      } catch (error) {
-        reportListenerError(error);
-      }
-    }
+    this.call(this.changeListeners, blockIds, info);
   }
 
   private touchHistory(): void {
@@ -345,10 +344,13 @@ export class DocumentStore {
     if (listeners) this.call(listeners);
   }
 
-  private call(listeners: ReadonlySet<StoreListener>): void {
+  private call<T extends unknown[]>(
+    listeners: ReadonlySet<(...args: T) => void>,
+    ...args: T
+  ): void {
     for (const listener of [...listeners]) {
       try {
-        listener();
+        listener(...args);
       } catch (error) {
         reportListenerError(error);
       }

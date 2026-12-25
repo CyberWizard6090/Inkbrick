@@ -1,5 +1,6 @@
 import type { Transaction } from '@inkbrick/store';
 import type { Engine } from '../editor/Engine';
+import type { CommandMetadata } from '../dispatcher/CommandRegistry';
 
 export interface CommandContext {
   engine: Engine;
@@ -12,6 +13,8 @@ export type AnyCommand = Command<any, any>;
 
 export interface Command<TPayload = unknown, TResult = unknown> {
   readonly type: string;
+  readonly metadata?: CommandMetadata<TPayload>;
+  readonly blockCommand?: import('../controller/BlockController').AnyBlockCommand;
 
   canExecute(context: CommandContext, payload: TPayload): boolean;
 

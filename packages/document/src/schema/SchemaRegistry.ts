@@ -46,6 +46,10 @@ export class SchemaRegistry {
     this.inlineSchemas.set(schema.type, schema);
   }
 
+  public getAllInlineSchemas(): InlineSchema[] {
+    return [...this.inlineSchemas.values()];
+  }
+
   public hasBlock(flavour: BlockFlavour): boolean {
     return this.blockSchemas.has(flavour);
   }

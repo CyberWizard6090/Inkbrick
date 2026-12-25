@@ -20,6 +20,9 @@ import type { Editor } from './editor/Editor';
  * этим блоком подключит и её. Возможность с одним именем подключается один раз.
  */
 export interface EditorFeature {
+  /** Opt in only when all guards, normalizers and after-command hooks are side-effect free. */
+  readonly previewSafe?: boolean;
+  readonly manifest?: import('./programmatic/features').FeatureManifest;
   /** Имя: по нему повторное подключение той же возможности пропускается. */
   readonly name: string;
   /** Блоки возможности: схемы и определения с контроллерами (их команды, пункты меню, клавиши). */

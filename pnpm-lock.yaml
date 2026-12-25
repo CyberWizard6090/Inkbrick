@@ -359,6 +359,9 @@ importers:
       '@inkbrick/store':
         specifier: workspace:*
         version: link:../store
+      temml:
+        specifier: ^0.14.0
+        version: 0.14.0
     devDependencies:
       '@types/jsdom':
         specifier: ^30.0.0

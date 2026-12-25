@@ -50,7 +50,12 @@ export function textBlocks(editor: Editor): Array<{ id: string; text: string }> 
 }
 
 /** Все совпадения `query` в документе по порядку (формулы и другие объекты в тексте не совпадают). */
-export function findMatches(editor: Editor, query: string, options: FindOptions = {}): FindMatch[] {
+export function findMatches(
+  editor: Editor,
+  query: string,
+  options: FindOptions = {},
+  limit = MAX_MATCHES,
+): FindMatch[] {
   const pattern = searchPattern(query, options);
   const matches: FindMatch[] = [];
 
@@ -69,7 +74,7 @@ export function findMatches(editor: Editor, query: string, options: FindOptions 
         matches.push({ blockId: id, from: found.index, to: found.index + found[0].length });
       }
 
-      if (matches.length >= MAX_MATCHES) return matches;
+      if (matches.length >= limit) return matches;
     }
   }
 

@@ -8,7 +8,7 @@ import {
 
 import type { AnyBlockDefinition, BlockDefinition } from '../controller/BlockController';
 import type { EditorFeature } from '../feature';
-import type { NormalizeRule } from '../normalizer';
+import type { NormalizeRule } from '../normalizer/DocumentNormalizer';
 import { tableCommands } from './tableCommands';
 
 /**

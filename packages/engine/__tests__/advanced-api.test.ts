@@ -1,0 +1,167 @@
+import { describe, it, expect, vi } from 'vitest';
+import { ProgrammaticEditor, onPatch, toggleFeature } from '@inkbrick/engine';
+function setup() {
+  const editor = new ProgrammaticEditor();
+  const parentId = editor.document.getChildren(editor.document.rootId)[0].id;
+  const blockId = editor.document.getChildren(parentId)[0].id;
+  const op = { command: 'replaceText', payload: { blockId, from: 0, to: 0, text: 'abc' } };
+  return { editor, op, parentId, blockId };
+}
+describe('operation context and preview', () => {
+  it('passes context through commands, undo, redo and patches', () => {
+    const { editor, op } = setup();
+    const contexts: unknown[] = [];
+    onPatch(editor, (p) => contexts.push(p.context));
+    const listener = vi.fn();
+    editor.subscribeCommands(listener);
+    const context = { operationId: 'id', source: 'automation' as const, actorId: 'alice' };
+    editor.commands.batch([op], context);
+    expect(listener.mock.calls[0][0].context).toEqual(context);
+    editor.undo();
+    editor.redo();
+    expect(contexts).toEqual([context, context, context]);
+    editor.clearHistory();
+    expect(editor.revision.get()).toBe('3');
+  });
+  it('isolates preview and rejects a stale or forged plan', () => {
+    const { editor, op } = setup();
+    const before = editor.serialize();
+    const listener = vi.fn();
+    onPatch(editor, listener);
+    const preview = editor.preview.execute([op]);
+    expect(preview.valid).toBe(true);
+    expect(preview.changes.map((x) => x.type)).toContain('TextChanged');
+    expect(editor.serialize()).toEqual(before);
+    expect(editor.canUndo).toBe(false);
+    expect(editor.revision.get()).toBe('0');
+    expect(listener).not.toHaveBeenCalled();
+    expect(editor.preview.apply({ ...preview }).success).toBe(false);
+    op.payload.text = 'changed';
+    expect(editor.preview.apply(preview).success).toBe(true);
+    expect(editor.query.getText()).toContain('abc');
+    expect(editor.preview.apply(preview)).toMatchObject({
+      success: false,
+      errors: [{ code: 'REVISION_CONFLICT' }],
+    });
+  });
+  it('does not execute external commands in preview', () => {
+    const { editor } = setup();
+    const execute = vi.fn();
+    editor.commands.register({ type: 'external', canExecute: () => true, execute });
+    expect(editor.preview.execute([{ command: 'external' }]).valid).toBe(false);
+    expect(execute).not.toHaveBeenCalled();
+  });
+  it('previews valid transport patches and rejects broken references', () => {
+    const { editor, blockId } = setup();
+    const block = editor.query.getBlock(blockId)!;
+    const patch = { blocks: { [blockId]: { ...block, content: [{ insert: 'Updated' }] } } };
+    expect(editor.patch.validate(patch)).toEqual([]);
+    expect(editor.patch.preview(patch).valid).toBe(true);
+    expect(editor.revision.get()).toBe('0');
+    expect(editor.patch.apply(patch).success).toBe(true);
+    expect(editor.query.getText()).toContain('Updated');
+    expect(
+      editor.diagnostics.validatePatch({ blocks: { [editor.document.rootId]: null } }),
+    ).not.toEqual([]);
+    expect(editor.diagnostics.validateDocument()).toEqual([]);
+    expect(editor.diagnostics.validateBlock('missing')[0].code).toBe('BLOCK_NOT_FOUND');
+  });
+});
+
+describe('semantic edits and events', () => {
+  it('edits sections, inserts Markdown, normalizes headings and replaces text', () => {
+    const { editor } = setup();
+    const api = editor.semantic;
+    expect(api.document.insertMarkdown('### First\n\nhello')).toMatchObject({ success: true });
+    expect(editor.query.getOutline()[0]?.title).toBe('First');
+    expect(api.document.normalizeHeadings().success).toBe(true);
+    expect(editor.query.getOutline()[0].level).toBe(1);
+    expect(api.content.replaceAll('hello', 'world').success).toBe(true);
+    expect(editor.query.getText()).toContain('world');
+    expect(api.section.create({ title: 'Last' }).success).toBe(true);
+    const [first, last] = editor.query.getOutline();
+    expect(api.section.move(last.id, first.id).success).toBe(true);
+    expect(editor.query.getOutline()[0].title).toBe('Last');
+    expect(api.section.remove(first.id).success).toBe(true);
+    expect(editor.query.getText()).not.toContain('world');
+  });
+  it('groups and ungroups without losing block identity', () => {
+    const editor = new ProgrammaticEditor({ features: [toggleFeature] });
+    const [block] = editor.query.getBlocksByType('block:paragraph');
+    expect(editor.semantic.block.wrap(block.id).success).toBe(true);
+    const [toggle] = editor.query.getBlocksByType('block:toggle');
+    expect(toggle.children).toEqual([block.id]);
+    expect(editor.semantic.block.unwrap(toggle.id).success).toBe(true);
+    expect(editor.query.getBlock(block.id)?.parentId).toBe(block.parentId);
+  });
+  it('sends committed events only after success', () => {
+    const { editor, op } = setup();
+    const order: string[] = [];
+    for (const type of [
+      'transaction:committed',
+      'document:changed',
+      'revision:changed',
+      'block:updated',
+      'transaction:rolledBack',
+      'command:failed',
+      'command:executed',
+    ] as const)
+      editor.events.on(type, (e) => order.push(e.type));
+    editor.commands.batch([op, { command: 'missing' }]);
+    expect(order).toEqual(['transaction:rolledBack', 'command:failed']);
+    order.length = 0;
+    editor.commands.batch([op]);
+    expect(order).toEqual([
+      'transaction:committed',
+      'block:updated',
+      'document:changed',
+      'revision:changed',
+      'command:executed',
+    ]);
+  });
+});
+
+describe('integration boundaries', () => {
+  it('skips features with unsafe hooks and protects live state', () => {
+    const hook = vi.fn();
+    const editor = new ProgrammaticEditor({
+      features: [{ name: 'effects', afterCommand: [hook] }],
+    });
+    const [block] = editor.query.getBlocksByType('block:paragraph');
+    const preview = editor.preview.execute([
+      { command: 'replaceText', payload: { blockId: block.id, text: 'x', from: 0, to: 0 } },
+    ]);
+    expect(preview.diagnostics[0].code).toBe('PREVIEW_UNSUPPORTED');
+    expect(hook).not.toHaveBeenCalled();
+  });
+  it('reports the remote context without sending the patch back', () => {
+    const { editor, blockId } = setup();
+    const block = editor.query.getBlock(blockId)!;
+    const notify = vi.fn(),
+      echo = vi.fn();
+    onPatch(editor, echo);
+    editor.events.on('document:changed', notify);
+    const patch = { blocks: { [blockId]: { ...block, content: [{ insert: 'remote' }] } } };
+    const result = editor.patch.apply(patch, { correlationId: 'c' });
+    expect(result.success).toBe(true);
+    expect(notify.mock.calls[0][0].context).toMatchObject({ source: 'remote', correlationId: 'c' });
+    expect(echo).not.toHaveBeenCalled();
+  });
+  it('classifies preview edits and rejects mismatched constraints', () => {
+    const { editor, op, parentId } = setup();
+    expect(editor.preview.execute([op]).changes.map((c) => c.type)).toEqual(['TextChanged']);
+    const invalid = editor.diagnostics.validateCommand({
+      command: 'insertBlock',
+      payload: { parentId, flavour: 'block:heading', props: { level: 9 } },
+    });
+    expect(invalid[0].code).toBe('INVALID_BLOCK_PROPS');
+    const result = editor.preview.execute([
+      { command: 'insertBlock', payload: { parentId, flavour: 'block:paragraph' } },
+    ]);
+    expect(result.createdBlocks.length).toBe(1);
+    expect(result.changes.some((c) => c.type === 'ChildrenChanged')).toBe(true);
+    expect(editor.preview.apply(result).success).toBe(true);
+    editor.undo();
+    expect(editor.query.getChildren(parentId)).toHaveLength(1);
+  });
+});

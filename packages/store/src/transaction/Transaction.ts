@@ -10,6 +10,7 @@ type TransactionState = 'open' | 'committed' | 'rolledBack';
  * через `apply(change)`, поэтому store точно знает, какие блоки изменились.
  */
 export class Transaction {
+  declare context?: import('../OperationContext').OperationContext;
   private readonly changes: Change[] = [];
 
   private readonly changedBlocks = new Set<BlockId>();

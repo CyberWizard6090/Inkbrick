@@ -46,6 +46,9 @@ export interface BlockCommand<
   TPayload extends object = Record<string, unknown>,
 > {
   readonly type: string;
+  readonly metadata?: import('../dispatcher/CommandRegistry').CommandMetadata<
+    BlockCommandPayload<TPayload>
+  >;
   /** Дополнительное условие (кроме flavour и read-only); без него команда допустима всегда. */
   canExecute?(
     context: BlockCommandContext<TProps>,

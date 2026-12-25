@@ -46,6 +46,11 @@ export interface RepairTree {
 export interface BlockSchema<TPropsSchema extends ZodTypeAny = ZodTypeAny> {
   flavour: BlockFlavour;
   name: string;
+  description?: string;
+  category?: string;
+  capabilities?: readonly string[];
+  /** Additional constraints enforced by the schema or relation predicates at runtime. */
+  runtimeConstraints?: readonly string[];
   icon: string;
   propsSchema: TPropsSchema;
 

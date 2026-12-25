@@ -1,0 +1,139 @@
+import { test, expect } from '@playwright/test';
+import { buildSync } from 'esbuild';
+
+const bundle = buildSync({
+  entryPoints: ['packages/engine/src/index.ts'],
+  bundle: true,
+  platform: 'browser',
+  format: 'iife',
+  globalName: 'Inkbrick',
+  write: false,
+}).outputFiles[0].text;
+declare global {
+  interface Window {
+    Inkbrick: typeof import('@inkbrick/engine');
+  }
+}
+
+test('measures styled text, math, images and merged tables in the browser', async ({ page }) => {
+  await page.setContent('<!doctype html><body></body>');
+  await page.addScriptTag({ content: bundle });
+  const result = await page.evaluate(async () => {
+    const { ProgrammaticEditor, tableFeature } = window.Inkbrick;
+    const editor = new ProgrammaticEditor({ features: [tableFeature] });
+    const canvas = document.createElement('canvas');
+    canvas.width = 160;
+    canvas.height = 80;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#175bba';
+    ctx.fillRect(0, 0, 160, 80);
+    const put = editor.semantic.document.append;
+    put({
+      flavour: 'block:paragraph',
+      content: [
+        {
+          insert: 'AV ffi Текст ',
+          attributes: {
+            bold: true,
+            italic: true,
+            underline: true,
+            color: 'blue',
+            backgroundColor: 'yellow',
+            link: 'https://example.com',
+          },
+        },
+        { insert: '\ufffc', attributes: { formula: '\\sqrt{x}' } },
+      ],
+    });
+    put({
+      flavour: 'block:image',
+      props: { src: canvas.toDataURL(), width: 50, caption: 'Picture', align: 'right' },
+    });
+    put({ flavour: 'block:formula', props: { latex: '\\frac{a}{b}' } });
+    put({ flavour: 'block:table', props: { header: true, striped: true } });
+    const [table] = editor.query.getBlocksByType('block:table');
+    for (let i = 0; i < 12; i++)
+      editor.commands.execute('insertTableRow', { blockId: table.id, index: 1 });
+    editor.commands.execute('mergeTableCells', {
+      blockId: table.id,
+      range: { top: 1, bottom: 2, left: 0, right: 1 },
+    });
+    const long = '👩‍💻 AV лигатуры e\u0301 '.repeat(80);
+    put({ flavour: 'block:paragraph', content: [{ insert: long, attributes: { italic: true } }] });
+    const last = editor.query.getBlocksByType('block:paragraph').at(-1)!;
+    editor.layout.configure({
+      width: 410,
+      height: 380,
+      margins: { top: 32, left: 30, right: 30, bottom: 32 },
+      fontFamily: 'Georgia, serif',
+    });
+    const layout = await editor.layout.measure();
+    const html = await editor.render.render({ format: 'html' });
+    const svg = await editor.render.render({ format: 'svg' });
+    const xml = new DOMParser().parseFromString(String(svg.data), 'image/svg+xml');
+    const frame = document.createElement('iframe');
+    const ready = new Promise<void>((resolve) => {
+      frame.onload = () => resolve();
+    });
+    frame.srcdoc = String(html.data);
+    document.body.append(frame);
+    await ready;
+    const doc = frame.contentDocument!;
+    await doc.fonts.ready;
+    const img = doc.querySelector('img')!;
+    await img.decode();
+    const rect = img.getBoundingClientRect();
+    const all = Array.from(doc.querySelectorAll<HTMLElement>('[data-block]'));
+    const actual = all
+      .filter((el) => el.dataset.block === last.id)
+      .map((el) => el.textContent)
+      .join('');
+    const expected = layout.pages.flatMap((p) => p.blocks.filter((b) => !b.containerId));
+    const line = expected.find((b) => b.blockId === last.id)!.lineBoxes![0];
+    const text = doc.querySelector<HTMLElement>('[data-block="' + last.id + '"] em')!.firstChild!;
+    const range = doc.createRange();
+    range.setStart(text, 0);
+    range.setEnd(text, line.text.length);
+    const actualWidth = range.getBoundingClientRect().width;
+    return {
+      issues: layout.diagnostics,
+      metrics: layout.metrics,
+      xml: !!xml.querySelector('parsererror'),
+      width: rect.width,
+      height: rect.height,
+      styles: !!doc.querySelector('a u em strong'),
+      math: doc.querySelectorAll('math').length,
+      fractions: doc.querySelectorAll('mfrac').length,
+      merges: doc.querySelectorAll('[rowspan="2"][colspan="2"]').length,
+      repeated: doc.querySelectorAll('thead').length,
+      rows: doc.querySelectorAll('tbody tr').length,
+      exact:
+        all.length === expected.length &&
+        all.every(
+          (el, i) => Math.abs(el.getBoundingClientRect().height - expected[i].height) < 0.2,
+        ),
+      accurateWidth: Math.abs(actualWidth - line.width) < 0.2,
+      complete: actual === long,
+      unchanged: !document.querySelector('.ib'),
+      pages: layout.pages.length,
+    };
+  });
+  expect(result).toMatchObject({
+    metrics: 'browser',
+    xml: false,
+    width: 175,
+    styles: true,
+    math: 2,
+    fractions: 1,
+    merges: 1,
+    exact: true,
+    accurateWidth: true,
+    complete: true,
+    unchanged: true,
+    issues: [],
+  });
+  expect(result.height).toBeCloseTo(87.5, 0);
+  expect(result.repeated).toBeGreaterThan(1);
+  expect(result.pages).toBeGreaterThan(2);
+  expect(result.rows).toBeGreaterThanOrEqual(14);
+});

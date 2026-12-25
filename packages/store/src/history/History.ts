@@ -2,6 +2,7 @@ import type { BlockId } from '@inkbrick/document';
 import type { Change } from '../changes';
 
 export interface HistoryMeta {
+  context?: import('../OperationContext').OperationContext;
   before?: unknown;
   after?: unknown;
 }

@@ -20,6 +20,7 @@ export interface DocumentPatch {
 
 /** Патч своей правки: `source` — правка, отмена или повтор. */
 export interface LocalPatch extends DocumentPatch {
+  readonly context?: ChangeInfo['context'];
   readonly source: ChangeInfo['source'];
 }
 
@@ -260,7 +261,11 @@ function mergeConcurrent(
  * Применяет чужой патч одной транзакцией вне локальной истории, с меткой `remote`: проверяет форму блоков, целостность
  * дерева и props по схеме (иначе `PatchError`, документ не меняется), затем нормализует изменённые блоки.
  */
-function applyToEngine(engine: Engine, patch: DocumentPatch): readonly BlockId[] {
+function applyToEngine(
+  engine: Engine,
+  patch: DocumentPatch,
+  context?: ChangeInfo['context'],
+): readonly BlockId[] {
   if (!isObject(patch) || !isObject(patch.blocks))
     throw new PatchError(['the patch has no blocks object']);
 
@@ -277,6 +282,7 @@ function applyToEngine(engine: Engine, patch: DocumentPatch): readonly BlockId[]
 
   engine.store.transact(
     (transaction) => {
+      transaction.context = context;
       const formerParents = new Map<BlockId, BlockId | null>();
       const formerChildren = new Map<BlockId, readonly BlockId[]>();
       const merged = mergeConcurrent(engine, transaction, new Map(entries));
@@ -306,7 +312,7 @@ function applyToEngine(engine: Engine, patch: DocumentPatch): readonly BlockId[]
 
       changed = transaction.getChangedBlocks();
     },
-    { history: false, origin: REMOTE_ORIGIN },
+    { history: false, describe: () => ({ context }), origin: REMOTE_ORIGIN },
   );
 
   // Нормализация — уже своя правка этого участника (не `remote`): то, что она изменила (ячейки, добавленные в строку
@@ -315,10 +321,11 @@ function applyToEngine(engine: Engine, patch: DocumentPatch): readonly BlockId[]
 
   engine.store.transact(
     (transaction) => {
+      transaction.context = context;
       engine.normalizer.normalizeBlocks(engine, transaction, changed);
       normalized = transaction.getChangedBlocks();
     },
-    { history: false },
+    { history: false, describe: () => ({ context }) },
   );
 
   return [...new Set([...changed, ...normalized])];
@@ -341,7 +348,7 @@ export function onPatch(editor: Editor, listener: (patch: LocalPatch) => void): 
       blocks[id] = block ? structuredClone(block) : null;
     }
 
-    listener({ blocks, source: info.source });
+    listener({ blocks, source: info.source, context: info.context });
   });
 }
 
@@ -354,8 +361,12 @@ export function onPatch(editor: Editor, listener: (patch: LocalPatch) => void): 
  * Возвращает то, что изменилось здесь, — блоки после применения и нормализации. Сервер рассылает именно это всем
  * участникам (и автору): так у всех получается один документ.
  */
-export function applyPatch(editor: Editor, patch: DocumentPatch): DocumentPatch {
-  const changed = applyToEngine(editor.engine, patch);
+export function applyPatch(
+  editor: Editor,
+  patch: DocumentPatch,
+  context?: ChangeInfo['context'],
+): DocumentPatch {
+  const changed = applyToEngine(editor.engine, patch, context);
 
   if (editor.store.historyTouches(changed)) editor.store.clearHistory();
 

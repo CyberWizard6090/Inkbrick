@@ -1,3 +1,4 @@
+export type { OperationContext } from './OperationContext';
 export { createStore } from './createStore';
 export type { CreateStoreOptions } from './createStore';
 export { Transaction } from './transaction';

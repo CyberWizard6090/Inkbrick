@@ -8,10 +8,21 @@
 
 // Редактор.
 export { Editor } from './editor';
+export { ProgrammaticEditor, type EditorManifest } from './programmatic/ProgrammaticEditor';
+export * from './programmatic/query';
+export * from './programmatic/operations';
+export type {
+  FeatureManifest,
+  FeatureDependency,
+  CapabilityDescriptor,
+  ManifestRegistry,
+} from './programmatic/features';
 export type { EditorOptions, HistoryResult } from './editor';
 export type { CommandEvent } from './dispatcher';
 export type { Engine } from './editor';
 export type { Dispatcher } from './dispatcher';
+export { CommandRegistry } from './dispatcher/CommandRegistry';
+export type * from './dispatcher/CommandRegistry';
 export { PinnedBlockError } from './dispatcher';
 export type { BlockEngine } from './block';
 export type { InlineEngine } from './inline';
@@ -154,3 +165,11 @@ export { computeFolds } from './fold';
 
 // HTML из буфера обмена (Google Docs, Word, браузеры) → фрагмент: обратное `fragmentToHtml`. В браузере — `DOMParser`,
 // на сервере — свой парсер (`{ parser }`).
+
+export type { ChangeDescriptor, ChangeType } from './programmatic/diff';
+export type { PreviewResult } from './programmatic/preview';
+export type { Diagnostic } from './programmatic/diagnostics';
+export type { EditorEvent, EditorEventName } from './programmatic/events';
+export * from './programmatic/layout';
+export * from './programmatic/render';
+export type { MeasurementPage } from './programmatic/measure';
