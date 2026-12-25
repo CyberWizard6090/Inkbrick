@@ -111,9 +111,7 @@ test.describe('Columns by dragging a block to the edge of another', () => {
     await expect(page.locator(`${columns} ${editable}`)).toHaveText(['two', 'three']);
   });
 
-  test('the handle of the second column stays reachable across the gap and the divider', async ({
-    page,
-  }) => {
+  test('the handle of the second column stays reachable across the divider', async ({ page }) => {
     await dragToEdge(page, 2, 0, 'right');
 
     const text = (await page.locator(`${column}:nth-child(2) ${editable}`).boundingBox())!;
@@ -127,10 +125,12 @@ test.describe('Columns by dragging a block to the edge of another', () => {
     // Указатель идёт от текста к ручке через промежуток с разделителем: ручка остаётся у второй колонки.
     for (let x = text.x; x >= grip.x + grip.width / 2; x -= 4) await page.mouse.move(x, y);
 
-    expect((await page.locator(handle).boundingBox())!.x).toBeGreaterThan(
-      (await page.locator(`${column}:nth-child(1) ${editable}`).boundingBox())!.x +
-        (await page.locator(`${column}:nth-child(1) ${editable}`).boundingBox())!.width -
-        40,
+    await expect(page.locator(handle)).toHaveAttribute(
+      'data-block',
+      (await page
+        .locator(`${column}:nth-child(2) [data-block-id]`)
+        .first()
+        .getAttribute('data-block-id'))!,
     );
 
     await page.mouse.down();

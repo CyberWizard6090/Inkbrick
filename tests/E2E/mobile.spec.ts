@@ -173,6 +173,7 @@ test('the empty-block hint hides while a word is being composed', async ({ page 
 
 test('the tools menu opens inside the screen', async ({ page }) => {
   await page.goto('/?formatting=toolbar&lang=en');
+  await page.getByTestId('sidebar-toggle').click();
   await page.getByTestId('tools-menu').click();
 
   const menu = await page.getByRole('menu').evaluate((el) => {

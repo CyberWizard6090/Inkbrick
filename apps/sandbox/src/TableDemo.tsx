@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { preloadLocale, TableEditor, useHistory, WordCount } from '@inkbrick/react';
@@ -63,15 +64,21 @@ function appendRows(editor: Editor, rows: Grid): void {
 function HistoryBar() {
   const { canUndo, canRedo, undo, redo } = useHistory();
 
+  const [host, setHost] = useState<HTMLElement | null>(null);
+  useEffect(() => setHost(document.getElementById('table-history')), []);
   return (
-    <div className="history-buttons">
-      <button type="button" data-testid="undo" disabled={!canUndo} onClick={undo}>
-        ↶
-      </button>
-      <button type="button" data-testid="redo" disabled={!canRedo} onClick={redo}>
-        ↷
-      </button>
-    </div>
+    host &&
+    createPortal(
+      <div className="history-buttons">
+        <button type="button" data-testid="undo" disabled={!canUndo} onClick={undo}>
+          ↶
+        </button>
+        <button type="button" data-testid="redo" disabled={!canRedo} onClick={redo}>
+          ↷
+        </button>
+      </div>,
+      host,
+    )
   );
 }
 
@@ -153,33 +160,35 @@ export function TableDemo() {
           if (file) void importFile(file);
         }}
       />
-      <DemoSwitch current="table" />
-      <nav className="sandbox-nav" data-testid="sandbox-nav">
-        <ModeSwitch readOnly={readOnly} onChange={setReadOnly} />
-        <TableToolsMenu
-          onSample={() => replace(sampleTable())}
-          onRandom={() => replace(randomTable())}
-          onLarge={() => replace(largeTable())}
-          onAddRows={() => appendRows(editor, randomRows(10, Date.now() % 1000))}
-          onClear={() => replace(emptyTable())}
-          debug={debug}
-          onToggleDebug={() => setDebug((open) => !open)}
-          onExport={() => downloadJson('inkbrick-table', tableValue(editor))}
-          onImport={() => fileInput.current?.click()}
-          onReset={() => {
-            replace(sampleTable());
-            setReadOnly(false);
-            setDebug(false);
-          }}
-        />
-        <SettingsMenu
-          theme={theme}
-          onThemeChange={setTheme}
-          locale={locale}
-          locales={availableLocales()}
-          onLocaleChange={changeLocale}
-        />
-      </nav>
+      <DemoSwitch current="table">
+        <nav className="sandbox-nav" data-testid="sandbox-nav">
+          <ModeSwitch readOnly={readOnly} onChange={setReadOnly} />
+          <TableToolsMenu
+            onSample={() => replace(sampleTable())}
+            onRandom={() => replace(randomTable())}
+            onLarge={() => replace(largeTable())}
+            onAddRows={() => appendRows(editor, randomRows(10, Date.now() % 1000))}
+            onClear={() => replace(emptyTable())}
+            debug={debug}
+            onToggleDebug={() => setDebug((open) => !open)}
+            onExport={() => downloadJson('inkbrick-table', tableValue(editor))}
+            onImport={() => fileInput.current?.click()}
+            onReset={() => {
+              replace(sampleTable());
+              setReadOnly(false);
+              setDebug(false);
+            }}
+          />
+          <SettingsMenu
+            theme={theme}
+            onThemeChange={setTheme}
+            locale={locale}
+            locales={availableLocales()}
+            onLocaleChange={changeLocale}
+          />
+        </nav>
+        <div id="table-history" />
+      </DemoSwitch>
       <main style={{ maxWidth: 720, margin: '40px auto', padding: '0 16px' }}>
         <h1>{t('table.title')}</h1>
         <TableEditor

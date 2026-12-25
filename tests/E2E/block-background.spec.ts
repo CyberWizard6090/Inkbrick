@@ -34,6 +34,27 @@ test.describe('Block background', () => {
     await typeBlocks(page, ['first', 'second']);
   });
 
+  test('sidebar clears document styles and restores them in one undo', async ({ page }) => {
+    await page.locator(editable).nth(1).click();
+    await page.keyboard.press('End');
+    await page.keyboard.type('bold');
+    for (let i = 0; i < 4; i++) await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press(modifier + '+b');
+    const bold = block(page, 1).locator('strong,b,[data-bold="true"],span[style*="font-weight"]');
+    await expect(bold).toHaveText('bold');
+    await page.keyboard.press('ArrowRight');
+    await openMenu(page, 0);
+    await page.locator(menu + ' [data-action="background-yellow"]').click();
+    const sidebar = page.locator('#sandbox-sidebar');
+    await expect(sidebar.getByTestId('tools-menu')).toBeVisible();
+    await sidebar.getByTestId('clear-styles').click();
+    await expect(block(page, 0)).not.toHaveAttribute('data-background', /.*/);
+    await expect(block(page, 1)).toContainText('secondbold');
+    await expect(bold).toHaveCount(0);
+    await sidebar.getByTestId('undo').click();
+    await expect(block(page, 0)).toHaveAttribute('data-background', 'yellow');
+    await expect(bold).toHaveText('bold');
+  });
   test('the handle of a painted block stands at the same place as the one of a plain block, not compact', async ({
     page,
   }) => {
@@ -78,14 +99,14 @@ test.describe('Block background', () => {
 
     expect(color).not.toBe('rgba(0, 0, 0, 0)');
 
-    // Плашка вровень с другими блоками (как код и выноска), текст внутри неё — с отступом 8 px.
+    expect(color).toMatch(/^rgb\(/);
     const after = (await page.locator(editable).nth(1).boundingBox())!;
     const plate = (await block(page, 1).boundingBox())!;
     const plain = (await block(page, 0).boundingBox())!;
 
     expect(Math.round(plate.x)).toBe(Math.round(plain.x));
     expect(Math.round(plate.width)).toBe(Math.round(plain.width));
-    expect(Math.round(after.x)).toBe(Math.round(before.x) + 8);
+    expect(after).toEqual(before);
 
     await openMenu(page, 1);
     await page.locator(`${menu} [data-action="background-none"]`).click();

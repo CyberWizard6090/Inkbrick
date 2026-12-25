@@ -583,12 +583,57 @@ test.describe('Image: editing', () => {
     await page.locator('.image-figure').hover();
   }
 
+  test('image handle remains reachable through a neighbouring column with adjustable spacing', async ({
+    page,
+  }) => {
+    await page.goto('/?lang=en');
+    await page.locator(editable).first().click();
+    await page.keyboard.type('/2 col');
+    await page.keyboard.press('Enter');
+    const cols = page.locator('[data-inkbrick-block="column"]');
+    await cols.first().locator(editable).first().click();
+    await page.keyboard.type('neighbour');
+    await cols.nth(1).locator(editable).first().click();
+    await page.keyboard.type('/image');
+    await page.keyboard.press('Enter');
+    await linkTab(page);
+    await page.getByLabel('Image URL').fill(PNG_DATA_URL);
+    await page.getByLabel('Image URL').press('Enter');
+    await skipCrop(page);
+    const picture = cols.nth(1).locator('.image-figure img');
+    const handle = page.getByTestId('block-handle');
+    for (const gap of [0, 20]) {
+      if (gap)
+        for (let i = 0; i < 10; i++)
+          await page.locator('.spacing-setting input').press('ArrowRight');
+      const left = (await cols.first().boundingBox())!;
+      expect((await cols.nth(1).boundingBox())!.x - left.x - left.width).toBeCloseTo(gap, 0);
+      await picture.hover();
+      await cols.nth(1).locator('[data-inkbrick-part="resize"][data-side="start"]').hover();
+      await picture.hover();
+      const id = await cols
+        .nth(1)
+        .locator('[data-inkbrick-block="image"]')
+        .getAttribute('data-block-id');
+      await expect(handle).toHaveAttribute('data-block', id!);
+      const grip = handle.locator('[data-action="grip"]');
+      const box = (await grip.boundingBox())!;
+      await page.mouse.move(box.x + 12, box.y + 12, { steps: 32 });
+      await expect(handle).toHaveAttribute('data-block', id!);
+      await page.mouse.click(box.x + 12, box.y + 12);
+      await expect(page.getByTestId('block-menu')).toBeVisible();
+      await page.keyboard.press('Escape');
+    }
+  });
   test('alignment and width change the props and the layout', async ({ page }) => {
     await withImage(page);
 
     await page.getByRole('button', { name: 'Alignment' }).click();
     await page.getByRole('menuitemradio', { name: 'Align right' }).click();
     // Ширина — боковой ручкой: с клавиатуры по 5 %.
+    const sliders = page.locator('[data-inkbrick-part="picture"] > [data-inkbrick-part="resize"]');
+    await expect(sliders).toHaveCount(2);
+    for (const slider of await sliders.all()) await expect(slider).toHaveCSS('width', '10px');
     await page.getByRole('slider', { name: 'Image width' }).first().focus();
     for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft');
 

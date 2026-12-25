@@ -29,7 +29,7 @@ async function smallTargets(page: Page, scroll = false): Promise<string[]> {
 
   return page.evaluate((scrollToEach) => {
     const exempt =
-      '[data-inkbrick-part="row-insert"], [data-inkbrick-part="column-insert"], [data-inkbrick-ui="table-controls"][data-inkbrick-part="resize"], .editor-width-handle, .editable a';
+      '[data-inkbrick-part="row-insert"], [data-inkbrick-part="column-insert"], [data-inkbrick-ui="table-controls"][data-inkbrick-part="resize"], .editable a';
     const selector =
       '.inkbrick-editor button, .inkbrick-editor input, .inkbrick-editor [role="button"], .inkbrick-editor [role="separator"][tabindex], [data-inkbrick-ui] button, [data-inkbrick-ui] [role="menuitem"], [data-inkbrick-ui] [role="option"], [data-inkbrick-ui] input';
     const hits = (element: Element, x: number, y: number) => {

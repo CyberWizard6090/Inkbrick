@@ -124,6 +124,25 @@ export function rowActions(context: LineActionsContext, { row }: Position): Bloc
     });
   }
 
+  if (!editor.markdown) {
+    const column = active.column;
+    for (const align of ['left', 'center', 'right'] as const) {
+      actions.push({
+        id: 'cell-align-' + align,
+        group: t('table.group.cellAlign'),
+        title: t(`toolbar.align.${align}.label`),
+        icon: <Icon name={`align-${align}`} />,
+        run: () =>
+          perform(() => {
+            run('alignTableCells', {
+              range: { top: row, bottom: row, left: column, right: column },
+              align,
+            });
+            return cellAt(row, column);
+          }),
+      });
+    }
+  }
   actions.push({
     id: 'row-delete',
     title: t('table.row.delete'),

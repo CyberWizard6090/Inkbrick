@@ -512,11 +512,10 @@ test.describe('The insert markers at the top left corner', () => {
       y: box.y + box.height / 2,
     });
 
-    // «Строка выше» — на левой границе ниже угла, «столбец слева» — на верхней правее угла; они не касаются.
-    expect(Math.abs(centre(a).x - frame.x)).toBeLessThan(4);
-    expect(centre(a).y).toBeGreaterThan(frame.y + 6);
-    expect(Math.abs(centre(b).y - frame.y)).toBeLessThan(4);
-    expect(centre(b).x).toBeGreaterThan(frame.x + 6);
+    expect(a.x + a.width).toBeLessThan(frame.x);
+    expect(Math.abs(centre(a).y - frame.y)).toBeLessThan(2);
+    expect(b.y + b.height).toBeLessThan(frame.y);
+    expect(Math.abs(centre(b).x - frame.x)).toBeLessThan(2);
     expect(a.x + a.width <= b.x || a.y >= b.y + b.height).toBe(true);
 
     // Каждый делает своё.

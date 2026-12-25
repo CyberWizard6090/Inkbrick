@@ -157,6 +157,28 @@ test.describe('Table controls', () => {
     expect((await grid(page)).map((row) => row[0])).toEqual(['r0c0', 'r2c0', 'r1c0']);
   });
 
+  test('full grips, insertion guides and horizontal alignment of one cell', async ({ page }) => {
+    await hover(page, 1, 1);
+    const cell = (await page.locator(cells).nth(4).boundingBox())!;
+    for (const axis of ['row', 'column']) {
+      const row = axis === 'row';
+      const grip = (await page.locator(part(axis + '-grip')).boundingBox())!;
+      expect(row ? grip.height : grip.width).toBeCloseTo(row ? cell.height : cell.width, 0);
+      expect(row ? grip.x + grip.width : grip.y + grip.height).toBeLessThan(row ? cell.x : cell.y);
+      const add = page.locator(part(axis + '-insert')).first();
+      await add.hover();
+      const guide = add.locator('[data-inkbrick-part="insert-guide"]');
+      await expect(guide).toBeVisible();
+      const bar = (await guide.boundingBox())!;
+      expect(row ? bar.y + 1 : bar.x + 1).toBeCloseTo(row ? cell.y : cell.x, 0);
+      await hover(page, 1, 1);
+    }
+    await page.locator(part('row-grip')).click();
+    await page.getByRole('menuitem', { name: 'Align center', exact: true }).click();
+    await expect(page.locator(cells).nth(4)).toHaveAttribute('data-align', 'center');
+    await expect(page.locator(cells).nth(3)).toHaveAttribute('data-align', 'left');
+  });
+
   test('the column menu inserts, aligns and deletes', async ({ page }) => {
     await hover(page, 0, 1);
     await page.locator(part('column-grip')).click();

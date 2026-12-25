@@ -25,61 +25,11 @@ body {
 /* Боковые отступы растут вместе с экраном. Ручка блока — внутри документа (--inkbrick-gutter), поля ей не нужны. */
 .playground-editor {
   position: relative;
-  max-width: 816px;
+  box-sizing: border-box;
+  width: min(100%, 210mm);
   margin: auto;
   padding: clamp(16px, 6vw, 48px) clamp(16px, 4vw, 48px) 48px;
   font-family: Inter, sans-serif;
-}
-
-/* Ручка ширины редактора: полоска на левом краю области, тянется в стороны. */
-.editor-width-handle {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 10px;
-  cursor: ew-resize;
-  touch-action: none;
-}
-
-.editor-width-handle::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 3px;
-  width: 4px;
-  height: 48px;
-  border-radius: 2px;
-  background: var(--inkbrick-stroke-1);
-  transform: translateY(-50%);
-  transition: background-color 0.15s;
-}
-
-.editor-width-handle:hover::after,
-.editor-width-handle:focus-visible::after,
-.editor-width-handle[data-dragging]::after {
-  background: var(--inkbrick-brand-bg);
-}
-
-.editor-width-handle:focus-visible {
-  outline: none;
-}
-
-.editor-width-handle__value {
-  position: absolute;
-  top: 50%;
-  left: 14px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: var(--inkbrick-bg-1);
-  color: var(--inkbrick-fg-1);
-  font:
-    12px Inter,
-    sans-serif;
-  white-space: nowrap;
-  box-shadow: var(--inkbrick-shadow-4, 0 1px 3px rgb(0 0 0 / 20%));
-  transform: translateY(-50%);
-  pointer-events: none;
 }
 
 .playground-content {
@@ -278,7 +228,7 @@ body {
 #sandbox-sidebar {
   position: fixed;
   inset: 0 auto 0 0;
-  width: min(216px, 90vw);
+  width: min(260px, 90vw);
   box-sizing: border-box;
   overflow: auto;
   padding: 0 12px 20px;
@@ -325,22 +275,17 @@ body {
   opacity: 0.65;
   cursor: default;
 }
-body:has(.sidebar-toggle) .sandbox-nav {
-  padding-left: 50px;
-  min-height: 28px;
-}
+
 @media (min-width: 960px) {
   body:has(#sandbox-sidebar:not([hidden])) {
-    margin-left: 216px;
+    margin-left: 260px;
   }
-  body:has(#sandbox-sidebar:not([hidden])) .sandbox-nav {
-    padding-left: 16px;
-  }
+
   body:has(#sandbox-sidebar:not([hidden])) [data-inkbrick-ui='toc-panel'] {
-    max-width: calc((100vw - 216px - 816px) / 2 - 24px);
+    max-width: calc((100vw - 260px - 816px) / 2 - 24px);
   }
   body:has(#sandbox-sidebar:not([hidden])) [data-inkbrick-ui='toc-panel'][data-side='left'] {
-    left: 232px;
+    left: 276px;
   }
 }
 @media (max-width: 1316px) {
@@ -353,39 +298,54 @@ body:has(.sidebar-toggle) .sandbox-nav {
     box-shadow: 4px 0 24px #0002;
   }
 }
-.sandbox-nav {
-  position: sticky;
-  top: 0;
-  /* Над ручками и кнопками таблицы, которые уезжают под шапку при прокрутке, но под меню редактора. */
-  z-index: 9991;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+
+#sandbox-sidebar .sandbox-nav {
+  display: grid;
   gap: 4px;
-  padding: 8px 16px;
+  margin-top: 16px;
+}
+#sandbox-sidebar :is(.demo-switch, [role='group'], .history-buttons) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  margin: 4px 0;
   background: var(--inkbrick-bg-base);
-  border-bottom: 1px solid var(--inkbrick-border-color);
-  font:
-    12px Inter,
-    sans-serif;
+  border-radius: 9px;
 }
-
-.sandbox-nav button {
-  font: inherit;
-  padding: 4px 10px;
-  color: var(--inkbrick-text-primary);
-  background: var(--inkbrick-bg-surface);
-  border: 1px solid var(--inkbrick-border-color);
-  border-radius: 4px;
-  cursor: pointer;
+#sandbox-sidebar :is(.demo-switch, [role='group'], .history-buttons) > :is(button, a) {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  margin: 0;
+  padding: 7px 3px;
+  font-size: 12px;
+  min-height: 36px;
+  overflow-wrap: anywhere;
 }
-
-.sandbox-nav .is-active {
-  color: var(--inkbrick-fg-on-brand);
-  background: var(--inkbrick-accent-color);
-  border-color: var(--inkbrick-accent-color);
+#sandbox-sidebar .spacing-setting {
+  display: block;
+  padding: 14px 8px;
+  font-size: 13px;
 }
-
+.spacing-setting output {
+  float: right;
+}
+.spacing-setting input {
+  width: 100%;
+  margin: 12px 0;
+  accent-color: var(--inkbrick-brand-bg);
+}
+.playground-root[data-spaced]
+  .playground-content
+  :is(.page-content, [data-inkbrick-block='column'])
+  > .block
+  + .block {
+  margin-block-start: max(var(--inkbrick-columns-gap), var(--block-min-gap, 0px));
+}
+.playground-content [data-inkbrick-block='table'] {
+  --block-min-gap: 26px;
+}
 .debug-row {
   display: flex;
   flex-wrap: wrap;
@@ -404,18 +364,6 @@ body:has(.sidebar-toggle) .sandbox-nav {
 }
 
 @media (max-width: 640px) {
-  .sandbox-nav {
-    flex-wrap: nowrap;
-    gap: 6px;
-    padding: 8px 12px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .sandbox-nav > * {
-    flex: none;
-  }
-
   .playground-editor {
     padding: 16px 12px 32px;
   }

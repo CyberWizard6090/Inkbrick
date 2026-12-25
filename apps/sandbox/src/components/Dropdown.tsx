@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 interface DropdownProps {
@@ -33,8 +34,8 @@ export function Dropdown({
     const rect = button.current!.getBoundingClientRect();
 
     setPosition({
-      top: rect.bottom + 4,
-      left: Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)),
+      top: Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 440)),
+      left: Math.max(8, Math.min(rect.right + 16, window.innerWidth - width - 8)),
     });
   };
 
@@ -78,18 +79,26 @@ export function Dropdown({
       >
         {label} ▾
       </button>
-      {position && (
-        <div
-          ref={list}
-          className={`tools-menu ${className}`.trim()}
-          role={role}
-          aria-label={role === 'group' ? label : undefined}
-          data-testid={`${testId}-list`}
-          style={{ ...position, width }}
-        >
-          {children(close)}
-        </div>
-      )}
+      {position &&
+        createPortal(
+          <div
+            ref={list}
+            className={`tools-menu ${className}`.trim()}
+            role={role}
+            aria-label={role === 'group' ? label : undefined}
+            data-testid={`${testId}-list`}
+            style={{
+              ...position,
+              width,
+              maxWidth: 'calc(100vw - 16px)',
+              maxHeight: window.innerHeight - position.top - 8,
+              overflowY: 'auto',
+            }}
+          >
+            {children(close)}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

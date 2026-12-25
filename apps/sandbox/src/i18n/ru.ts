@@ -1,6 +1,8 @@
 import type { SandboxKey } from './en';
 
 export const ru: Readonly<Record<SandboxKey, string>> = {
+  'nav.spacing': 'Интервал',
+  'nav.clear': 'Очистить оформление документа',
   'nav.mode': 'Режим',
   'nav.edit': 'Редактирование',
   'nav.read': 'Чтение',
@@ -25,8 +27,6 @@ export const ru: Readonly<Record<SandboxKey, string>> = {
   'nav.tools': 'Инструменты',
   'nav.settings': 'Настройки',
   'app.title': 'Тестирование редактора',
-  'editorWidth.label': 'Ширина редактора',
-  'editorWidth.title': 'Потяните, чтобы изменить ширину редактора; двойной клик — по умолчанию',
 
   'settings.theme': 'Тема',
   'settings.spellcheck': 'Проверка орфографии',

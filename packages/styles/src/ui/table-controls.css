@@ -27,7 +27,7 @@
       color var(--inkbrick-duration-fast) var(--inkbrick-curve);
   }
 
-  /* Плашки строки и столбца одинаковой толщины: 10 px поперёк (лежат на границе таблицы), вдоль — по строке или столбцу. */
+  /* Плашки строки и столбца одинаковой толщины: 10 px поперёк, вдоль — по строке или столбцу. */
   :where([data-inkbrick-ui='table-controls'][data-inkbrick-part='row-grip']) {
     width: 10px;
     height: 24px;
@@ -90,6 +90,16 @@
     [data-inkbrick-ui='table-controls'][data-inkbrick-part='row-insert']
   ) {
     z-index: calc(var(--inkbrick-z-handle) - 1);
+  }
+
+  :where([data-inkbrick-part='insert-guide']) {
+    display: none;
+    position: fixed;
+    pointer-events: none;
+    background: var(--inkbrick-brand-bg);
+  }
+  :where(button:is(:hover, :focus-visible):enabled > [data-inkbrick-part='insert-guide']) {
+    display: block;
   }
 
   /* Круглый маркер на границе: кольцо, а при наведении — кнопка «+». */

@@ -1,15 +1,12 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 
-import { MAX_COLUMNS, type ColumnsProps } from '@inkbrick/document';
+import { type ColumnsProps } from '@inkbrick/document';
 import type { CaretResult } from '@inkbrick/engine';
 
 import type { BlockProps } from '../blocks/BlockProps';
 import { BlockChildren } from '../blocks/BlockChildren';
 import { useEditor } from '../hooks/useEditor';
-import { useEditorView } from '../hooks/useEditorView';
-import { useT } from '../hooks/useT';
-import { Icon } from '../icons/Icon';
 import { ColumnsContext, type ColumnsLayout } from './ColumnsContext';
 
 const MIN_SHARE = 0.08;
@@ -29,13 +26,10 @@ function sharesOf(ratios: readonly number[] | undefined, count: number): number[
 
 /**
  * Колонки: сетка из колонок с разделителями. Разделитель между колонками тянется мышью (предпросмотр сразу, в историю — один
- * шаг при отпускании) или стрелками. Справа сверху при наведении — кнопки «добавить колонку», «убрать последнюю» и «развернуть
- * в обычные блоки».
+ * шаг при отпускании) или стрелками.
  */
 export function ColumnsBlock({ block, selected, readOnly }: BlockProps) {
   const editor = useEditor();
-  const view = useEditorView();
-  const t = useT();
   const grid = useRef<HTMLDivElement>(null);
   const [preview, setPreview] = useState<number[] | null>(null);
   // Разделитель, взятый щелчком (ставится следующим щелчком).
@@ -47,17 +41,6 @@ export function ColumnsBlock({ block, selected, readOnly }: BlockProps) {
   const run = (type: string, payload: Record<string, unknown>) =>
     editor.dispatch({ type, payload: { blockId: block.id, ...payload } } as never) as
       CaretResult | undefined;
-
-  const perform = (action: () => CaretResult | undefined) => {
-    let caret: CaretResult | undefined;
-
-    editor.sealHistory();
-    flushSync(() => {
-      caret = action();
-    });
-
-    if (caret && view.getElement(caret.blockId)) view.placeCaret(caret.blockId, caret.offset);
-  };
 
   const widths = () =>
     ids.map(
@@ -202,38 +185,6 @@ export function ColumnsBlock({ block, selected, readOnly }: BlockProps) {
           <BlockChildren id={block.id} />
         </ColumnsContext.Provider>
       </div>
-      {!readOnly && (
-        <div data-inkbrick-part="toolbar" contentEditable={false}>
-          <button
-            type="button"
-            aria-label={t('columns.add')}
-            title={t('columns.add')}
-            disabled={ids.length >= MAX_COLUMNS}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => perform(() => run('addColumn', { index: ids.length }))}
-          >
-            <Icon name="plus" />
-          </button>
-          <button
-            type="button"
-            aria-label={t('columns.remove')}
-            title={t('columns.remove')}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => perform(() => run('removeColumn', { index: ids.length - 1 }))}
-          >
-            <Icon name="trash" />
-          </button>
-          <button
-            type="button"
-            aria-label={t('columns.unwrap')}
-            title={t('columns.unwrap')}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => perform(() => run('unwrapColumns', {}))}
-          >
-            <Icon name="replace" />
-          </button>
-        </div>
-      )}
     </div>
   );
 }

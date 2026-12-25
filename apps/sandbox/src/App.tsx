@@ -44,9 +44,7 @@ import {
   saveDocument,
   type RestoredEditor,
 } from './persistence';
-import { EditorWidthHandle } from './components/EditorWidthHandle';
 import { sandboxSpellchecker } from './spellchecker';
-import { clampEditorWidth, initialEditorWidth, saveEditorWidth } from './editorWidth';
 import {
   createSandboxEditor,
   createSandboxSchema,
@@ -348,10 +346,7 @@ export function App({ initial }: { initial: RestoredEditor }) {
   );
   const fileInput = useRef<HTMLInputElement>(null);
   const [readOnly, setReadOnly] = useState(false);
-  // Ширина области редактора: тянется ручкой слева, запоминается в браузере (на узком окне ужимается до его ширины).
-  const [editorWidth, setEditorWidth] = useState(() => clampEditorWidth(initialEditorWidth()));
-
-  useEffect(() => saveEditorWidth(editorWidth), [editorWidth]);
+  const [gap, setGap] = useState(0);
   const [debug, setDebug] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
@@ -524,39 +519,55 @@ export function App({ initial }: { initial: RestoredEditor }) {
                 }
               }}
             />
+            <SandboxNav
+              readOnly={readOnly}
+              onReadOnlyChange={setReadOnly}
+              debug={debug}
+              onToggleDebug={() => setDebug((value) => !value)}
+              onLoadSample={() => loadSample(editor)}
+              onLoadLarge={() => loadLargeDocument(editor)}
+              onAddUnknown={() => addUnknownBlock(editor)}
+              onShowShortcuts={() => setShortcuts(true)}
+              onShowVersions={() => setVersionsOpen(true)}
+              onExportJson={(draft) => downloadDocument(editor, draft)}
+              onNewMarkdown={() => {
+                if (window.confirm(t('tools.newMarkdownHint')))
+                  void importFile(new File([], 'Untitled.md'));
+              }}
+              onImportJson={() => fileInput.current?.click()}
+              onResetData={() => void resetData()}
+              theme={theme}
+              onThemeChange={setTheme}
+              locale={locale}
+              locales={availableLocales()}
+              onLocaleChange={changeLocale}
+              spellcheck={spellcheck}
+              onSpellcheckChange={setSpellcheck}
+            />
+            <HistoryButtons />
+            <label className="spacing-setting">
+              {t('nav.spacing')} <output>{gap} px</output>
+              <input
+                type="range"
+                min="0"
+                max="40"
+                step="2"
+                value={gap}
+                onChange={(event) => setGap(event.currentTarget.valueAsNumber)}
+              />
+            </label>
           </DemoSwitch>
-          <SandboxNav
-            readOnly={readOnly}
-            onReadOnlyChange={setReadOnly}
-            debug={debug}
-            onToggleDebug={() => setDebug((value) => !value)}
-            onLoadSample={() => loadSample(editor)}
-            onLoadLarge={() => loadLargeDocument(editor)}
-            onAddUnknown={() => addUnknownBlock(editor)}
-            onShowShortcuts={() => setShortcuts(true)}
-            onShowVersions={() => setVersionsOpen(true)}
-            onExportJson={(draft) => downloadDocument(editor, draft)}
-            onNewMarkdown={() => {
-              if (window.confirm(t('tools.newMarkdownHint')))
-                void importFile(new File([], 'Untitled.md'));
-            }}
-            onImportJson={() => fileInput.current?.click()}
-            onResetData={() => void resetData()}
-            theme={theme}
-            onThemeChange={setTheme}
-            locale={locale}
-            locales={availableLocales()}
-            onLocaleChange={changeLocale}
-            spellcheck={spellcheck}
-            onSpellcheckChange={setSpellcheck}
-          />
-          <div className="playground-root" data-inkbrick-surface="">
-            <div className="playground-editor" style={{ maxWidth: editorWidth }}>
-              <EditorWidthHandle width={editorWidth} onChange={setEditorWidth} />
+          <div
+            className="playground-root"
+            data-inkbrick-surface=""
+            data-spaced={gap > 0 || undefined}
+            style={{ '--inkbrick-columns-gap': gap + 'px' } as React.CSSProperties}
+          >
+            <div className="playground-editor">
               <header className="playground-header">
                 {editor.markdown ? 'Markdown · .md' : t('app.title')}
               </header>
-              <HistoryButtons />
+
               <div className="playground-content">
                 <SourceArea renderer={renderer} />
               </div>

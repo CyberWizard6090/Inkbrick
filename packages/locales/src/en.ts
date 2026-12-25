@@ -232,6 +232,7 @@ export const en = {
   'table.group.rows': 'Rows',
   'table.group.columns': 'Columns',
   'table.group.design': 'Design',
+  'table.group.cellAlign': 'Cell alignment',
   'table.group.align': 'Alignment',
   'table.group.type': 'Type',
   'table.group.sort': 'Sort',

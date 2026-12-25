@@ -230,6 +230,7 @@ export const ru: Messages = {
   'table.group.rows': 'Строки',
   'table.group.columns': 'Столбцы',
   'table.group.design': 'Оформление',
+  'table.group.cellAlign': 'Выравнивание ячейки',
   'table.group.align': 'Выравнивание',
   'table.group.type': 'Тип',
   'table.group.sort': 'Сортировка',

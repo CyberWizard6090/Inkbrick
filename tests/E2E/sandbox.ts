@@ -13,8 +13,12 @@ export async function useTool(
     | 'import-json'
     | 'reset-data',
 ) {
+  const toggle = page.getByTestId('sidebar-toggle');
+  const collapsed = (await toggle.getAttribute('aria-expanded')) === 'false';
+  if (collapsed) await toggle.click();
   await page.getByTestId('tools-menu').click();
   await page.getByTestId(id).click();
+  if (collapsed && (await toggle.getAttribute('aria-expanded')) === 'true') await toggle.click();
 }
 
 export async function openSettings(page: Page) {
