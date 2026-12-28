@@ -40,6 +40,10 @@
     cursor: text;
   }
 
+  :where([data-inkbrick-part='content'][data-empty='true']) {
+    position: relative;
+  }
+
   :where([data-inkbrick-part='content']) {
     flex: 1;
     min-width: 0;
@@ -78,6 +82,11 @@
     [data-inkbrick-part='content'][data-empty='true'][data-placeholder]:not([data-composing])
   )::before {
     position: absolute;
+    inset-inline: 0;
+    text-align: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--inkbrick-fg-4);
     pointer-events: none;
     cursor: text;

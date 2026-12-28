@@ -39,6 +39,8 @@ const CLEARED: Partial<TextAttributes> = {
   code: undefined,
   color: undefined,
   backgroundColor: undefined,
+  fontFamily: undefined,
+  fontSize: undefined,
 };
 
 const isRange = (range: unknown): range is TableRange =>

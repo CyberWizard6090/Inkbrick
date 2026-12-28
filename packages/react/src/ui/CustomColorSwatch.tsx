@@ -26,6 +26,7 @@ export interface CustomColorButtonProps {
   readonly role?: 'menuitemradio';
   readonly action?: string;
   /** `'always'` — результат всегда с прозрачностью (`#rrggbbaa`), даже непрозрачный; по умолчанию — только при < 100 %. */
+  readonly alpha?: boolean;
   readonly alphaHex?: 'auto' | 'always';
   /** Получает `#rrggbb` или `#rrggbbaa`, когда выбор подтверждён («Применить» или Enter). */
   readonly onPick: (hex: string) => void;
@@ -45,6 +46,7 @@ export function CustomColorButton({
   pressed,
   role,
   action,
+  alpha,
   alphaHex,
   onPick,
 }: CustomColorButtonProps) {
@@ -140,6 +142,7 @@ export function CustomColorButton({
   const picker = (
     <LazyPanel
       value={value ?? fallback}
+      alpha={alpha}
       alphaHex={alphaHex}
       onApply={(hex) => {
         setOpen(false);
@@ -159,6 +162,8 @@ export function CustomColorButton({
         aria-expanded={open}
         aria-haspopup="dialog"
         data-inkbrick-part="custom-color"
+        aria-label={label}
+        title={label}
         data-color="custom"
         data-action={action}
         data-pressed={pressed || undefined}
@@ -174,7 +179,6 @@ export function CustomColorButton({
         ) : (
           <Icon name="plus" />
         )}
-        <span>{label}</span>
       </button>
       {open &&
         (floating ? (

@@ -11,7 +11,7 @@ export interface InputActions {
   run(action: () => CaretResult | undefined): void;
   syncSlash(): void;
   blockText(blockId: string): string;
-  deleteSelection(selection: DocSelection): CaretResult | undefined;
+  deleteSelection(selection: DocSelection, mode?: 'replace'): CaretResult | undefined;
   insertAt(blockId: string, offset: number, text: string): CaretResult | undefined;
   replaceSelection(selection: DocSelection, text: string): CaretResult | undefined;
   toggleFormat(format: string): void;
@@ -73,8 +73,33 @@ export function createInputActions(
   const isSingleBlock = (selection: DocSelection) =>
     selection.from.blockId === selection.to.blockId;
 
-  const deleteSelection = (selection: DocSelection) =>
-    isSingleBlock(selection)
+  // A browser selection of a paragraph prefix can include the newline after a list.
+  // Preserve the paragraph only on replacement, never on an explicit cut or delete.
+  const replacementRange = (selection: DocSelection): DocSelection => {
+    const { from, to } = selection;
+    if (isSingleBlock(selection) || !from.offset || !to.offset) return selection;
+    const item = editor.store.getBlock(from.blockId);
+    if (
+      item?.flavour !== 'block:list' ||
+      item.children.length ||
+      !item.parentId ||
+      from.offset !== blockText(item.id).length
+    )
+      return selection;
+    const siblings = editor.store.getBlock(item.parentId)?.children;
+    if (
+      siblings &&
+      siblings[siblings.indexOf(item.id) + 1] === to.blockId &&
+      editor.store.getBlock(to.blockId)?.flavour === 'block:paragraph'
+    ) {
+      return { ...selection, from: { blockId: to.blockId, offset: 0 } };
+    }
+    return selection;
+  };
+
+  const deleteSelection = (range: DocSelection, mode?: 'replace') => {
+    const selection = mode === 'replace' ? replacementRange(range) : range;
+    return isSingleBlock(selection)
       ? exec<CaretResult>({
           type: 'deleteText',
           payload: {
@@ -87,6 +112,7 @@ export function createInputActions(
           type: 'deleteRange',
           payload: { from: selection.from, to: selection.to },
         });
+  };
 
   const insertAt = (blockId: string, offset: number, text: string) =>
     exec<CaretResult>({
@@ -101,7 +127,7 @@ export function createInputActions(
     }
 
     return editor.batch(() => {
-      const caret = deleteSelection(selection);
+      const caret = deleteSelection(selection, 'replace');
 
       return caret ? insertAt(caret.blockId, caret.offset, text) : undefined;
     });

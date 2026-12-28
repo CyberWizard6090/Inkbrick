@@ -10,6 +10,9 @@ export const MAX_COLUMNS = 6;
 export const DEFAULT_COLUMNS = 2;
 
 export const columnsPropsSchema = z.object({
+  spaceBefore: z.spacing,
+  box: z.blockBoxSchema.optional(),
+  columnGap: z.spacing,
   /**
    * Доли ширины колонок по порядку (любые положительные числа, важно только отношение); недостающие — поровну.
    * Длина списка при создании задаёт число колонок.

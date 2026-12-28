@@ -10,6 +10,9 @@ export interface RangeFormats {
   readonly strike: boolean;
   readonly code: boolean;
   readonly link?: string;
+  readonly lineHeight?: number;
+  readonly fontSize?: string;
+  readonly fontFamily?: string;
   readonly color?: string;
   readonly backgroundColor?: string;
   /** Выравнивание, если оно одинаково у всех подходящих блоков выделения (в том числе при свёрнутом выделении). */
@@ -36,6 +39,8 @@ export function getRangeFormats(editor: Editor, from: BlockPoint, to: BlockPoint
   }
 
   const links = new Set<string | undefined>();
+  const sizes = new Set<string | undefined>();
+  const families = new Set<string | undefined>();
   const colors = new Set<string | undefined>();
   const backgrounds = new Set<string | undefined>();
   const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
@@ -48,6 +53,8 @@ export function getRangeFormats(editor: Editor, from: BlockPoint, to: BlockPoint
       offset += node.insert.length;
 
       if (offset > start && nodeStart < end) {
+        sizes.add(text(node.attributes?.fontSize));
+        families.add(text(node.attributes?.fontFamily));
         links.add(text(node.attributes?.link));
         colors.add(text(node.attributes?.color));
         backgrounds.add(text(node.attributes?.backgroundColor));
@@ -58,6 +65,7 @@ export function getRangeFormats(editor: Editor, from: BlockPoint, to: BlockPoint
   const only = <T>(values: Set<T>): T | undefined =>
     values.size === 1 ? [...values][0] : undefined;
 
+  const heights = new Set<number | undefined>();
   const aligns = new Set<Alignment>();
   const range = orderRange(
     editor.store.getBlock.bind(editor.store),
@@ -67,6 +75,7 @@ export function getRangeFormats(editor: Editor, from: BlockPoint, to: BlockPoint
   );
 
   for (const block of range?.blocks ?? []) {
+    heights.add(typeof block.props.lineHeight === 'number' ? block.props.lineHeight : undefined);
     const align = getBlockAlign(block);
 
     if (align) aligns.add(align);
@@ -78,7 +87,10 @@ export function getRangeFormats(editor: Editor, from: BlockPoint, to: BlockPoint
   const align = only(aligns);
 
   return {
-    ...(result as Omit<RangeFormats, 'link' | 'color' | 'backgroundColor' | 'align'>),
+    ...(result as Pick<RangeFormats, (typeof FORMATS)[number]>),
+    ...(only(heights) ? { lineHeight: only(heights) } : {}),
+    ...(only(sizes) ? { fontSize: only(sizes) } : {}),
+    ...(only(families) ? { fontFamily: only(families) } : {}),
     ...(link ? { link } : {}),
     ...(color ? { color } : {}),
     ...(backgroundColor ? { backgroundColor } : {}),

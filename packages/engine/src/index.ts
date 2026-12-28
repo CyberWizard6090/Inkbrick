@@ -55,6 +55,7 @@ export type {
   BlockTargetPayload,
   InsertFormulaPayload,
   SetAlignPayload,
+  SetLineHeightPayload,
 } from './dispatcher';
 export type {
   BlockGroupPayload,

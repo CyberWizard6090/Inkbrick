@@ -646,3 +646,22 @@ test.describe('Read-only copy', () => {
     expect(await outline(page)).toEqual(before);
   });
 });
+
+for (const method of ['paste', 'type']) {
+  test('paragraph prefix after list survives ' + method, async ({ page }) => {
+    await page.goto('/?lang=en&persist=0');
+    await page.locator(editable).first().click();
+    await page.keyboard.type('- item');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('old ending');
+    await expect.poll(() => outline(page)).toEqual(['list:item', 'paragraph:old ending']);
+    await page.locator(editable).evaluateAll(([a, b]) => {
+      const text = (el: Element) => document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()!;
+      window.getSelection()!.setBaseAndExtent(text(a), 4, text(b), 3);
+    });
+    if (method === 'paste') await pasteData(page, { text: 'new' });
+    else await page.keyboard.type('new');
+    await expect.poll(() => outline(page)).toEqual(['list:item', 'paragraph:new ending']);
+  });
+}

@@ -1,5 +1,7 @@
 import {
   FOOTNOTE_ID,
+  isFontSize,
+  isFontFamily,
   FORMULA_CHAR,
   MAX_FORMULA_LENGTH,
   isSafeUrl,
@@ -30,6 +32,8 @@ function sanitizeAttributes(input: unknown): TextAttributes | undefined {
     if (input[key] === true) result[key] = true;
   }
 
+  if (isFontFamily(input.fontFamily)) result.fontFamily = input.fontFamily;
+  if (isFontSize(input.fontSize)) result.fontSize = input.fontSize;
   if (typeof input.link === 'string' && isSafeUrl(input.link)) result.link = input.link.trim();
 
   for (const key of ['color', 'backgroundColor'] as const) {

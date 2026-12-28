@@ -1,3 +1,4 @@
+import { blockBoxStyle } from '@inkbrick/document';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 
@@ -178,7 +179,14 @@ export function ColumnsBlock({ block, selected, readOnly }: BlockProps) {
       data-block-id={block.id}
       data-selected={selected || undefined}
       data-placing={placing === null ? undefined : ''}
-      style={{ '--inkbrick-columns': template } as CSSProperties}
+      style={
+        {
+          ...blockBoxStyle(block.props),
+          '--inkbrick-columns': template,
+          '--inkbrick-columns-gap':
+            block.props.columnGap == null ? undefined : block.props.columnGap + 'px',
+        } as CSSProperties
+      }
     >
       <div ref={grid} data-inkbrick-part="grid">
         <ColumnsContext.Provider value={layout}>

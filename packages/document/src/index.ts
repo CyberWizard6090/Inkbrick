@@ -166,3 +166,7 @@ export type { RepairResult } from './serialization/repair';
 export { z } from 'zod';
 export { withSchemaIntrospection } from './schema/introspection';
 export type * from './schema/introspection';
+
+export * from './utils/typography';
+
+export { blockBoxStyle, blockBoxSchema, type BlockBox } from './utils/blockBox';

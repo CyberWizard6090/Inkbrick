@@ -110,6 +110,9 @@ export interface InsertFormulaPayload {
   latex: string;
 }
 
+export interface SetLineHeightPayload extends DeleteRangePayload {
+  lineHeight: number | null;
+}
 export interface SetAlignPayload extends DeleteRangePayload {
   align: Alignment;
 }
@@ -175,6 +178,7 @@ export interface CommandMap {
   toggleFormatRange: { payload: ToggleFormatRangePayload; result: void };
   setInlineAttributes: { payload: SetInlineAttributesPayload; result: void };
   insertFormula: { payload: InsertFormulaPayload; result: CaretResult };
+  setLineHeight: { payload: SetLineHeightPayload; result: void };
   setAlign: { payload: SetAlignPayload; result: void };
   indentBlock: { payload: BlockTargetPayload; result: void };
   outdentBlock: { payload: BlockTargetPayload; result: void };

@@ -1,3 +1,4 @@
+import { buildSync } from 'esbuild';
 import { test, expect } from '@playwright/test';
 
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
@@ -6,7 +7,31 @@ const value = '[data-testid="table-value"]';
 
 test.describe('Standalone table editor', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/?demo=table&lang=en');
+    await page.setContent('<div id="fixture"></div>');
+    const bundle = buildSync({
+      stdin: {
+        resolveDir: process.cwd() + '/apps/sandbox',
+        loader: 'tsx',
+        contents: `
+      import React from 'react';
+      import {createRoot} from 'react-dom/client';
+      import {createTableEditor,tableValue} from '@inkbrick/engine';
+      import {TableEditor} from '@inkbrick/react';
+      import {toMarkdown} from '@inkbrick/document';
+      const editor=createTableEditor({rows:[['Fruit','Qty'],['Apple','3'],['Pear','5']]});
+      function Fixture(){
+        const [,update]=React.useReducer(n=>n+1,0);
+        return <><TableEditor editor={editor} onChange={()=>update()}/><pre data-testid="table-value">{JSON.stringify(tableValue(editor).rows)}</pre><pre data-testid="table-markdown">{toMarkdown(editor.document)}</pre></>
+      }
+      createRoot(document.getElementById('fixture')).render(<Fixture/>);
+    `,
+      },
+      jsx: 'automatic',
+      bundle: true,
+      write: false,
+      define: { 'process.env.NODE_ENV': '"production"' },
+    });
+    await page.addScriptTag({ content: bundle.outputFiles[0].text });
     await expect(page.locator(cells)).toHaveCount(6);
   });
 

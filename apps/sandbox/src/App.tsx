@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   CommandPalette,
   createFootnote,
@@ -25,8 +25,9 @@ import { InsertChildChange, SetBlockChange } from '@inkbrick/store';
 import { DebugPanel } from './components/DebugPanel';
 import { NoticeBar, type Notice } from './components/NoticeBar';
 import { editorMessages } from './blocks/messages';
-import { DemoSwitch } from './DemoSwitch';
-import { HistoryButtons } from './components/HistoryButtons';
+import { EditorTools } from './components/EditorTools';
+import { Sidebar } from './Sidebar';
+import { ClearDocument } from './components/ClearDocument';
 import { createSandboxI18n, SandboxI18nContext } from './i18n';
 import { loadLargeDocument } from './largeDocument';
 import { SandboxNav } from './components/SandboxNav';
@@ -263,10 +264,6 @@ function loadSample(editor: Editor): void {
   write(editor.document.getBlock(rightColumn)!.children[0], ['Right column']);
   after = columnsId;
 
-  const toggle = add('block:toggle', { open: true }, ['Toggle: click the arrow']);
-
-  add('block:paragraph', undefined, ['Hidden until you open it'], toggle);
-
   add('block:paragraph', undefined, ['Last paragraph']);
 
   editor.clearHistory();
@@ -345,8 +342,28 @@ export function App({ initial }: { initial: RestoredEditor }) {
     initial.notice ? { value: initial.notice } : null,
   );
   const fileInput = useRef<HTMLInputElement>(null);
+  const subscribe = useMemo(
+    () => (notify: () => void) => editor.store.subscribeBlock(firstNote(editor), notify),
+    [editor],
+  );
+  const inlineToc = useSyncExternalStore(
+    subscribe,
+    () =>
+      editor.document
+        .getBlock(firstNote(editor))
+        ?.children.some((id) => editor.store.getBlock(id)?.flavour === 'block:toc') ?? false,
+  );
+  const [tocEnabled, setTocEnabled] = useState(
+    () => !!tocPanelSide && (tocParam !== null || localStorage.getItem('inkbrick.toc') !== 'off'),
+  );
+  const [tocOverride, setTocOverride] = useState<number | null>(null);
+  const showToc = tocEnabled && (!inlineToc || tocParam !== null || tocOverride === session);
+  const toggleContents = () => {
+    localStorage.setItem('inkbrick.toc', showToc ? 'off' : 'on');
+    setTocEnabled(!showToc);
+    setTocOverride(!showToc && inlineToc ? session : null);
+  };
   const [readOnly, setReadOnly] = useState(false);
-  const [gap, setGap] = useState(0);
   const [debug, setDebug] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
@@ -495,9 +512,9 @@ export function App({ initial }: { initial: RestoredEditor }) {
         <TagHighlights
           onTagClick={(tag) => setNotice({ value: { key: 'notice.tagClicked', params: { tag } } })}
         />
-        {tocPanelSide && <TocPanel side={tocPanelSide} maxLevel={3} />}
+        {showToc && <TocPanel side={tocPanelSide ?? 'right'} maxLevel={3} />}
         <SourceModeProvider draft={session === 0 ? initial.draft : undefined}>
-          <DemoSwitch current="editor">
+          <Sidebar>
             <SourceSwitch
               onConvert={async () => {
                 try {
@@ -544,34 +561,26 @@ export function App({ initial }: { initial: RestoredEditor }) {
               spellcheck={spellcheck}
               onSpellcheckChange={setSpellcheck}
             />
-            <HistoryButtons />
-            <label className="spacing-setting">
-              {t('nav.spacing')} <output>{gap} px</output>
-              <input
-                type="range"
-                min="0"
-                max="40"
-                step="2"
-                value={gap}
-                onChange={(event) => setGap(event.currentTarget.valueAsNumber)}
-              />
-            </label>
-          </DemoSwitch>
-          <div
-            className="playground-root"
-            data-inkbrick-surface=""
-            data-spaced={gap > 0 || undefined}
-            style={{ '--inkbrick-columns-gap': gap + 'px' } as React.CSSProperties}
-          >
+            <ClearDocument />
+          </Sidebar>
+          <div className="playground-root" data-inkbrick-surface="">
+            <EditorTools
+              commands={paletteCommands}
+              showToc={showToc}
+              toggleToc={toggleContents}
+              spellcheck={spellcheck}
+              toggleSpellcheck={() => setSpellcheck(!spellcheck)}
+            />
             <div className="playground-editor">
-              <header className="playground-header">
-                {editor.markdown ? 'Markdown · .md' : t('app.title')}
-              </header>
+              {editor.markdown && <header className="playground-header">Markdown · .md</header>}
 
               <div className="playground-content">
                 <SourceArea renderer={renderer} />
               </div>
               <div className="playground-stats">
+                <button type="button" aria-pressed={showToc} onClick={toggleContents}>
+                  {t('ribbon.contents')}
+                </button>
                 <WordCount />
               </div>
               {debug && <DebugPanel />}

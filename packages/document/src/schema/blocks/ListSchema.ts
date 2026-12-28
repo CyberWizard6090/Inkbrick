@@ -4,6 +4,9 @@ import { blockBackgroundSchema } from './blockBackground';
 import { BlockSchema } from '../BlockSchema';
 
 export const listPropsSchema = z.object({
+  spaceBefore: z.spacing,
+  box: z.blockBoxSchema.optional(),
+  lineHeight: z.lineHeight,
   type: z.enum(['bullet', 'ordered', 'todo']).default('bullet'),
   checked: z.boolean().optional(),
   /** Вложенные блоки пункта скрыты (сворачивание пунктов списка). Хранится в документе и входит в историю правок. */

@@ -237,7 +237,8 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 32px;
+    box-sizing: border-box;
+    min-height: var(--inkbrick-control-size);
     padding: 0 8px;
     border-radius: var(--inkbrick-radius-control);
     color: var(--inkbrick-fg-1);
@@ -246,11 +247,12 @@
 
   :where([data-inkbrick-ui='toolbar'] [data-inkbrick-part='turn-option']:hover),
   :where([data-inkbrick-ui='toolbar'] [data-inkbrick-part='turn-option']:focus-visible) {
-    background: var(--inkbrick-bg-3);
+    background: var(--inkbrick-bg-hover);
   }
 
   :where([data-inkbrick-ui='toolbar'] [data-inkbrick-part='turn-option'][data-active]) {
-    color: var(--inkbrick-brand-bg);
+    background: var(--inkbrick-bg-selected);
+    color: var(--inkbrick-brand-fg);
     font-weight: var(--inkbrick-font-weight-semibold);
   }
 

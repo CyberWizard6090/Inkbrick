@@ -602,10 +602,12 @@ test.describe('Image: editing', () => {
     await skipCrop(page);
     const picture = cols.nth(1).locator('.image-figure img');
     const handle = page.getByTestId('block-handle');
-    for (const gap of [0, 20]) {
-      if (gap)
-        for (let i = 0; i < 10; i++)
-          await page.locator('.spacing-setting input').press('ArrowRight');
+    await picture.click();
+    await page.keyboard.press('Escape');
+    for (const gap of [10, 0, 20]) {
+      if (gap === 0) await page.getByTestId('columnGap').press('Home');
+      if (gap === 20)
+        for (let i = 0; i < 20; i++) await page.getByTestId('columnGap').press('ArrowRight');
       const left = (await cols.first().boundingBox())!;
       expect((await cols.nth(1).boundingBox())!.x - left.x - left.width).toBeCloseTo(gap, 0);
       await picture.hover();
@@ -625,6 +627,26 @@ test.describe('Image: editing', () => {
       await page.keyboard.press('Escape');
     }
   });
+  test('ribbon edits the selected image and restores width', async ({ page }) => {
+    await withImage(page);
+    await page.locator('.image-figure img').first().click();
+    await page.locator('[data-tab="image"]').click();
+    await page.locator('[data-tool="image.right"]').click();
+    await expect(page.locator('.image-figure')).toHaveAttribute('data-align', 'right');
+    await page.getByTestId('image-width').press('Home');
+    await expect(page.getByTestId('image-width')).toHaveValue('10');
+    await page.getByTestId('undo').click();
+    expect((await doc(page))[0].props.width).toBe(100);
+    await page.locator('.image-figure img').first().click();
+    await page.getByTestId('properties-toggle').click();
+    const panel = page.getByTestId('block-properties');
+    await panel.getByTestId('image-width-value').focus();
+    await panel.getByTestId('image-width-value').pressSequentially('75');
+    await expect(panel.getByTestId('image-width')).toHaveValue('75');
+    await panel.locator('[data-tool="image.left"]').click();
+    await expect(page.locator('.image-figure')).toHaveAttribute('data-align', 'left');
+  });
+
   test('alignment and width change the props and the layout', async ({ page }) => {
     await withImage(page);
 

@@ -238,9 +238,9 @@ describe('formatting toolbar', () => {
 
       // «Без цвета» и 16 имён палитры; «+ Свой цвет…» — кнопка под сеткой.
       expect(swatches).toHaveLength(17);
-      expect(panel.querySelector('[data-inkbrick-part="custom-color"]')!.textContent).toBe(
-        'Custom color…',
-      );
+      expect(
+        panel.querySelector('[data-inkbrick-part="custom-color"]')!.getAttribute('aria-label'),
+      ).toBe('Custom color…');
 
       for (const [name, label] of [
         ['lime', 'Lime'],
@@ -282,7 +282,7 @@ describe('formatting toolbar', () => {
     select({ blockId: ids[0], offset: 0 }, { blockId: ids[0], offset: 6 });
 
     fireEvent.click(button('color'));
-    expect(custom('color').textContent).toBe('Custom color…');
+    expect(custom('color').getAttribute('aria-label')).toBe('Custom color…');
     expect(custom('color').hasAttribute('data-pressed')).toBe(false);
     expect(custom('color').getAttribute('aria-expanded')).toBe('false');
 
@@ -483,8 +483,9 @@ describe('images', () => {
     expect(image().props.src).toBe('https://example.com/cat.png');
 
     // Картинка из выбора сразу открывает обрезку (`images.cropOnAdd`): закрываем её «Отменой».
-    await vi.dynamicImportSettled();
-    await act(async () => {});
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
     fireEvent.click(await screen.findByText('Cancel'));
     expect($('[data-testid="image-cropper"]')).toBeNull();
 

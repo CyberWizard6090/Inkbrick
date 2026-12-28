@@ -41,6 +41,37 @@ const animationOf = (page: Page, selector: string) =>
   });
 
 test.describe('Context menu appearance', () => {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`compact swatches in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto('/?lang=en');
+      await typeBlocks(page, ['hello world']);
+      await selectFirstWord(page, 0);
+      await rightClick(page, 0);
+      for (const format of ['color', 'highlight']) {
+        await page.locator(`${menu} [data-format="${format}"]`).click();
+        const grid = page.locator(`${menu} [data-inkbrick-part="swatches"]:visible`);
+        await expect(grid).toBeVisible();
+        const sizes = await grid.locator('> button').evaluateAll((buttons) =>
+          buttons.map((button) => {
+            const el = button as HTMLButtonElement;
+            return [el.offsetWidth, el.offsetHeight];
+          }),
+        );
+        const strip = await grid
+          .locator('> button')
+          .evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect()));
+        expect(strip.at(-1)!.top).toBeCloseTo(strip[0].top, 0);
+        expect(strip.at(-1)!.right - strip[0].left).toBeCloseTo(
+          (await grid.boundingBox())!.width,
+          0,
+        );
+        expect(sizes.length).toBeGreaterThan(10);
+        expect(new Set(sizes.map((size) => size.join('x')))).toEqual(new Set(['28x28']));
+      }
+    });
+  }
+
   test('fades in, and the toolbar inside it does not animate on its own', async ({ page }) => {
     await page.goto('/?lang=en');
     await typeBlocks(page, ['hello world']);
@@ -57,6 +88,13 @@ test.describe('Context menu appearance', () => {
     await page.setViewportSize({ width: 900, height: 360 });
     await page.goto('/?lang=en');
     await typeBlocks(page, ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'hello world']);
+    // Leave room for the sticky status bar in the short viewport.
+    await page
+      .locator(editable)
+      .nth(7)
+      .evaluate((el) =>
+        window.scrollBy(0, el.getBoundingClientRect().bottom - window.innerHeight + 48),
+      );
     await rightClick(page, 7, 'end');
     await expect(page.locator(menu)).toBeVisible();
 

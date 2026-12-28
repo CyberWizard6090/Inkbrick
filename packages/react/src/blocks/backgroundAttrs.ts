@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import { getBlockBackgroundColor, isHexColor } from '@inkbrick/document';
+import { blockBoxStyle, getBlockBackgroundColor, isHexColor } from '@inkbrick/document';
 
 /**
  * Атрибуты фона блока. Имя из палитры отдаётся как `data-background="<имя>"` (оттенок задаёт тема), свой цвет — как
@@ -13,13 +13,14 @@ export function backgroundAttrs(block: { props: Readonly<Record<string, unknown>
 } {
   const color = getBlockBackgroundColor(block);
 
-  if (color === undefined) return {};
+  const style = blockBoxStyle(block.props);
+  if (color === undefined) return style ? { style } : {};
 
   return isHexColor(color)
     ? {
         // `#rrggbbaa` (прозрачность выбрана) рисуется как есть, `#rrggbb` — разбавленным, чтобы текст читался.
         'data-background': color.length === 9 ? 'custom-alpha' : 'custom',
-        style: { '--inkbrick-block-background': color } as CSSProperties,
+        style: { ...style, '--inkbrick-block-background': color } as CSSProperties,
       }
-    : { 'data-background': color };
+    : { 'data-background': color, style };
 }

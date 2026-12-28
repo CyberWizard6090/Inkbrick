@@ -48,6 +48,7 @@ export function caretBefore(type: string, payload: unknown): CaretResult | undef
       return caretOf(field(payload, 'at'));
     case 'insertFormula':
       return at(blockId, from !== undefined && to !== undefined ? Math.min(from, to) : undefined);
+    case 'setLineHeight':
     case 'setAlign':
     case 'deleteRange':
     case 'toggleFormatRange':

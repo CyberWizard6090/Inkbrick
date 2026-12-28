@@ -4,6 +4,9 @@ import { blockBackgroundSchema } from './blockBackground';
 import { BlockSchema } from '../BlockSchema';
 
 export const quotePropsSchema = z.object({
+  spaceBefore: z.spacing,
+  box: z.blockBoxSchema.optional(),
+  lineHeight: z.lineHeight,
   align: z.enum(['left', 'center', 'right', 'justify']).optional(),
   /** Цвет фона блока: имя из `BLOCK_BACKGROUNDS` или `#rrggbb`; без него фона нет. */
   background: blockBackgroundSchema.optional(),

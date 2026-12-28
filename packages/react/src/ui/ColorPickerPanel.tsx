@@ -7,11 +7,13 @@ import { useT } from '../hooks/useT';
 /** Выбор цвета из `@inkbrick/dom/color-picker` с надписями на языке редактора (отдельный чанк, см. `CustomColorSwatch`). */
 export function ColorPickerPanel({
   value,
+  alpha,
   alphaHex,
   onApply,
   onCancel,
 }: {
   readonly value: string;
+  readonly alpha?: boolean;
   readonly alphaHex?: 'auto' | 'always';
   onApply(hex: string): void;
   onCancel(): void;
@@ -29,6 +31,7 @@ export function ColorPickerPanel({
 
     const handle = createColorPicker({
       value,
+      alpha,
       alphaHex,
       actions: true,
       labels: {

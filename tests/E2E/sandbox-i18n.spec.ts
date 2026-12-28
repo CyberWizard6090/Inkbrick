@@ -10,12 +10,10 @@ test.describe('Sandbox interface language', () => {
     await expect(page.getByTestId('mode-read')).toHaveText('Read');
     await expect(page.getByTestId('tools-menu')).toContainText('Tools');
     await expect(page.getByTestId('settings-menu')).toContainText('Settings');
-    await expect(page.locator('.playground-header')).toHaveText('Editor playground');
+    await expect(page.locator('.playground-header')).toHaveCount(0);
   });
 
-  test('Russian translates the buttons, the menus and the page title without a reload', async ({
-    page,
-  }) => {
+  test('Russian translates the buttons and menus without a reload', async ({ page }) => {
     await page.goto('/');
     await useSetting(page, '[data-locale="ru"]');
 
@@ -23,7 +21,7 @@ test.describe('Sandbox interface language', () => {
     await expect(page.getByTestId('mode-read')).toHaveText('Чтение');
     await expect(page.getByTestId('tools-menu')).toContainText('Инструменты');
     await expect(page.getByTestId('settings-menu')).toContainText('Настройки');
-    await expect(page.locator('.playground-header')).toHaveText('Тестирование редактора');
+    await expect(page.locator('.playground-header')).toHaveCount(0);
 
     await page.getByTestId('tools-menu').click();
     await expect(page.getByTestId('export-json')).toContainText('Скачать JSON');

@@ -1,5 +1,7 @@
 import {
   FOOTNOTE_ID,
+  isFontSize,
+  isFontFamily,
   FORMULA_CHAR,
   MAX_FORMULA_LENGTH,
   isColorName,
@@ -20,6 +22,8 @@ export const SetInlineAttributesCommand: Command<SetInlineAttributesPayload, voi
   type: 'setInlineAttributes',
 
   canExecute({ engine, transaction }, { from, to, attributes }) {
+    if (attributes.fontFamily !== undefined && !isFontFamily(attributes.fontFamily)) return false;
+    if (attributes.fontSize !== undefined && !isFontSize(attributes.fontSize)) return false;
     if (typeof attributes.link === 'string' && !isSafeUrl(attributes.link)) return false;
 
     // Цвета — только имена палитры или безопасные CSS-цвета (значение попадает в стиль элемента).

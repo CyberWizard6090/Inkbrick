@@ -312,13 +312,13 @@ test.describe('The handle of a block in a later column', () => {
     const rightBox = (await right.boundingBox())!;
 
     await expect(page.locator(`${handle} [data-action="add"]`)).toHaveCount(1);
-    expect(rightBox.x).toBeCloseTo(leftBox.x + leftBox.width, 0);
+    expect(rightBox.x).toBeCloseTo(leftBox.x + leftBox.width + 10, 0);
     await expect(page.locator(handle)).toHaveAttribute('data-column', 'true');
     expect(box.x + box.width).toBeLessThanOrEqual(rightBox.x);
 
     const divider = (await page.locator('[data-inkbrick-part="divider"]').boundingBox())!;
 
-    expect(divider.x + divider.width / 2).toBeCloseTo(rightBox.x, 0);
+    expect(divider.x + divider.width / 2).toBeCloseTo(rightBox.x - 5, 0);
 
     // «⠿» правой колонки по-прежнему переносит блок.
     await below(page, 'two', 'three');

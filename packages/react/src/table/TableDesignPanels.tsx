@@ -282,11 +282,7 @@ function TableColors({
       label={label}
       names={names}
       current={current}
-      colorOf={(name) =>
-        tone === 'color' && (name === 'black' || name === 'white')
-          ? `var(--inkbrick-color-${name})`
-          : `var(--inkbrick-${tone}-${name})`
-      }
+      tone={tone === 'color' ? 'border' : 'cell'}
       nameOf={(name) => t(`color.${name}` as MessageKey)}
       resetLabel={t('color.remove')}
       customLabel={t('color.custom')}

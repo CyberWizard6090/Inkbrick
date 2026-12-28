@@ -138,7 +138,7 @@ test.describe('Click beside the text', () => {
     await typeBlocks(page, ['one']);
     await blur(page);
 
-    await page.locator('.playground-header').click();
+    await page.locator('.spacing-bar').click({ position: { x: 4, y: 4 } });
 
     await expect(page.locator(root)).not.toBeFocused();
   });

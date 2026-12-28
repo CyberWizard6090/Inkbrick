@@ -1,4 +1,4 @@
-import { fitWidths } from '../fitWidths';
+import { columnSpace, fitWidths } from '../fitWidths';
 import { clamp } from './geometry';
 
 /*
@@ -8,8 +8,6 @@ import { clamp } from './geometry';
 
 export const MIN_WIDTH = 40;
 export const MAX_WIDTH = 1200;
-/** Внешняя граница таблицы с border-collapse: один пиксель сверх ширин столбцов. */
-const BORDER_PIXEL = 1;
 
 /**
  * Ширины всех столбцов в пикселях, как они сейчас на экране (по первой строке; объединённая ячейка делится поровну
@@ -44,11 +42,7 @@ export function widthsOnScreen(
 
 /** Сколько места под таблицу на странице: видимая ширина самого блока таблицы (у него `max-width: 100%`). */
 export function availableWidth(table: HTMLTableElement | null): number {
-  const width = table?.closest<HTMLElement>('[data-inkbrick-block="table"]')?.clientWidth ?? 0;
-
-  // Без раскладки (скрытый блок, тестовое окружение) предела нет. Внешняя граница таблицы (border-collapse) добавляет
-  // ещё пиксель сверх суммы ширин столбцов, поэтому места под столбцы на пиксель меньше.
-  return width > 0 ? width - BORDER_PIXEL : Number.POSITIVE_INFINITY;
+  return columnSpace(table?.closest<HTMLElement>('[data-inkbrick-block="table"]'));
 }
 
 /** Индексы столбцов, ширина которых изменилась (с округлением до пикселя). */

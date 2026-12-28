@@ -33,12 +33,25 @@ export function useBlockHandles(ref: RefObject<HTMLElement | null>, enabled: boo
 
       if (!hover || !wrapper) return false;
 
-      const box = wrapper.getBoundingClientRect();
+      // A list wrapper also contains its descendants. Keep only the hovered row
+      // active across the indentation, including pauses and small reversals.
+      const row = wrapper.querySelector<HTMLElement>(':scope > [data-inkbrick-part="row"]');
+      const box = (row ?? wrapper).getBoundingClientRect();
+      const outside =
+        getComputedStyle(root).getPropertyValue('--inkbrick-handle-outside').trim() === '1';
+      const anchor = outside ? root.getBoundingClientRect().left : hover.x;
+      if (
+        !row &&
+        event.clientX > anchor &&
+        event.clientX < hover.x - HANDLE_REACH &&
+        event.movementX >= 0
+      )
+        return false;
 
       return (
         event.clientY >= Math.min(box.top, hover.y) - 4 &&
         event.clientY <= Math.max(box.bottom, hover.y + 28) &&
-        event.clientX >= hover.x - HANDLE_REACH &&
+        event.clientX >= anchor - HANDLE_REACH &&
         event.clientX <= box.left + 5
       );
     };

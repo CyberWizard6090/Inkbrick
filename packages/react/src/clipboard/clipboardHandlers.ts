@@ -117,7 +117,7 @@ export function createClipboardHandlers({
       editor.batch(() => {
         let caret: CaretResult | undefined = selection.collapsed
           ? { blockId: selection.from.blockId, offset: selection.from.offset }
-          : deleteSelection(selection);
+          : deleteSelection(selection, 'replace');
 
         if (!caret) return undefined;
 
@@ -161,7 +161,7 @@ export function createClipboardHandlers({
       editor.batch(() => {
         const caret: CaretResult | undefined = selection.collapsed
           ? { blockId: selection.from.blockId, offset: selection.from.offset }
-          : deleteSelection(selection);
+          : deleteSelection(selection, 'replace');
 
         return caret
           ? exec<CaretResult>({ type: 'pasteFragment', payload: { at: caret, fragment } })

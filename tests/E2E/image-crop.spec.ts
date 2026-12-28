@@ -300,18 +300,18 @@ test.describe('Image crop', () => {
     await page.getByRole('button', { name: 'Cancel' }).click();
 
     const figure = page.locator('[data-inkbrick-part="figure"]');
-    const block = (await page.locator('[data-inkbrick-block="image"]').boundingBox())!;
+    const initial = (await figure.boundingBox())!;
 
     await figure.hover();
     await expect(page.locator('[data-inkbrick-part="resize"][data-side="end"]')).toBeVisible();
     // По центру ширина меняется с двух сторон: правый край на четверть блока влево — половина ширины.
-    await drag(page, '[data-inkbrick-part="resize"][data-side="end"]', -block.width / 4, 0);
+    await drag(page, '[data-inkbrick-part="resize"][data-side="end"]', -initial.width / 4, 0);
 
     const width = (await imageProps(page))!.width as number;
 
     expect(Math.abs(width - 50)).toBeLessThan(1.5);
     expect(await figure.evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBeCloseTo(
-      Math.round((block.width * width) / 100),
+      Math.round((initial.width * width) / 100),
       -1,
     );
 

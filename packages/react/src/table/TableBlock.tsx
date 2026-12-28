@@ -1,3 +1,4 @@
+import { blockBoxStyle } from '@inkbrick/document';
 import {
   useContext,
   useMemo,
@@ -6,6 +7,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from 'react';
+import { paletteColor } from '../paletteColor';
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import {
@@ -28,7 +30,7 @@ import { useEditor } from '../hooks/useEditor';
 import { useEditorView } from '../hooks/useEditorView';
 import { useT } from '../hooks/useT';
 import { BlockRenderer } from '../renderer/BlockRenderer';
-import { fitWidths } from './fitWidths';
+import { columnSpace, fitWidths } from './fitWidths';
 import { TableControls } from './TableControls';
 import { TableHeaderRowContext, TableMergeContext, type MergedCell } from './TableMergeContext';
 import { useCellSelection } from './useCellSelection';
@@ -101,10 +103,7 @@ export function TableBlock({ block, selected, readOnly }: BlockProps) {
     if (!element) return;
 
     const measure = () => {
-      // Внешняя граница таблицы (border-collapse) добавляет пиксель сверх суммы ширин: на него место меньше.
-      const width = element.clientWidth;
-
-      setAvailable(width > 0 ? width - 1 : Number.POSITIVE_INFINITY);
+      setAvailable(columnSpace(element));
     };
 
     measure();
@@ -141,6 +140,7 @@ export function TableBlock({ block, selected, readOnly }: BlockProps) {
       ref={holder}
       className="block block-table"
       data-inkbrick-block="table"
+      style={blockBoxStyle(block.props, 16)}
       data-block-id={block.id}
       data-selected={selected || undefined}
       data-header={header || undefined}
@@ -257,11 +257,7 @@ function sideLook(block: BlockProps['block']): CSSProperties {
     const color = block.props[`border${side}Color`] ?? block.props.borderColor;
     const line = block.props[`border${side}Style`] ?? block.props.borderStyle;
 
-    if (isColorName(color))
-      style[`border${side}Color`] =
-        color === 'black' || color === 'white'
-          ? `var(--inkbrick-cell-line-${color})`
-          : `var(--inkbrick-color-${color})`;
+    if (isColorName(color)) style[`border${side}Color`] = paletteColor('border', color);
     // Свой цвет из выбора цвета: схема пропускает только `#rrggbb` и `#rrggbbaa`.
     else if (isHexColor(color)) style[`border${side}Color`] = color;
     if (line === 'dashed' || line === 'dotted') style[`border${side}Style`] = line;

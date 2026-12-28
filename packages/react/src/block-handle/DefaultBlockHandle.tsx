@@ -28,14 +28,13 @@ export function DefaultBlockHandle({
   const t = useT();
   const editor = useEditor();
   const view = useEditorView();
-  // Полоса для ручки — внутренний отступ корня; ручка может выйти за его левый край не дальше `OVERFLOW` (на поле страницы,
-  // но не на соседнюю панель приложения) и не за край окна. Места нет (узкий экран) — компактная плашка поверх текста.
-  const edge = Math.max(
-    2,
-    Math.round((view.getRoot()?.getBoundingClientRect().left ?? 0) - OVERFLOW),
-  );
+  const root = view.getRoot();
+  const outside =
+    root && getComputedStyle(root).getPropertyValue('--inkbrick-handle-outside').trim() === '1';
+  const rootLeft = root?.getBoundingClientRect().left ?? 0;
+  const edge = outside ? 2 : Math.max(2, Math.round(rootLeft - OVERFLOW));
   const table = editor.store.getBlock(blockId)?.flavour === 'block:table';
-  const left = position.x - HANDLE_WIDTH - HANDLE_GAP;
+  const left = (outside ? rootLeft : position.x) - HANDLE_WIDTH - HANDLE_GAP;
   const compact = left < edge;
   const parentId = editor.store.getBlock(blockId)?.parentId;
   const lifted = compact && table;

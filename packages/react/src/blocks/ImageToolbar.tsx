@@ -317,7 +317,11 @@ export function ResizeHandles({ width, align, onPreview, onCommit }: ResizeHandl
     if (event.button !== 0) return;
 
     const container = event.currentTarget.closest('[data-inkbrick-block="image"]');
-    const box = container?.getBoundingClientRect().width ?? 0;
+    if (!container) return;
+
+    const style = getComputedStyle(container);
+    const box =
+      container.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
 
     if (box <= 0) return;
 

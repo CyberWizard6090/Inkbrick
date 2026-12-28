@@ -1,3 +1,4 @@
+import { boxDeclarations } from '../utils/blockBox';
 import type { BaseBlock } from '../model';
 import { exportColor, getBlockBackgroundColor, isHexColor } from '../utils/colors';
 import { TABLE_CELL } from '../schema/blocks/TableSchema';
@@ -65,6 +66,11 @@ export function alignStyle(block: BaseBlock, extra: readonly string[] = []): str
   const style = [
     typeof align === 'string' && ALIGNED.has(align) && `text-align:${align}`,
     background && `background-color:${background}`,
+    typeof block.props.lineHeight === 'number' &&
+      block.props.lineHeight >= 1 &&
+      block.props.lineHeight <= 3 &&
+      'line-height:' + block.props.lineHeight + ';--inkbrick-leading:' + block.props.lineHeight,
+    ...boxDeclarations(block.props),
     ...extra,
   ].filter(Boolean);
 

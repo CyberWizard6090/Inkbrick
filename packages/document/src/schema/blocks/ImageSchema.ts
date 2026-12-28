@@ -48,6 +48,8 @@ const imageUrl = () =>
 const percent = (value: number) => z.number().min(0).max(100).default(value);
 
 export const imagePropsSchema = z.object({
+  spaceBefore: z.spacing,
+  box: z.blockBoxSchema.optional(),
   /**
    * Показываемая картинка; пустой — блок ещё без изображения (показывается выбор). После обрезки — файл обрезки, а
    * оригинал лежит в `originalSrc`. Проверяется схемой.

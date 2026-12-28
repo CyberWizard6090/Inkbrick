@@ -4,6 +4,9 @@ import { blockBackgroundSchema } from './blockBackground';
 import { BlockSchema } from '../BlockSchema';
 
 export const headingPropsSchema = z.object({
+  spaceBefore: z.spacing,
+  box: z.blockBoxSchema.optional(),
+  lineHeight: z.lineHeight,
   level: z
     .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)])
     .default(1),

@@ -32,6 +32,9 @@ function sameFormats(a: RangeFormats | null, b: RangeFormats | null): boolean {
       a.strike === b.strike &&
       a.code === b.code &&
       a.link === b.link &&
+      a.lineHeight === b.lineHeight &&
+      a.fontFamily === b.fontFamily &&
+      a.fontSize === b.fontSize &&
       a.color === b.color &&
       a.backgroundColor === b.backgroundColor &&
       a.align === b.align)

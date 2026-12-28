@@ -80,21 +80,31 @@ test.describe('Block formula', () => {
     await expect(page.locator('[data-inkbrick-part="formula-source"]')).toBeFocused();
   });
 
-  test('clicking a rendered formula edits it; Escape cancels; the change is one undo step', async ({
-    page,
-  }) => {
+  test('click selects the formula and only the edit action opens its dialog', async ({ page }) => {
     await typeLine(page, '$$ ');
     await page.locator('[data-inkbrick-part="formula-source"]').fill('a+b');
     await page.keyboard.press(`${modifier}+Enter`);
 
-    await page.locator('[data-inkbrick-part="formula-display"]').click();
+    await page.locator('.formula-display').hover();
+    await expect(page.locator('.formula-actions')).toHaveCSS('opacity', '1');
+    const block = page.locator('.block-formula');
+    const before = await block.boundingBox();
+    await page.locator('.formula-actions button').first().click();
+    const modal = page.locator('dialog:modal');
+    await expect(modal).toBeVisible();
+    await expect(modal.locator('.formula-preview')).toBeVisible();
+    expect(await block.boundingBox()).toEqual(before);
     await page.locator('[data-inkbrick-part="formula-source"]').fill('x');
     await page.keyboard.press('Escape');
     expect((await rows(page))[0].props.latex).toBe('a+b');
 
-    await page.locator('[data-inkbrick-part="formula-display"]').click();
+    await page.locator('.formula-display math').click();
+    await expect(block).toHaveAttribute('data-picked', '');
+    await expect(modal).toHaveCount(0);
+    await page.locator('.formula-actions button').first().click();
     await page.locator('[data-inkbrick-part="formula-source"]').fill('c^2');
-    await page.locator('[data-inkbrick-part="formula-source"]').blur();
+    await modal.locator('[data-primary]').click();
+    await expect(modal).toHaveCount(0);
     expect((await rows(page))[0].props.latex).toBe('c^2');
   });
 
@@ -395,7 +405,7 @@ test.describe('Text color and highlight', () => {
     expect((await rows(page))[0].content).toEqual([{ insert: 'ab' }]);
   });
 
-  test('the grid holds the 16 named colors and "no color" in three rows, "Custom color…" under it', async ({
+  test('the grid holds the 16 named colors and "no color" in full-width rows, "Custom color…" last', async ({
     page,
   }) => {
     await typeLine(page, 'grid');
@@ -436,7 +446,7 @@ test.describe('Text color and highlight', () => {
         page.locator(
           `${toolbar} [data-inkbrick-part="panel"][data-kind="${kind}"] [data-inkbrick-part="custom-color"]`,
         ),
-      ).toHaveText('Custom color…');
+      ).toHaveAccessibleName('Custom color…');
 
       await page.locator(`${toolbar} [data-format="${kind}"]`).click();
     }
@@ -462,11 +472,11 @@ test.describe('Text color and highlight', () => {
       document.documentElement.setAttribute('data-inkbrick-theme', 'light'),
     );
     await expect(span).toHaveCSS('color', 'rgb(43, 122, 115)');
-    await expect(span).toHaveCSS('background-color', 'rgb(241, 220, 238)');
+    await expect(span).toHaveCSS('background-color', 'rgb(242, 161, 237)');
 
     await page.evaluate(() => document.documentElement.setAttribute('data-inkbrick-theme', 'dark'));
     await expect(span).toHaveCSS('color', 'rgb(63, 181, 167)');
-    await expect(span).toHaveCSS('background-color', 'rgb(81, 55, 77)');
+    await expect(span).toHaveCSS('background-color', 'rgb(132, 55, 137)');
   });
 
   test('a highlight picked by hand keeps the chosen opacity and is rounded like the ready-made ones', async ({

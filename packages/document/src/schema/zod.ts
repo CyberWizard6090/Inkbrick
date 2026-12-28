@@ -7,3 +7,9 @@ export { object, string, number, boolean, array, literal, union, enum } from 'zo
 // `output` — то же, что `z.infer`: сборщик типов (rollup-plugin-dts) превращает `z.infer` в `infer<…>`, а это ключевое
 // слово — опубликованный .d.ts не читался бы.
 export type { output } from 'zod';
+
+import { number } from 'zod';
+export const spacing = number().min(0).max(80).optional();
+export const lineHeight = number().min(1).max(3).optional();
+
+export { blockBoxSchema } from '../utils/blockBox';

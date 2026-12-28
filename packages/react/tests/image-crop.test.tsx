@@ -293,7 +293,9 @@ describe('the image block', () => {
     const { editor, image } = mountImage({ src: PNG, width: 50 });
     const block = $('[data-inkbrick-block="image"]')!;
 
-    block.getBoundingClientRect = () => ({ width: 400 }) as DOMRect;
+    Object.defineProperty(block, 'clientWidth', { value: 440 });
+    block.style.paddingLeft = '20px';
+    block.style.paddingRight = '20px';
 
     const end = $('[data-inkbrick-part="resize"][data-side="end"]')!;
     const before = editor.store.getHistoryVersion?.();

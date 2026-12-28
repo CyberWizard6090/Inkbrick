@@ -48,3 +48,17 @@ export function fitWidths(
 
   return result;
 }
+
+/** Column widths exclude block padding and the collapsed outer table border. */
+export function columnSpace(block: HTMLElement | null | undefined): number {
+  if (!block?.clientWidth) return Number.POSITIVE_INFINITY;
+  const style = getComputedStyle(block);
+  return Math.max(
+    0,
+    Math.floor(
+      block.clientWidth -
+        (parseFloat(style.paddingLeft) || 0) -
+        (parseFloat(style.paddingRight) || 0),
+    ) - 1,
+  );
+}

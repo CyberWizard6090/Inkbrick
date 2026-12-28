@@ -1,36 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
-import {
-  ALIGNMENTS,
-  COLOR_NAMES,
-  isColorName,
-  safeCssColor,
-  type Alignment,
-} from '@inkbrick/document';
+import { ALIGNMENTS, COLOR_NAMES, isColorName } from '@inkbrick/document';
 
 import { useSheet } from '../hooks/useSheet';
 import { useEditor } from '../hooks/useEditor';
 import { useT } from '../hooks/useT';
 import { Icon, type IconName } from '../icons/Icon';
+import { customPaletteColor, paletteColor } from '../paletteColor';
 import { ColorSwatches } from '../ui/ColorSwatches';
 import type { MessageKey } from '../i18n/en';
-import type { InlineFormat, ToolbarPanel, ToolbarProps } from './types';
+import type { ToolbarPanel, ToolbarProps } from './types';
 
-const BUTTONS: readonly { format: InlineFormat; icon: IconName }[] = [
-  { format: 'bold', icon: 'bold' },
-  { format: 'italic', icon: 'italic' },
-  { format: 'underline', icon: 'underline' },
-  { format: 'strike', icon: 'strike' },
-  { format: 'code', icon: 'code' },
-];
-
-const ALIGN_ICONS: Record<Alignment, IconName> = {
-  left: 'align-left',
-  center: 'align-center',
-  right: 'align-right',
-  justify: 'align-justify',
-};
+import { FORMATS, ALIGN_ICONS } from './formats';
 
 const PANELS: readonly { panel: ToolbarPanel; icon: IconName }[] = [
   { panel: 'color', icon: 'baseline' },
@@ -234,26 +216,24 @@ export function DefaultToolbar({
               />
             </>
           )}
-          {BUTTONS.filter(({ format }) => !markdown || format !== 'underline').map(
-            ({ format, icon }) => (
-              <button
-                key={format}
-                type="button"
-                className="inkbrick-toolbar__button"
-                data-inkbrick-part="button"
-                data-format={format}
-                data-pressed={formats[format] || undefined}
-                // Код не оформляется: у выделения из одного кода доступны только сам код и ссылка.
-                disabled={formats.code && format !== 'code'}
-                aria-label={t(`toolbar.${format}.label`)}
-                aria-pressed={formats[format]}
-                title={t(`toolbar.${format}.title`)}
-                onClick={() => onToggle(format)}
-              >
-                <Icon name={icon} />
-              </button>
-            ),
-          )}
+          {FORMATS.filter(({ format }) => !markdown || format !== 'underline').map(({ format }) => (
+            <button
+              key={format}
+              type="button"
+              className="inkbrick-toolbar__button"
+              data-inkbrick-part="button"
+              data-format={format}
+              data-pressed={formats[format] || undefined}
+              // Код не оформляется: у выделения из одного кода доступны только сам код и ссылка.
+              disabled={formats.code && format !== 'code'}
+              aria-label={t(`toolbar.${format}.label`)}
+              aria-pressed={formats[format]}
+              title={t(`toolbar.${format}.title`)}
+              onClick={() => onToggle(format)}
+            >
+              <Icon name={format} />
+            </button>
+          ))}
           <span
             className="inkbrick-toolbar__separator"
             data-inkbrick-part="separator"
@@ -299,8 +279,11 @@ export function DefaultToolbar({
           {!markdown &&
             PANELS.map(({ panel: name, icon }) => {
               const current = name === 'color' ? formats.color : formats.backgroundColor;
-              const own =
-                current !== undefined && !isColorName(current) ? safeCssColor(current) : null;
+              const indicator = isColorName(current)
+                ? paletteColor(name, current)
+                : current !== undefined
+                  ? customPaletteColor(name, current)
+                  : null;
 
               return (
                 <button
@@ -322,7 +305,7 @@ export function DefaultToolbar({
                   <span
                     className="inkbrick-toolbar__indicator"
                     data-inkbrick-part="indicator"
-                    style={own ? { background: own } : undefined}
+                    style={indicator ? { background: indicator } : undefined}
                   />
                 </button>
               );
@@ -375,9 +358,7 @@ export function DefaultToolbar({
                 label={t(`toolbar.${panel}.label`)}
                 names={COLOR_NAMES}
                 current={currentColor}
-                colorOf={(name) =>
-                  `var(--inkbrick-${panel === 'color' ? 'color' : 'highlight'}-${name})`
-                }
+                tone={panel}
                 nameOf={(name) => t(`color.${name}` as MessageKey)}
                 sample={panel === 'color' ? 'text' : 'fill'}
                 resetLabel={t(
@@ -390,7 +371,6 @@ export function DefaultToolbar({
                   alphaHex: panel === 'highlight' ? 'always' : 'auto',
                 }}
                 toggle
-                columns={6}
                 onPick={(color) => onApplyColor(colorKind, color)}
               />
             </div>

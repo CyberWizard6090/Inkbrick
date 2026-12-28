@@ -1,5 +1,6 @@
 import {
   exportColor,
+  fontStyles,
   isFootnoteNode,
   isFormulaNode,
   isSafeImageUrl,
@@ -94,8 +95,13 @@ function inlineToHtml(nodes: InlineNode[], inCode: boolean): string {
       const color = exportColor(attributes.color, 'text');
       const background = exportColor(attributes.backgroundColor, 'background');
 
-      if (color || background) {
-        const style = [color && `color:${color}`, background && `background-color:${background}`]
+      const fonts = fontStyles(attributes);
+      if (fonts.length || color || background) {
+        const style = [
+          ...fonts,
+          color && `color:${color}`,
+          background && `background-color:${background}`,
+        ]
           .filter(Boolean)
           .join(';');
 

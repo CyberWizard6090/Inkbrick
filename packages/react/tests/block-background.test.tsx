@@ -51,29 +51,28 @@ describe('block background in the block menu', () => {
       expect(t.swatch(name).getAttribute('aria-label'), name).toBeTruthy();
 
     expect(t.swatch('teal').getAttribute('aria-label')).toBe('Teal');
-    expect(t.swatch('custom').textContent).toBe('Custom color…');
+    expect(t.swatch('custom').getAttribute('aria-label')).toBe('Custom color…');
   });
 
-  it('"Custom color…" stores #rrggbbaa from the picker, draws it as chosen and checks the swatch', async () => {
+  it('"Custom color…" stores #rrggbb from the picker, draws it as chosen and checks the swatch', async () => {
     const t = mount();
 
     t.openMenu();
     expect(t.swatch('custom').getAttribute('aria-checked')).toBe('false');
 
-    // Фон из выбора всегда с прозрачностью; выбор начинается с 35 %, и шесть цифр в поле HEX её не меняют.
     await pickCustomColor(t.menu()!, '12ab34');
 
-    expect(t.editor.document.getBlock(t.ids[0])!.props.background).toBe('#12ab3459');
-    expect(t.block().getAttribute('data-background')).toBe('custom-alpha');
-    expect(t.block().style.getPropertyValue('--inkbrick-block-background')).toBe('#12ab3459');
+    expect(t.editor.document.getBlock(t.ids[0])!.props.background).toBe('#12ab34');
+    expect(t.block().getAttribute('data-background')).toBe('custom');
+    expect(t.block().style.getPropertyValue('--inkbrick-block-background')).toBe('#12ab34');
     expect(t.menu()).toBeNull();
 
     t.openMenu();
     expect(t.swatch('custom').getAttribute('aria-checked')).toBe('true');
     expect(t.swatch('none').getAttribute('aria-checked')).toBe('false');
 
-    await pickCustomColor(t.menu()!, '12ab3466');
-    expect(t.editor.document.getBlock(t.ids[0])!.props.background).toBe('#12ab3466');
+    await pickCustomColor(t.menu()!, '5678ab');
+    expect(t.editor.document.getBlock(t.ids[0])!.props.background).toBe('#5678ab');
 
     t.openMenu();
     act(() => void fireEvent.click(t.swatch('none')));

@@ -86,7 +86,7 @@ test.describe('Table controls', () => {
     page,
   }) => {
     await page.keyboard.press('Escape');
-    await page.locator('.playground-header').click();
+    await page.locator('.spacing-bar').click({ position: { x: 4, y: 4 } });
     await expect(page.locator(part('row-grip'))).toHaveCount(0);
 
     await hover(page, 1, 2);

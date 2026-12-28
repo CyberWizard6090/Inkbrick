@@ -1,22 +1,27 @@
 /* Меню блока и контекстное меню: пункты, выключатели, вложенные панели, образцы линий; всплывающая подсказка кнопок. Часть ui.css: подключается из него, порядок частей важен. */
 @layer inkbrick.ui {
-  :where([data-inkbrick-ui='block-menu']) {
+  :where(:is([data-inkbrick-ui='block-menu'], [data-inkbrick-ui='context-menu'])) {
     position: fixed;
     z-index: var(--inkbrick-z-menu);
     box-sizing: border-box;
     min-width: 220px;
     max-width: calc(100vw - 16px);
-    max-height: 60vh;
+    max-height: calc(100vh - 16px);
     padding: 4px;
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 
-  :where([data-inkbrick-ui='block-menu'] > [data-inkbrick-part='item']) {
+  :where(
+    :is([data-inkbrick-ui='block-menu'], [data-inkbrick-ui='context-menu'])
+      > [data-inkbrick-part='item']
+  ) {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 32px;
+    box-sizing: border-box;
+    gap: var(--inkbrick-menu-gap);
+    min-height: var(--inkbrick-control-size);
+    overflow-wrap: anywhere;
     padding: 4px 8px;
     border-radius: var(--inkbrick-radius-control);
     cursor: pointer;
@@ -24,37 +29,52 @@
     transition: background-color var(--inkbrick-duration-fast) var(--inkbrick-curve);
   }
 
-  :where([data-inkbrick-ui='block-menu'] > [data-inkbrick-part='item']:hover:not([data-disabled])),
-  :where([data-inkbrick-ui='block-menu'] > [data-inkbrick-part='item']:focus-visible) {
+  :where(
+    :is([data-inkbrick-ui='block-menu'], [data-inkbrick-ui='context-menu'])
+      > [data-inkbrick-part='item']:hover:not([data-disabled])
+  ),
+  :where(
+    :is([data-inkbrick-ui='block-menu'], [data-inkbrick-ui='context-menu'])
+      > [data-inkbrick-part='item']:focus-visible
+  ) {
     background: var(--inkbrick-bg-hover);
   }
 
   :where(
-    [data-inkbrick-ui='block-menu'] > [data-inkbrick-part='item']:active:not([data-disabled])
+    :is([data-inkbrick-ui='block-menu'], [data-inkbrick-ui='context-menu'])
+      > [data-inkbrick-part='item']:active:not([data-disabled])
   ) {
     background: var(--inkbrick-bg-pressed);
   }
 
-  :where([data-inkbrick-ui='block-menu'] > [data-inkbrick-part='item'][data-disabled]) {
+  :where(
+    :is([data-inkbrick-ui='block-menu'], [data-inkbrick-ui='context-menu'])
+      > [data-inkbrick-part='item'][data-disabled]
+  ) {
     color: var(--inkbrick-fg-disabled);
     cursor: default;
   }
 
   :where(
-    [data-inkbrick-ui='block-menu'] > [data-inkbrick-part='item'][data-danger]:not([data-disabled])
+    :is([data-inkbrick-ui='block-menu'], [data-inkbrick-ui='context-menu'])
+      > [data-inkbrick-part='item'][data-danger]:not([data-disabled])
   ) {
     color: var(--inkbrick-status-danger-fg);
   }
 
-  :where([data-inkbrick-ui='block-menu'] [data-inkbrick-part='icon']) {
+  :where(
+    :is([data-inkbrick-ui='block-menu'], [data-inkbrick-ui='context-menu'])
+      [data-inkbrick-part='icon']
+  ) {
     display: inline-grid;
     place-content: center;
-    width: 20px;
+    width: var(--inkbrick-icon-size);
+    flex: none;
     color: var(--inkbrick-fg-2);
   }
 
   :where(
-    [data-inkbrick-ui='block-menu']
+    :is([data-inkbrick-ui='block-menu'], [data-inkbrick-ui='context-menu'])
       > [data-inkbrick-part='item'][data-danger]
       [data-inkbrick-part='icon']
   ) {
@@ -62,13 +82,23 @@
   }
 
   :where(
-    [data-inkbrick-ui='block-menu']
+    :is([data-inkbrick-ui='block-menu'], [data-inkbrick-ui='context-menu'])
       > [data-inkbrick-part='item'][data-disabled]
       [data-inkbrick-part='icon']
   ) {
     color: inherit;
   }
 
+  :where([data-inkbrick-ui='block-menu']) {
+    max-height: 60vh;
+  }
+  :where(
+    :is([data-inkbrick-ui='block-menu'], [data-inkbrick-ui='context-menu'])
+      > [data-inkbrick-part='item']:focus-visible
+  ) {
+    outline: 2px solid var(--inkbrick-stroke-focus-2);
+    outline-offset: -2px;
+  }
   :where([data-inkbrick-ui='block-menu'] > [data-inkbrick-part='label']) {
     padding: 8px 8px 4px;
     border-top: 1px solid var(--inkbrick-stroke-3);
@@ -105,19 +135,6 @@
     opacity: 1;
   }
 
-  :where([data-inkbrick-ui='context-menu']) {
-    position: fixed;
-    z-index: var(--inkbrick-z-menu);
-    box-sizing: border-box;
-    min-width: 220px;
-    max-width: calc(100vw - 16px);
-    max-height: calc(100vh - 16px);
-    padding: 4px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    box-shadow: var(--inkbrick-shadow-16);
-  }
-
   /* Кнопки форматирования внутри меню: тот же toolbar, но без своей рамки, тени и позиционирования. */
   :where([data-inkbrick-ui='context-menu'] [data-inkbrick-ui='toolbar'][data-placement='inline']) {
     position: static;
@@ -135,57 +152,12 @@
     background: var(--inkbrick-stroke-3);
   }
 
-  :where([data-inkbrick-ui='context-menu'] > [data-inkbrick-part='item']) {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 32px;
-    padding: 4px 8px;
-    border-radius: var(--inkbrick-radius-control);
-    cursor: pointer;
-    outline: none;
-    transition: background-color var(--inkbrick-duration-fast) var(--inkbrick-curve);
-  }
-
-  :where(
-    [data-inkbrick-ui='context-menu'] > [data-inkbrick-part='item']:hover:not([data-disabled]),
-    [data-inkbrick-ui='context-menu'] > [data-inkbrick-part='item']:focus-visible
-  ) {
-    background: var(--inkbrick-bg-hover);
-  }
-
-  :where(
-    [data-inkbrick-ui='context-menu'] > [data-inkbrick-part='item']:active:not([data-disabled])
-  ) {
-    background: var(--inkbrick-bg-pressed);
-  }
-
   /* Варианты исправления слова — полужирные, как в меню браузера. */
   :where(
     [data-inkbrick-ui='context-menu']
       > [data-inkbrick-part='item'][data-action^='spelling-']:not([data-action='spelling-add'])
   ) {
     font-weight: var(--inkbrick-font-weight-semibold);
-  }
-
-  :where([data-inkbrick-ui='context-menu'] > [data-inkbrick-part='item'][data-disabled]) {
-    color: var(--inkbrick-fg-disabled);
-    cursor: default;
-  }
-
-  :where([data-inkbrick-ui='context-menu'] [data-inkbrick-part='icon']) {
-    display: inline-grid;
-    place-content: center;
-    width: 20px;
-    color: var(--inkbrick-fg-2);
-  }
-
-  :where(
-    [data-inkbrick-ui='context-menu']
-      [data-inkbrick-part='item'][data-disabled]
-      [data-inkbrick-part='icon']
-  ) {
-    color: inherit;
   }
 
   /* Выключатель у пункта-переключателя (строка заголовка, закрепление): дорожка с бегунком, справа; включён — синий. */
@@ -264,8 +236,12 @@
     margin-left: 0;
   }
 
-  :where([data-inkbrick-ui='context-menu'] > [data-inkbrick-part='item'][aria-expanded='true']) {
-    background: var(--inkbrick-bg-hover);
+  :where(
+    [data-inkbrick-ui='context-menu']
+      > [data-inkbrick-part='item']:is([aria-expanded='true'], [data-checked]):not([data-disabled])
+  ) {
+    background: var(--inkbrick-bg-selected);
+    color: var(--inkbrick-brand-fg);
   }
 
   :where([data-inkbrick-ui='context-menu'][data-inkbrick-part='flyout']) {

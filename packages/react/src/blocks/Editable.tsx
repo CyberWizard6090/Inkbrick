@@ -1,3 +1,4 @@
+import type { CSSProperties as InlineStyle } from 'react';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
@@ -139,6 +140,14 @@ export function Editable({ block, placeholder }: EditableProps) {
     <div
       ref={ref}
       className="editable"
+      style={
+        typeof block.props.lineHeight === 'number'
+          ? ({
+              lineHeight: block.props.lineHeight,
+              '--inkbrick-leading': block.props.lineHeight,
+            } as InlineStyle)
+          : undefined
+      }
       data-inkbrick-part="content"
       data-id={block.id}
       data-empty={isEmpty}

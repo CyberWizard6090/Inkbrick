@@ -148,8 +148,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
-    min-height: 32px;
+    gap: var(--inkbrick-menu-gap);
+    min-height: var(--inkbrick-control-size);
     padding: 0 8px 0 12px;
     border-radius: var(--inkbrick-radius-control);
     cursor: pointer;
@@ -162,6 +162,7 @@
   }
 
   :where([data-inkbrick-ui='select'] > [data-inkbrick-part='option'][aria-selected='true']) {
+    color: var(--inkbrick-brand-fg);
     background: var(--inkbrick-bg-selected);
   }
 
@@ -258,11 +259,6 @@
     :where([data-inkbrick-ui='toolbar'] [data-inkbrick-part='button']) {
       min-width: 40px;
       height: 40px;
-    }
-
-    /* Палитры под палец: образцы крупнее везде (панель форматирования, меню блока, меню таблицы). */
-    :where([data-inkbrick-part='swatches']) {
-      --inkbrick-swatch-size: 36px;
     }
 
     :where([data-inkbrick-part='formula-symbol']) {

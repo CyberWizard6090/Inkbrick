@@ -60,9 +60,11 @@ test.describe('Layers', () => {
     expect(z.viewer).toBeLessThan(z.tooltip);
   });
 
-  test('the debug panel of the sandbox covers the outline panel', async ({ page }) => {
+  test('the outline shifts beside JSON and properties without covering the document', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1400, height: 800 });
-    await page.goto('/?lang=en');
+    await page.goto('/?lang=en&toc=right');
     await useTool(page, 'load-sample');
 
     const outline = page.locator('[data-inkbrick-ui="toc-panel"]');
@@ -74,24 +76,32 @@ test.describe('Layers', () => {
 
     await expect(debug).toBeVisible();
 
-    const a = (await outline.boundingBox())!;
-    const b = (await debug.boundingBox())!;
-    // Точка, где панели перекрываются.
-    const x = Math.max(a.x, b.x) + 4;
-    const y = Math.max(a.y, b.y) + 8;
-
-    expect(x).toBeLessThan(Math.min(a.x + a.width, b.x + b.width));
-
-    const top = await page.evaluate(
-      ([px, py]) => !!document.elementFromPoint(px, py)?.closest('.debug-panel'),
-      [x, y] as const,
+    const check = async () => {
+      await expect(outline).toBeVisible();
+      const bounds = (await outline.boundingBox())!;
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual((await debug.boundingBox())!.x);
+      const content = (await page.locator('.playground-editor').boundingBox())!;
+      expect(content.x + content.width).toBeLessThanOrEqual(bounds.x);
+    };
+    await check();
+    await page.setViewportSize({ width: 1920, height: 939 });
+    await page.getByTestId('properties-toggle').click();
+    await check();
+    const props = (await page.getByTestId('block-properties').boundingBox())!;
+    expect(props.y + props.height).toBeLessThanOrEqual((await debug.boundingBox())!.y);
+    await useTool(page, 'toggle-debug');
+    await expect(outline).toBeVisible();
+    const shifted = (await outline.boundingBox())!;
+    expect(shifted.x + shifted.width).toBeLessThanOrEqual(
+      (await page.getByTestId('block-properties').boundingBox())!.x,
     );
-
-    expect(top).toBe(true);
+    await page.getByTestId('properties-toggle').click();
+    await expect(page.getByTestId('block-properties')).toHaveCount(0);
+    await expect.poll(async () => (await outline.boundingBox())!.x).toBeGreaterThan(shifted.x);
   });
 
   test('an open image tools menu lies over the blocks below the picture', async ({ page }) => {
-    await page.goto('/?lang=en');
+    await page.goto('/?lang=en&toc=right');
     await useTool(page, 'load-sample');
 
     const figure = page.locator('[data-inkbrick-part="figure"]').first();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { FORMULA_CHAR, MAX_FORMULA_LENGTH, type BlockId } from '@inkbrick/document';
+import { toHtml, FORMULA_CHAR, MAX_FORMULA_LENGTH, type BlockId } from '@inkbrick/document';
 
 import {
   Editor,
@@ -414,4 +414,73 @@ describe('clipboard with formulas', () => {
       { insert: FORMULA_CHAR, attributes: { formula: 'ok' } },
     ]);
   });
+});
+
+describe('typography', () => {
+  it('sets leading across paragraphs as one undo step and exports inline font styles', () => {
+    const { editor, ids } = setup(['one', 'two']);
+    const range = { from: p(ids[0], 0), to: p(ids[1], 3) };
+    editor.dispatch({
+      type: 'setInlineAttributes',
+      payload: { ...range, attributes: { fontFamily: 'Georgia', fontSize: '18' } },
+    });
+    editor.sealHistory();
+    editor.dispatch({ type: 'setLineHeight', payload: { ...range, lineHeight: 1.75 } });
+    expect(editor.formatsAt(range.from, range.to)).toMatchObject({
+      fontFamily: 'Georgia',
+      fontSize: '18',
+      lineHeight: 1.75,
+    });
+    expect(toHtml(editor.document)).toContain('font-family:Georgia;font-size:18pt');
+    expect(toHtml(editor.document)).toContain('line-height:1.75');
+    editor.undo();
+    for (const id of ids) expect(editor.store.getBlock(id)?.props.lineHeight).toBeUndefined();
+    expect(content(editor, ids[0])[0].attributes?.fontSize).toBe('18');
+  });
+  it('rejects invalid typography and strips untrusted styles in HTML', () => {
+    const { editor, ids } = setup(['hello']);
+    const range = { from: p(ids[0], 0), to: p(ids[0], 5) };
+    for (const attributes of [
+      { fontFamily: 'Arial;color:red' },
+      { fontSize: '18px' },
+      { fontSize: '121' },
+      { fontSize: '-1' },
+    ])
+      expect(editor.can('setInlineAttributes', { ...range, attributes })).toBe(false);
+    for (const lineHeight of [0, 4, NaN])
+      expect(editor.can('setLineHeight', { ...range, lineHeight })).toBe(false);
+    expect(
+      fragmentToHtml({
+        blocks: [
+          {
+            flavour: 'block:paragraph',
+            props: {},
+            children: [],
+            content: [
+              { insert: 'hello', attributes: { fontFamily: 'Arial;color:red', fontSize: '12px' } },
+            ],
+          },
+        ],
+      }),
+    ).not.toContain('color:red');
+  });
+});
+
+it('validates block decoration and exports its CSS', () => {
+  const {
+    editor,
+    ids: [blockId],
+  } = setup(['hello']);
+  expect(editor.can('setBlockProps', { blockId, props: { box: { color: 'bad' } } })).toBe(false);
+  editor.dispatch({
+    type: 'setBlockProps',
+    payload: {
+      blockId,
+      props: { box: { paddingLeft: 15, radius: 8, thickness: 2, color: '#abcdef' } },
+    },
+  });
+  const html = toHtml(editor.document);
+  expect(html).toContain('padding-left:15px');
+  expect(html).toContain('border-radius:8px');
+  expect(html).toContain('border:2px solid #abcdef');
 });

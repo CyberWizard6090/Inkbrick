@@ -51,76 +51,83 @@ export const TABLE_BORDER_SIDES = ['top', 'right', 'bottom', 'left'] as const;
 export type TableBorderSide = (typeof TABLE_BORDER_SIDES)[number];
 
 /** Объединённые ячейки: прямоугольник `rows` × `columns` с началом в `row`, `column` (с нуля); текст хранит верхняя левая. */
-export const tableMergeSchema = z.object({
-  row: z.number().int().min(0),
-  column: z.number().int().min(0),
-  rows: z.number().int().min(1),
-  columns: z.number().int().min(1),
-});
+export const tableMergeSchema = /* @__PURE__ */ (() =>
+  z.object({
+    row: z.number().int().min(0),
+    column: z.number().int().min(0),
+    rows: z.number().int().min(1),
+    columns: z.number().int().min(1),
+  }))();
 
 export type TableMerge = z.output<typeof tableMergeSchema>;
 
-export const tablePropsSchema = z.object({
-  /** Первая строка — заголовок. */
-  header: z.boolean().default(true),
-  /** Первый столбец — заголовок (выделяется как заголовок строки; в HTML — `<th scope="row">`). */
-  headerColumn: z.boolean().default(false),
-  /** Чередующиеся строки: каждая вторая строка тела таблицы чуть темнее. */
-  striped: z.boolean().default(false),
-  /** Границы ячеек; `false` — таблица без линий. */
-  borders: z.boolean().default(true),
-  /** Готовое оформление (`TABLE_STYLES`); без него таблица выглядит по умолчанию. */
-  tableStyle: z.enum(TABLE_STYLES).optional(),
-  /** Первая строка остаётся на виду при прокрутке таблицы. */
-  freezeRow: z.boolean().default(false),
-  /** Первый столбец остаётся на виду при горизонтальной прокрутке. */
-  freezeColumn: z.boolean().default(false),
-  /**
-   * Ширины столбцов в пикселях по порядку; `null` или отсутствующий элемент — ширина по содержимому.
-   * Длина может не совпадать с числом столбцов: лишнее игнорируется.
-   */
-  widths: z.array(z.number().positive().nullable()).optional(),
-  /** Типы столбцов по порядку; недостающие элементы — `text`. */
-  columnTypes: z.array(z.enum(TABLE_COLUMN_TYPES)).optional(),
-  /** Объединённые ячейки. Сетка остаётся прямоугольной: перекрытые ячейки есть в документе, но пусты и не показываются. */
-  merges: z.array(tableMergeSchema).optional(),
-});
+export const tablePropsSchema = /* @__PURE__ */ (() =>
+  z.object({
+    spaceBefore: z.spacing,
+    box: z.blockBoxSchema.optional(),
+    /** Первая строка — заголовок. */
+    header: z.boolean().default(true),
+    /** Первый столбец — заголовок (выделяется как заголовок строки; в HTML — `<th scope="row">`). */
+    headerColumn: z.boolean().default(false),
+    /** Чередующиеся строки: каждая вторая строка тела таблицы чуть темнее. */
+    striped: z.boolean().default(false),
+    /** Границы ячеек; `false` — таблица без линий. */
+    borders: z.boolean().default(true),
+    /** Готовое оформление (`TABLE_STYLES`); без него таблица выглядит по умолчанию. */
+    tableStyle: z.enum(TABLE_STYLES).optional(),
+    /** Первая строка остаётся на виду при прокрутке таблицы. */
+    freezeRow: z.boolean().default(false),
+    /** Первый столбец остаётся на виду при горизонтальной прокрутке. */
+    freezeColumn: z.boolean().default(false),
+    /**
+     * Ширины столбцов в пикселях по порядку; `null` или отсутствующий элемент — ширина по содержимому.
+     * Длина может не совпадать с числом столбцов: лишнее игнорируется.
+     */
+    widths: z.array(z.number().positive().nullable()).optional(),
+    /** Типы столбцов по порядку; недостающие элементы — `text`. */
+    columnTypes: z.array(z.enum(TABLE_COLUMN_TYPES)).optional(),
+    /** Объединённые ячейки. Сетка остаётся прямоугольной: перекрытые ячейки есть в документе, но пусты и не показываются. */
+    merges: z.array(tableMergeSchema).optional(),
+  }))();
 
 export type TableProps = z.output<typeof tablePropsSchema>;
 
 export const tableRowPropsSchema = z.object({});
 
-const borderWidth = z.enum(TABLE_BORDER_WIDTHS).optional();
-/** Цвет линии: имя из палитры (оттенок задаёт тема) или свой цвет `#rrggbb` / `#rrggbbaa` из выбора цвета. */
-const borderColor = z.union([z.enum(COLOR_NAMES), z.string().regex(HEX_COLOR)]).optional();
-const borderLine = z.enum(TABLE_BORDER_STYLES).optional();
+// Consumers importing only table constants can omit the validators.
+export const tableCellPropsSchema = /* @__PURE__ */ (() => {
+  const borderWidth = z.enum(TABLE_BORDER_WIDTHS).optional();
+  /** Цвет линии: имя из палитры (оттенок задаёт тема) или свой цвет `#rrggbb` / `#rrggbbaa` из выбора цвета. */
+  const borderColor = z.union([z.enum(COLOR_NAMES), z.string().regex(HEX_COLOR)]).optional();
+  const borderLine = z.enum(TABLE_BORDER_STYLES).optional();
 
-export const tableCellPropsSchema = z.object({
-  align: z.enum(['left', 'center', 'right', 'justify']).optional(),
-  /** Фон ячейки: имя из `BLOCK_BACKGROUNDS` или свой цвет `#rrggbb`; без него фона нет. */
-  background: blockBackgroundSchema.optional(),
-  /** Границы ячейки по сторонам (`TABLE_BORDER_WIDTHS`); сторона без значения рисуется по оформлению таблицы. */
-  borderTop: borderWidth,
-  borderRight: borderWidth,
-  borderBottom: borderWidth,
-  borderLeft: borderWidth,
-  /** Цвет линий границы: имя из палитры цветов текста; без него — обычный цвет линий. */
-  borderColor: borderColor,
-  /** Начертание линий границы (`TABLE_BORDER_STYLES`); без него — сплошная. Одно на все стороны ячейки. */
-  borderStyle: borderLine,
-  /**
-   * Цвет и начертание отдельной стороны: перекрывают `borderColor` и `borderStyle` для неё. Так общая линия двух ячеек
-   * красится у обеих, а остальные стороны соседа остаются прежними.
-   */
-  borderTopColor: borderColor,
-  borderRightColor: borderColor,
-  borderBottomColor: borderColor,
-  borderLeftColor: borderColor,
-  borderTopStyle: borderLine,
-  borderRightStyle: borderLine,
-  borderBottomStyle: borderLine,
-  borderLeftStyle: borderLine,
-});
+  return z.object({
+    align: z.enum(['left', 'center', 'right', 'justify']).optional(),
+    /** Фон ячейки: имя из `BLOCK_BACKGROUNDS` или свой цвет `#rrggbb`; без него фона нет. */
+    background: blockBackgroundSchema.optional(),
+    /** Границы ячейки по сторонам (`TABLE_BORDER_WIDTHS`); сторона без значения рисуется по оформлению таблицы. */
+    borderTop: borderWidth,
+    borderRight: borderWidth,
+    borderBottom: borderWidth,
+    borderLeft: borderWidth,
+    /** Цвет линий границы: имя из палитры цветов текста; без него — обычный цвет линий. */
+    borderColor: borderColor,
+    /** Начертание линий границы (`TABLE_BORDER_STYLES`); без него — сплошная. Одно на все стороны ячейки. */
+    borderStyle: borderLine,
+    /**
+     * Цвет и начертание отдельной стороны: перекрывают `borderColor` и `borderStyle` для неё. Так общая линия двух ячеек
+     * красится у обеих, а остальные стороны соседа остаются прежними.
+     */
+    borderTopColor: borderColor,
+    borderRightColor: borderColor,
+    borderBottomColor: borderColor,
+    borderLeftColor: borderColor,
+    borderTopStyle: borderLine,
+    borderRightStyle: borderLine,
+    borderBottomStyle: borderLine,
+    borderLeftStyle: borderLine,
+  });
+})();
 
 /** Заготовка таблицы `rows` × `columns` с пустыми ячейками. */
 export function tableTemplate(rows: number, columns: number): BlockTemplate[] {
