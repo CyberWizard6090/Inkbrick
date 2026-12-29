@@ -228,9 +228,6 @@ export class DocumentStore {
 
   private step(entry: HistoryEntry, source: 'undo' | 'redo'): HistoryStep {
     const affected = this.replay(entry, source);
-    if (source === 'redo') this.history.pushUndo(entry);
-    else this.history.pushRedo(entry);
-    this.touchHistory();
     this.emitChanges(affected, { source, context: entry.meta?.context });
 
     return { meta: entry.meta };
@@ -258,10 +255,12 @@ export class DocumentStore {
           change.apply(this.writer);
         }
       }
+      // Обе стопки должны быть согласованы до первого вызова подписчика.
+      if (direction === 'redo') this.history.pushUndo(entry);
+      else this.history.pushRedo(entry);
     } catch (error) {
       // Документ мог измениться вне истории — дальнейшие шаги недостоверны.
       this.history.clear();
-      this.touchHistory();
       throw error;
     } finally {
       for (const change of entry.changes) {
@@ -269,6 +268,7 @@ export class DocumentStore {
       }
 
       this.version++;
+      this.historyVersion++;
 
       for (const id of affected) this.notifyBlock(id);
 

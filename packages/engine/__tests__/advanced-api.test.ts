@@ -8,6 +8,33 @@ function setup() {
   return { editor, op, parentId, blockId };
 }
 describe('operation context and preview', () => {
+  it('publishes the finished undo stack before a synchronous subscriber edits', () => {
+    const { editor, op, blockId } = setup();
+    editor.commands.batch([op]);
+    const seen: boolean[] = [];
+    const stop = editor.store.subscribeBlock(blockId, () => {
+      seen.push(editor.canRedo);
+      stop();
+      editor.commands.batch([{ ...op, payload: { ...op.payload, text: 'new' } }]);
+    });
+    editor.undo();
+    expect(seen).toEqual([true]);
+    expect(editor.canRedo).toBe(false);
+    expect(editor.redo()).toBeUndefined();
+    expect(editor.query.getText()).toContain('new');
+  });
+
+  it('publishes redo once with the restored undo entry', () => {
+    const { editor, op } = setup();
+    editor.commands.batch([op]);
+    editor.undo();
+    const seen: boolean[][] = [];
+    const stop = editor.store.subscribe(() => seen.push([editor.canUndo, editor.canRedo]));
+    editor.redo();
+    stop();
+    expect(seen).toEqual([[true, false]]);
+  });
+
   it('passes context through commands, undo, redo and patches', () => {
     const { editor, op } = setup();
     const contexts: unknown[] = [];
