@@ -801,8 +801,9 @@ body:has(.sheet-toggle[aria-checked='false']) .playground-content {
   background: var(--inkbrick-bg-pressed);
 }
 :is(.ribbon-tabs, .ribbon-row) button:enabled:is([aria-pressed='true'], [aria-expanded='true']) {
-  color: var(--inkbrick-fg-on-brand);
-  background: var(--inkbrick-brand-bg);
+  color: var(--inkbrick-fg-1);
+  background: var(--inkbrick-bg-selected);
+  border-color: var(--inkbrick-brand-fg);
 }
 :is(.ribbon-tabs, .ribbon-row) button:disabled {
   color: var(--inkbrick-fg-disabled);
@@ -1221,6 +1222,11 @@ body:has(.sheet-toggle[aria-checked='false']) .playground-content {
   margin-block-end: 0;
   margin-inline: var(--sheet-margin);
   padding-inline: min(var(--sheet-inset), 20%);
+}
+/* The scroll frame is the reference for sticky cells and insertion handles. */
+.playground-content .page-content > [data-inkbrick-block='table'] {
+  margin-inline: calc(var(--sheet-margin) + min(var(--sheet-inset), 20%));
+  padding-inline: 0;
 }
 .playground-content {
   --sheet-margin: 10px;

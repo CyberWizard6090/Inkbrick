@@ -288,6 +288,7 @@
 
   :where([data-inkbrick-part='footnote-back']) {
     min-width: 24px;
+    min-height: 24px;
     flex-shrink: 0;
     padding: 0 4px;
     border: none;
