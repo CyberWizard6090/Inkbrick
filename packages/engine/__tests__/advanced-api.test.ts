@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { SetBlockChange } from '@inkbrick/store';
 import { ProgrammaticEditor, applyPatch, onPatch, toggleFeature } from '@inkbrick/engine';
 function setup() {
   const editor = new ProgrammaticEditor();
@@ -196,6 +197,30 @@ describe('integration boundaries', () => {
     expect(preview.diagnostics[0].code).toBe('PREVIEW_UNSUPPORTED');
     expect(hook).not.toHaveBeenCalled();
   });
+  it('publishes local repairs once without echoing the incoming block', () => {
+    const { editor, parentId, blockId } = setup();
+    const parent = editor.query.getBlock(parentId)!;
+    const block = editor.query.getBlock(blockId)!;
+    const repair = { ...block, content: [{ insert: 'fixed' }] };
+    const outgoing = vi.fn();
+    const changed = vi.fn();
+    onPatch(editor, outgoing);
+    editor.store.subscribeChanges(changed);
+    const normalize = vi.spyOn(editor.engine.normalizer, 'normalizeBlocks');
+    normalize.mockImplementationOnce((_, transaction) => {
+      transaction.apply(new SetBlockChange(repair));
+    });
+    try {
+      applyPatch(editor, { blocks: { [parentId]: parent } });
+    } finally {
+      normalize.mockRestore();
+    }
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(outgoing).toHaveBeenCalledTimes(1);
+    expect(outgoing.mock.calls[0][0].blocks).toEqual({ [blockId]: repair });
+    expect(editor.canUndo).toBe(false);
+  });
+
   it('reports the remote context without sending the patch back', () => {
     const { editor, blockId } = setup();
     const block = editor.query.getBlock(blockId)!;
