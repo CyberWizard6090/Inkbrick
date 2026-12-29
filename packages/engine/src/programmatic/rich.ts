@@ -1,5 +1,6 @@
 import type { DocumentQuery } from './query';
 import type { PageSettings } from './layout';
+import { escapeMarkup } from './markup';
 import { loadMathCss } from './mathStyles';
 
 export interface RichBlock {
@@ -14,12 +15,6 @@ export interface RichInput {
   css: string;
 }
 
-export const escapeMarkup = (value: string) =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;');
 const decode = (value: string) =>
   value
     .replaceAll('&lt;', '<')
@@ -60,19 +55,6 @@ export async function richInput(query: DocumentQuery, settings: PageSettings): P
   const parts = query.getHtmlBlocks();
   const blocks: RichBlock[] = parts.map(({ id, html, depth }) => {
     const block = query.getBlock(id)!;
-    if (block.flavour === 'block:image') {
-      const width = Math.min(100, Math.max(10, Number(block.props.width) || 100));
-      const margin =
-        block.props.align === 'left'
-          ? '0 auto 0 0'
-          : block.props.align === 'right'
-            ? '0 0 0 auto'
-            : '0 auto';
-      html = html.replace(
-        '<figure>',
-        '<figure style="width:' + width + '%;margin:' + margin + '">',
-      );
-    }
     const indent = depth ? ' style="padding-inline-start:' + Math.min(40, depth * 3) + '%"' : '';
     return {
       id,

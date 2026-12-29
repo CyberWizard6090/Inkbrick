@@ -137,3 +137,55 @@ test('measures styled text, math, images and merged tables in the browser', asyn
   expect(result.pages).toBeGreaterThan(2);
   expect(result.rows).toBeGreaterThanOrEqual(14);
 });
+
+test('prints the selected page to PNG and PDF and validates headless SVG', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'PDF printing requires Chromium');
+  const source = buildSync({
+    entryPoints: ['packages/engine/src/index.ts'],
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    write: false,
+  }).outputFiles[0].contents;
+  const engine: typeof import('@inkbrick/engine') = await import(
+    'data:text/javascript;base64,' + Buffer.from(source).toString('base64')
+  );
+  const editor = new engine.ProgrammaticEditor({
+    features: [engine.toggleFeature, engine.tableFeature],
+  });
+  const put = editor.semantic.document.append;
+  const box = { paddingTop: 4 };
+  put({ flavour: 'block:toggle', props: { open: true, box } });
+  put({ flavour: 'block:table', props: { striped: true, box } });
+  put({ flavour: 'block:paragraph', content: [{ insert: 'Second page' }] });
+  const svg = await editor.render.render({ format: 'svg' });
+  expect(
+    await page.evaluate((xml) => {
+      const doc = new DOMParser().parseFromString(xml, 'image/svg+xml');
+      return (
+        !doc.querySelector('parsererror') &&
+        !!doc.querySelector('details[open]') &&
+        !!doc.querySelector('table[data-striped]')
+      );
+    }, String(svg.data)),
+  ).toBe(true);
+  const last = editor.query.getBlocksByType('block:paragraph').at(-1)!;
+  editor.layout.configure({ width: 640, height: 800, breakBefore: [last.id] });
+  const pageId = 'page-2';
+  const png = await editor.render.print(page, { format: 'png', pageId });
+  const bytes = Buffer.from(png.data as Uint8Array);
+  expect(bytes.readUInt32BE(16)).toBe(640);
+  expect(bytes.readUInt32BE(20)).toBe(800);
+  await expect(page.locator('body')).toContainText('Second page');
+  await expect(page.locator('table')).toHaveCount(0);
+  const pdf = await editor.render.print(page, { format: 'pdf', pageId });
+  expect(
+    Buffer.from(pdf.data as Uint8Array)
+      .subarray(0, 5)
+      .toString(),
+  ).toBe('%PDF-');
+  await expect(page.locator('.ib-page')).toHaveCount(1);
+});

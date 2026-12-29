@@ -1,8 +1,7 @@
 import type { DocumentSnapshot } from '@inkbrick/document';
 import type { Diagnostic } from './diagnostics';
 import type { DocumentQuery } from './query';
-import { richInput } from './rich';
-import { measureDocument, type MeasurementPage } from './measure';
+import type { MeasurementPage } from './measure';
 
 export interface Rect {
   x: number;
@@ -334,6 +333,10 @@ export class LayoutAPI {
       throw new Error('Exact layout requires a browser document or a measurement page');
     const revision = this.query.getRevision(),
       generation = this.generation;
+    const [{ measureDocument }, { richInput }] = await Promise.all([
+      import('./measure'),
+      import('./rich'),
+    ]);
     const input = await richInput(this.query, resolvePageSettings(options ?? this.options));
     const value = page ? await page.evaluate(measureDocument, input) : await measureDocument(input);
     if (revision !== this.query.getRevision() || generation !== this.generation)

@@ -1,5 +1,5 @@
 import { it, describe, expect } from 'vitest';
-import { ProgrammaticEditor, tableFeature } from '@inkbrick/engine';
+import { ProgrammaticEditor, tableFeature, toggleFeature } from '@inkbrick/engine';
 
 function setup() {
   const editor = new ProgrammaticEditor();
@@ -79,6 +79,35 @@ describe('layout and rendering', () => {
 });
 
 describe('rich document export', () => {
+  it('refuses partial exports from estimates but still filters layout JSON', async () => {
+    const { editor, b } = setup();
+    editor.layout.configure({ breakBefore: [b.id] });
+    const pageId = 'page-2';
+    for (const format of ['html', 'svg'] as const) {
+      await expect(editor.render.render({ format, pageId })).rejects.toThrow(/browser measurement/);
+    }
+    const result = await editor.render.render({ format: 'layout', pageId });
+    expect(result.data).toMatchObject({ pages: [{ id: pageId }] });
+    expect(editor.layout.getPages()).toHaveLength(2);
+  });
+
+  it('preserves image geometry and XML attributes alongside box styles', async () => {
+    const editor = new ProgrammaticEditor({ features: [tableFeature, toggleFeature] });
+    const put = editor.semantic.document.append;
+    const box = { paddingTop: 4 };
+    put({ flavour: 'block:toggle', props: { open: true, box } });
+    put({ flavour: 'block:table', props: { striped: true, box } });
+    put({
+      flavour: 'block:image',
+      props: { src: 'https://example.org/a.png', width: 50, align: 'right', box },
+    });
+    const { data } = await editor.render.render({ format: 'svg' });
+    expect(data).toContain('<details open="open" style=');
+    expect(data).toContain('data-striped="" style=');
+    expect(data).toMatch(/<figure style="width:50%;margin:0 0 0 auto;[^"]*padding-top:4px/);
+    expect(data).toContain('<style>.ib{');
+  });
+
   it('serializes markup, cell styles and inline and display math without a DOM', async () => {
     const editor = new ProgrammaticEditor({ features: [tableFeature] });
     const put = editor.semantic.document.append;

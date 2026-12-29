@@ -1,3 +1,4 @@
+import { escapeMarkup } from './markup';
 import type { DocumentSnapshot } from '@inkbrick/document';
 import { paginate, type PageLayout, type LayoutOptions, type LayoutAPI } from './layout';
 import type { DocumentQuery } from './query';
@@ -17,7 +18,7 @@ export interface DocumentRenderer {
   render(document: DocumentSnapshot, options: RenderOptions): Promise<RenderResult>;
 }
 
-/** A caller-owned, isolated browser page. Only generated SVG and fixed CSS are loaded. */
+/** A caller-owned, isolated browser page. Printing replaces its viewport and HTML. */
 export interface PrintPage extends MeasurementPage {
   setContent(html: string): Promise<unknown>;
   screenshot(options: { type: 'png'; fullPage: true }): Promise<Uint8Array>;
@@ -26,8 +27,6 @@ export interface PrintPage extends MeasurementPage {
 }
 
 import type { MeasurementPage } from './measure';
-import { escapeMarkup as escape, richInput, styles } from './rich';
-import { loadMathCss } from './mathStyles';
 
 function wrap(
   format: RenderFormat,
@@ -46,7 +45,7 @@ function wrap(
     return {
       format,
       mimeType: 'image/svg+xml',
-      data: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height * contents.length}" viewBox="0 0 ${width} ${height * contents.length}"><style>${escape(css)}</style>${data}</svg>`,
+      data: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height * contents.length}" viewBox="0 0 ${width} ${height * contents.length}"><style>${escapeMarkup(css)}</style>${data}</svg>`,
     };
   }
   const pages = contents.map((body) => `<section class="ib-page">${body}</section>`).join('');
@@ -69,21 +68,13 @@ async function output(
   }
   if (format === 'layout') return { format, mimeType: 'application/json', data: layout };
   if (format !== 'svg' && format !== 'html') throw new Error('No renderer installed for ' + format);
+  const { richInput, styles } = await import('./rich');
   const s = layout.settings;
   if (layout.metrics !== 'browser') {
+    if (pageId !== undefined) throw new Error('Single-page export requires browser measurement');
     // Without a browser preserve semantic HTML and let the viewer shape the text.
     const input = await richInput(query, s);
-    const ids = pageId ? new Set(layout.pages[0].blocks.map((b) => b.blockId)) : undefined;
-    const tree = query.getDocument().blocks;
-    const blocks = input.blocks.filter(
-      (b) =>
-        !ids ||
-        ids.has(b.id) ||
-        tree[b.id].children.some(
-          (c) => ids.has(c) || tree[c].children.some((child) => ids.has(child)),
-        ),
-    );
-    const body = blocks.map((b) => b.html).join('');
+    const body = input.blocks.map((b) => b.html).join('');
     const { width, height, margins: m, columns, gap } = s;
     const flow = `<div style="padding:${m.top}px ${m.right}px ${m.bottom}px ${m.left}px;column-count:${columns};column-gap:${gap}px">${body}</div>`;
     if (format === 'html')
@@ -101,9 +92,7 @@ async function output(
             '<input type="checkbox" disabled="disabled"' +
             (checked ? ' checked="checked"' : '') +
             '/>',
-        )
-        .replace(/<table([^>]*) data-striped>/g, '<table$1 data-striped="">')
-        .replace(/<details open>/g, '<details open="open">'),
+        ),
     ]);
   }
   const pos = (x: number, y: number, w: number, body: string) =>
@@ -115,7 +104,7 @@ async function output(
         m.left,
         y,
         s.width - m.left - m.right,
-        `<div style="font-size:${s.fontSize}px;line-height:${s.lineHeight}px">${escape(value)}</div>`,
+        `<div style="font-size:${s.fontSize}px;line-height:${s.lineHeight}px">${escapeMarkup(value)}</div>`,
       );
     return (
       label(page.header, (m.top - s.lineHeight) / 2) +
@@ -126,7 +115,9 @@ async function output(
       label(page.footer, s.height - (m.bottom + s.lineHeight) / 2)
     );
   });
-  const math = contents.some((body) => body.includes('<math')) ? await loadMathCss() : '';
+  const math = contents.some((body) => body.includes('<math'))
+    ? await (await import('./mathStyles')).loadMathCss()
+    : '';
   return wrap(format, layout, styles(s) + math, contents);
 }
 export class RenderAPI {
