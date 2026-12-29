@@ -122,9 +122,37 @@ export default [
   // Слои пакетов: каждый импортирует только пакеты под собой (см. `LAYERS`), а React — только `react`.
   ...Object.entries(LAYERS).map(([name, allowed]) => ({
     files: [`packages/${name}/src/**/*.{ts,tsx}`],
-    ignores: ['packages/document/src/index.ts'],
     rules: { 'no-restricted-imports': ['error', restrictionsFor(name, allowed)] },
   })),
+  {
+    // Расчёт геометрии и экспорт работают со снимками и запросами без команд редактирования.
+    files: ['packages/engine/src/programmatic/{layout,measure,render,rich,markup,mathStyles,mathCss}.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          ...restrictionsFor('engine', LAYERS.engine),
+          patterns: [
+            ...restrictionsFor('engine', LAYERS.engine).patterns,
+            {
+              group: [
+                '../dispatcher/**',
+                '../editor/**',
+                '../commands/**',
+                '../sync',
+                '../sync/**',
+                './ProgrammaticEditor',
+                './operations',
+                './preview',
+                './events',
+              ],
+              message: 'Layout and rendering must stay independent of editor mutations.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   {
     // Песочница — потребитель библиотеки: только публичный вход пакетов (`@inkbrick/react`), без путей внутрь.
     files: ['apps/sandbox/src/**/*.{ts,tsx}'],

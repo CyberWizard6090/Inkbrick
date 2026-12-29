@@ -1,9 +1,10 @@
 import { backgroundAttrs } from './backgroundAttrs';
 import { isColorName, isHexColor } from '@inkbrick/document';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { MAX_FORMULA_LENGTH } from '@inkbrick/document';
 
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 import { useEditorView } from '../hooks/useEditorView';
 import { pickBlock } from '../pick/actions';
 import { useT } from '../hooks/useT';
@@ -32,7 +33,7 @@ export function FormulaBlock({ block, editor, selected, readOnly }: BlockViewPro
   const restoreFocus = useRef(false);
   const modal = useRef<HTMLDialogElement>(null);
   const insertSnippet = useSnippetInsert(field, draft, setDraft);
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const dialog = modal.current;
     if (!editing || !dialog) {
       if (restoreFocus.current && !readOnly)

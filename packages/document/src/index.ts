@@ -163,6 +163,7 @@ export type { RepairResult } from './serialization/repair';
  * Единый экземпляр zod для авторов пользовательских блоков: не нужно добавлять свою зависимость
  * и следить за совпадением версий со схемами Inkbrick.
  */
+// eslint-disable-next-line no-restricted-imports -- public re-export for custom schemas only
 export { z } from 'zod';
 export { withSchemaIntrospection } from './schema/introspection';
 export type * from './schema/introspection';
