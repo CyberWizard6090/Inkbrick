@@ -144,3 +144,16 @@ Block schemas can supply either the existing `migrate(props, fromVersion)` callb
 `migrations` map keyed by source version. For version 3 use keys 1 and 2 for steps
 1 → 2 and 2 → 3. Missing steps abort loading. The registry clones props before calling
 migration code. Keep callbacks deterministic and free of external side effects.
+
+## Feature properties
+
+A feature can declare direct block properties with `properties`. Each descriptor has a
+unique id, flavour, key, label and defaultValue. Numeric controls require min and max,
+select controls require labelled options and toggle controls accept booleans. Register
+the corresponding prop on the block schema. Use `editor.properties.list(blockIds)`
+to read mixed selections and `editor.properties.set(blockIds, id, value)` for a single
+undoable update. Passing undefined requests a reset. Invalid or stale selections roll back.
+
+Call `editor.dispose()` when permanently discarding an editor. Feature teardown runs in
+reverse order, including for a partially initialized feature whose setup throws. The
+hook must tolerate partial setup. Speculative preview editors never run lifecycle hooks.

@@ -20,6 +20,9 @@ import type { Editor } from './editor/Editor';
  * этим блоком подключит и её. Возможность с одним именем подключается один раз.
  */
 export interface EditorFeature {
+  readonly properties?: readonly import('./properties').PropertyDescriptor[];
+  /** Release subscriptions or other feature-owned resources on editor disposal. */
+  teardown?(editor: Editor): void;
   /** Opt in only when all guards, normalizers and after-command hooks are side-effect free. */
   readonly previewSafe?: boolean;
   readonly manifest?: import('./programmatic/features').FeatureManifest;

@@ -174,3 +174,5 @@ export type { EditorEvent, EditorEventName } from './programmatic/events';
 export * from './programmatic/layout';
 export * from './programmatic/render';
 export type { MeasurementPage } from './programmatic/measure';
+
+export type { PropertyDescriptor, PropertyRegistry } from './properties';

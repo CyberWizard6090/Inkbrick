@@ -53,6 +53,7 @@ export function BlockProperties({
   const inset = topLevel ? (window.innerWidth <= 640 ? 6 : 56) : 0;
   const outer = topLevel ? (window.innerWidth <= 640 ? 4 : 10) : 0;
   const blocks = multi ? target.selected : block ? [block] : [];
+  const ids = blocks.map((item) => item.id);
   const formula = blocks.some((item) => item.flavour === 'block:formula');
   const defaultValue = (key: string) =>
     key === 'paddingLeft' || key === 'paddingRight'
@@ -142,6 +143,54 @@ export function BlockProperties({
       ) : (
         <>
           {typography}
+          {editor.properties.list(ids).map(({ field, value, mixed, disabled }) => (
+            <fieldset key={field.id} disabled={disabled}>
+              {field.control === 'number' ? (
+                <PropertyNumber
+                  id={field.id}
+                  label={field.label}
+                  min={field.min}
+                  max={field.max}
+                  unit={field.unit ?? ''}
+                  value={Number(value)}
+                  mixed={mixed}
+                  defaultValue={field.defaultValue}
+                  onChange={(next) => editor.properties.set(ids, field.id, next)}
+                />
+              ) : field.control === 'toggle' ? (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={!mixed && Boolean(value)}
+                    ref={(input) => {
+                      if (input) input.indeterminate = mixed;
+                    }}
+                    onChange={(event) => editor.properties.set(ids, field.id, event.target.checked)}
+                  />
+                  {field.label}
+                </label>
+              ) : (
+                <label>
+                  {field.label}
+                  <select
+                    value={mixed ? '' : String(value)}
+                    onChange={(event) => editor.properties.set(ids, field.id, event.target.value)}
+                  >
+                    {mixed && (
+                      <option disabled value="">
+                        —
+                      </option>
+                    )}
+                    {field.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+            </fieldset>
+          ))}
           {target.table && block.id === target.table.id && (
             <TableProperties table={target.table} cellId={target.block?.id} />
           )}
