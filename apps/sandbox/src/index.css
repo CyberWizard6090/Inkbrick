@@ -425,7 +425,7 @@ body:has(.sheet-toggle[aria-checked='false']) .playground-content {
 
 @media (max-width: 640px) {
   .playground-editor {
-    padding: 16px 12px 32px 68px;
+    padding: 16px 8px 32px 64px;
   }
 
   .playground-content {
@@ -467,6 +467,11 @@ body:has(.sheet-toggle[aria-checked='false']) .playground-content {
   border-radius: var(--inkbrick-radius-surface);
   box-shadow: var(--inkbrick-shadow-16);
   font: var(--inkbrick-font-size-ui)/20px var(--inkbrick-font-family);
+}
+
+.tools-menu > * {
+  /* Preserve each item's natural height and scroll the menu on short screens. */
+  flex-shrink: 0;
 }
 
 .tools-menu button {
