@@ -112,7 +112,9 @@ optional weight and italic. Install or embed every face used by the document.
 HTML and SVG preserve styled text, images, merged cells, repeated table headings and
 Temml formulas. SVG viewers need foreignObject and MathML support. Use embedded images
 for portable output. In Node without browser measurement, layout uses approximate metrics,
-HTML flows continuously and SVG is limited to one viewport. Pass a page to
+HTML flows continuously and SVG is limited to one viewport. In this mode only layout JSON
+supports page selection. Single-page HTML and SVG require browser measurement to prevent
+including content from adjacent pages. Pass a page to
 `editor.render.render({ format: 'svg' }, page)` for measured pagination.
 Use `render.register(format, renderer)` for a
 host renderer. Its render method receives a detached document snapshot and options.
@@ -130,3 +132,15 @@ An optional second checkout path selects a baseline. Each run uses 100, 1,000, 1
 100,000 paragraphs. Times are milliseconds. Memory is sampled heap usage after each case,
 not peak process memory. Baseline reads return live model references. Programmatic reads clone
 results. Compare multiple runs under similar machine load before choosing regression thresholds.
+
+## Feature setup and persistence
+
+Declare dependencies by manifest ID (or feature name for features without a manifest).
+Install the dependencies explicitly. The editor orders setup, skips missing optional
+dependencies and rejects missing required dependencies, cycles and duplicate manifest IDs.
+Version ranges remain descriptive. The host resolves package versions.
+
+Block schemas can supply either the existing `migrate(props, fromVersion)` callback or a
+`migrations` map keyed by source version. For version 3 use keys 1 and 2 for steps
+1 → 2 and 2 → 3. Missing steps abort loading. The registry clones props before calling
+migration code. Keep callbacks deterministic and free of external side effects.

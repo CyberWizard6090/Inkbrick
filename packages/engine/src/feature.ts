@@ -63,10 +63,36 @@ export function resolveFeatures(
 
   for (const feature of queue) if (!byName.has(feature.name)) byName.set(feature.name, feature);
 
+  // Resolve only installed features. A manifest never loads third-party code.
+  const installed = new Map<string, EditorFeature>();
+  for (const feature of byName.values()) {
+    const id = feature.manifest?.id ?? feature.name;
+    if (installed.has(id)) throw new Error('Duplicate feature id: ' + id);
+    installed.set(id, feature);
+  }
+  const ordered: EditorFeature[] = [];
+  const visiting = new Set<string>();
+  const complete = new Set<string>();
+  function visit(id: string, feature: EditorFeature) {
+    if (complete.has(id)) return;
+    if (visiting.has(id)) throw new Error('Circular feature dependency: ' + id);
+    visiting.add(id);
+    for (const dependency of feature.manifest?.dependencies ?? []) {
+      const target = installed.get(dependency.id);
+      if (target) visit(dependency.id, target);
+      else if (!dependency.optional)
+        throw new Error('Missing feature dependency: ' + id + ' -> ' + dependency.id);
+    }
+    visiting.delete(id);
+    complete.add(id);
+    ordered.push(feature);
+  }
+  for (const [id, feature] of installed) visit(id, feature);
+
   const all = [...blocks];
   const seen = new Set(blocks.map(flavourOf));
 
-  for (const feature of queue) {
+  for (const feature of byName.values()) {
     for (const item of feature.blocks ?? []) {
       const flavour = flavourOf(item);
 
@@ -77,5 +103,5 @@ export function resolveFeatures(
     }
   }
 
-  return { features: [...byName.values()], blocks: all };
+  return { features: ordered, blocks: all };
 }

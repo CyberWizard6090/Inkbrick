@@ -28,7 +28,13 @@ type Plan = { operations: readonly BatchOperation[] } | { patch: DocumentPatch }
 export class Preview {
   private readonly plans = new WeakMap<
     PreviewResult,
-    { plan: Plan; revision: string; implementations: unknown[] }
+    {
+      plan: Plan;
+      revision: string;
+      implementations: unknown[];
+      createdBlocks: string[];
+      removedBlocks: string[];
+    }
   >();
   constructor(
     private readonly editor: ProgrammaticEditor,
@@ -94,7 +100,13 @@ export class Preview {
         if (item.type === 'BlockDeleted') result.removedBlocks.push(item.blockId);
       }
       result.valid = true;
-      this.plans.set(result, { plan, revision: baseRevision, implementations });
+      this.plans.set(result, {
+        plan,
+        revision: baseRevision,
+        implementations,
+        createdBlocks: [...result.createdBlocks],
+        removedBlocks: [...result.removedBlocks],
+      });
     } catch (error) {
       result.diagnostics.push({
         severity: 'error',
@@ -186,8 +198,8 @@ export class Preview {
         success: true,
         data: [applied],
         affectedBlocks: Object.keys(applied.blocks),
-        createdBlocks: preview.createdBlocks,
-        removedBlocks: preview.removedBlocks,
+        createdBlocks: [...stored.createdBlocks],
+        removedBlocks: [...stored.removedBlocks],
         warnings: [],
       };
     } catch (error) {

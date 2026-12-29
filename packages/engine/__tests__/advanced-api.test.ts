@@ -56,9 +56,16 @@ describe('operation context and preview', () => {
     const block = editor.query.getBlock(blockId)!;
     const patch = { blocks: { [blockId]: { ...block, content: [{ insert: 'Updated' }] } } };
     expect(editor.patch.validate(patch)).toEqual([]);
-    expect(editor.patch.preview(patch).valid).toBe(true);
+    const preview = editor.patch.preview(patch);
+    expect(preview.valid).toBe(true);
+    preview.createdBlocks.push('forged');
+    preview.removedBlocks.push('forged');
     expect(editor.revision.get()).toBe('0');
-    expect(editor.patch.apply(patch).success).toBe(true);
+    expect(editor.preview.apply(preview)).toMatchObject({
+      success: true,
+      createdBlocks: [],
+      removedBlocks: [],
+    });
     expect(editor.query.getText()).toContain('Updated');
     expect(
       editor.diagnostics.validatePatch({ blocks: { [editor.document.rootId]: null } }),
@@ -163,5 +170,32 @@ describe('integration boundaries', () => {
     expect(editor.preview.apply(result).success).toBe(true);
     editor.undo();
     expect(editor.query.getChildren(parentId)).toHaveLength(1);
+  });
+});
+
+describe('feature dependencies', () => {
+  function feature(id: string, dependencies: { id: string; optional?: boolean }[] = []) {
+    return {
+      name: id,
+      manifest: { id, title: id, version: '1.0.0', capabilities: [], dependencies },
+      setup: vi.fn(),
+    };
+  }
+
+  it('orders setup once and tolerates missing optional features', () => {
+    const base = feature('base');
+    const child = feature('child', [{ id: 'base' }, { id: 'optional', optional: true }]);
+    new ProgrammaticEditor({ features: [child, base, base] });
+    expect(base.setup).toHaveBeenCalledTimes(1);
+    expect(base.setup).toHaveBeenCalledBefore(child.setup);
+  });
+
+  it('rejects missing and cyclic dependencies before setup', () => {
+    const a = feature('a', [{ id: 'b' }]);
+    const b = feature('b', [{ id: 'a' }]);
+    expect(() => new ProgrammaticEditor({ features: [a] })).toThrow(/Missing feature/);
+    expect(() => new ProgrammaticEditor({ features: [a, b] })).toThrow(/Circular feature/);
+    expect(a.setup).not.toHaveBeenCalled();
+    expect(b.setup).not.toHaveBeenCalled();
   });
 });
