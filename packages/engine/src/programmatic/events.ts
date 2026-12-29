@@ -42,6 +42,7 @@ export class EditorEvents {
   constructor(private readonly editor: ProgrammaticEditor) {
     const known = new Map<string, BaseBlock>(Object.entries(editor.document.dump()));
     this.detachStore = editor.store.subscribeChanges((ids, info) => {
+      editor.query.clearPagination();
       const detail = { ...info, blockIds: ids, revision: editor.revision.get() };
       const changes: EditorEvent[] = [];
       const moved = new Set<string>();

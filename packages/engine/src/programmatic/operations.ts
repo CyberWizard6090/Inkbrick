@@ -91,12 +91,10 @@ export class ProgrammaticCommands extends CommandRegistry {
     if (had)
       this.events?.emit({ type: 'capabilities:changed', revision: this.query.getRevision() });
   }
-  private readonly unsubscribe: () => void;
   private readonly policy: CommandPolicy;
 
   dispose() {
-    this.unsubscribe();
-    this.existing.clear();
+    this.query.clearPagination();
   }
 
   permits(command: string) {
@@ -110,7 +108,6 @@ export class ProgrammaticCommands extends CommandRegistry {
     return this.policy.maxOperations === undefined || length <= this.policy.maxOperations;
   }
 
-  private readonly existing: Set<string>;
   private reject(code: string, message: string, options: ExecutionOptions): OperationResult<never> {
     const errors: OperationDiagnostic[] = [{ code, message, severity: 'error' }];
     this.events?.emit({
@@ -134,13 +131,6 @@ export class ProgrammaticCommands extends CommandRegistry {
       (!Number.isSafeInteger(policy.maxOperations) || policy.maxOperations < 1)
     )
       throw new RangeError('Invalid policy operation limit');
-    this.existing = new Set(Object.keys(editor.document.dump()));
-    this.unsubscribe = editor.store.subscribeChanges((ids) => {
-      for (const id of ids) {
-        if (editor.document.hasBlock(id)) this.existing.add(id);
-        else this.existing.delete(id);
-      }
-    });
   }
 
   canExecute(command: string, payload: unknown): boolean {
@@ -221,15 +211,13 @@ export class ProgrammaticCommands extends CommandRegistry {
     const refs = new Map<string, unknown>();
     const data: unknown[] = [];
     const affected = new Set<string>();
-    const createdBlocks: string[] = [];
-    const removedBlocks: string[] = [];
-    const { dispatcher, document } = this.editor;
+    const { dispatcher } = this.editor;
     if (dispatcher.inBatch)
       return this.reject('NESTED_BATCH', 'An editor batch is already active', options);
     let step = 0;
     let errors: OperationDiagnostic[] = [];
     try {
-      dispatcher.batch(
+      const changes = dispatcher.batch(
         () => {
           for (const operation of operations) {
             const { command, ref } = operation;
@@ -264,10 +252,7 @@ export class ProgrammaticCommands extends CommandRegistry {
             data.push(value);
             step++;
           }
-          for (const id of affected) {
-            if (!this.existing.has(id) && document.hasBlock(id)) createdBlocks.push(id);
-            if (this.existing.has(id) && !document.hasBlock(id)) removedBlocks.push(id);
-          }
+          return dispatcher.getBatchChangeSet();
         },
         { context: structuredClone({ ...options, source: options.source ?? 'api' }) },
       );
@@ -275,8 +260,8 @@ export class ProgrammaticCommands extends CommandRegistry {
         success: true,
         data,
         affectedBlocks: [...affected],
-        createdBlocks,
-        removedBlocks,
+        createdBlocks: changes.created,
+        removedBlocks: changes.removed,
         warnings: [],
       };
     } catch (error) {

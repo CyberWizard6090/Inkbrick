@@ -46,6 +46,13 @@ function limitOf(value: number) {
 let nextQueryId = 0;
 export class DocumentQuery {
   private readonly queryId = ++nextQueryId;
+  // Keep one sequential scan. Replaying a cursor or switching filters can always restart it.
+  private page?: { cursor: string; rest: Generator<BaseBlock, void>; next: BaseBlock };
+
+  clearPagination() {
+    this.page = undefined;
+  }
+
   constructor(private readonly editor: Editor) {}
   getRevision() {
     return String(this.editor.store.getVersion());
@@ -83,7 +90,7 @@ export class DocumentQuery {
         ]
       : [];
   }
-  private *walk(parent: string, recursive = true): Generator<BaseBlock> {
+  private *walk(parent: string, recursive = true): Generator<BaseBlock, void> {
     const stack = this.editor.document.getChildren(parent).reverse();
     while (stack.length) {
       const block = stack.pop()!;
@@ -123,12 +130,23 @@ export class DocumentQuery {
     )
       throw new Error('Invalid or stale block cursor');
     const items: BlockView[] = [];
-    let skipped = 0;
-    for (const block of this.walk(parentId, recursive)) {
+    const cacheable = !this.editor.dispatcher.inBatch;
+    const saved = cacheable && this.page?.cursor === cursor ? this.page : undefined;
+    this.clearPagination();
+    const rest = saved?.rest ?? this.walk(parentId, recursive);
+    let skipped = saved ? start : 0;
+    let pending = saved?.next;
+    while (true) {
+      const block = pending ?? rest.next().value;
+      if (!block) break;
+      pending = undefined;
       if (flavours && !flavours.includes(block.flavour)) continue;
       if (skipped++ < start) continue;
-      if (items.length === limit)
-        return { items, revision, hasMore: true, nextCursor: prefix + (start + limit) };
+      if (items.length === limit) {
+        const nextCursor = prefix + (start + limit);
+        if (cacheable) this.page = { cursor: nextCursor, rest, next: block };
+        return { items, revision, hasMore: true, nextCursor };
+      }
       const view: BlockView = { ...block };
       if (options.includeContent === false) delete view.content;
       if (options.includeProps === false) delete view.props;

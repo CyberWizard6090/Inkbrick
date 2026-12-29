@@ -200,6 +200,11 @@ export class Dispatcher {
     }
   }
 
+  getBatchChangeSet() {
+    if (!this.batchState) throw new Error('Expected an active batch');
+    return this.batchState.transaction.getChangeSet();
+  }
+
   /** A void command can succeed. Distinguish it from rejection without installing global hooks. */
   executeInBatch(type: string, payload: unknown) {
     const state = this.batchState;

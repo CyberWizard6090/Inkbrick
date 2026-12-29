@@ -13,7 +13,8 @@ export class Transaction {
   declare context?: import('../OperationContext').OperationContext;
   private readonly changes: Change[] = [];
 
-  private readonly changedBlocks = new Set<BlockId>();
+  /** Существовал ли блок до первой записи этой транзакции. */
+  private readonly changedBlocks = new Map<BlockId, boolean>();
 
   private state: TransactionState = 'open';
 
@@ -27,12 +28,15 @@ export class Transaction {
 
     // Изменение, упавшее на полпути, откатывается целиком (см. `DocumentWriter.atomically`): в `changes` оно не
     // попадает, и `rollback()` транзакции не должен ничего о нём знать.
-    this.writer.atomically(() => change.apply(this.writer));
+    const before = this.writer.atomically(() => change.apply(this.writer));
 
     this.changes.push(change);
 
     for (const id of change.getAffectedBlocks()) {
-      this.changedBlocks.add(id);
+      if (!this.changedBlocks.has(id)) {
+        const previous = before.has(id) ? before.get(id) : this.writer.getBlock(id);
+        this.changedBlocks.set(id, previous !== undefined);
+      }
     }
   }
 
@@ -45,7 +49,20 @@ export class Transaction {
   }
 
   getChangedBlocks(): readonly BlockId[] {
-    return [...this.changedBlocks];
+    return [...this.changedBlocks.keys()];
+  }
+
+  /** Итог пакета без временных блоков, созданных и удалённых в нём же. */
+  getChangeSet() {
+    this.assertOpen('inspect');
+    const created: BlockId[] = [];
+    const updated: BlockId[] = [];
+    const removed: BlockId[] = [];
+    for (const [id, existed] of this.changedBlocks) {
+      if (this.writer.getBlock(id)) (existed ? updated : created).push(id);
+      else if (existed) removed.push(id);
+    }
+    return { created, updated, removed };
   }
 
   /**

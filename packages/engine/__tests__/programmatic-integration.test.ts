@@ -96,6 +96,18 @@ describe('programmatic editor integration', () => {
       removedBlocks: [id],
     });
   });
+  it('reports net creations and deletions without enumerating the document', () => {
+    const { editor, insert } = setup();
+    const dump = vi.spyOn(editor.document, 'dump');
+    const result = editor.commands.batch([
+      insert,
+      { command: 'delete-block', payload: { id: { $ref: 'heading.blockId' } } },
+    ]);
+    expect(result).toMatchObject({ success: true, createdBlocks: [], removedBlocks: [] });
+    expect(dump).not.toHaveBeenCalled();
+    dump.mockRestore();
+  });
+
   it.each([
     { command: 'missing' },
     { command: 'insertText', payload: {} },
@@ -130,6 +142,22 @@ describe('programmatic editor integration', () => {
       success: false,
     });
   });
+  it('resumes sequential pages and still supports replaying an older cursor', () => {
+    const { editor, insert, parentId } = setup();
+    editor.commands.batch([insert]);
+    editor.commands.batch([insert]);
+    const expected = editor.document.getChildren(parentId).map((child) => child.id);
+    const reads = vi.spyOn(editor.document, 'getChildren');
+    const page = (cursor?: string) => editor.query.listBlocks({ parentId, cursor, limit: 1 });
+    const first = page();
+    const second = page(first.nextCursor);
+    const third = page(second.nextCursor);
+    expect([first, second, third].map((p) => p.items[0].id)).toEqual(expected);
+    expect(reads).toHaveBeenCalledTimes(1);
+    expect(page(first.nextCursor)).toEqual(second);
+    reads.mockRestore();
+  });
+
   it('reads detached data, paginates, searches and invalidates cursors on edit', () => {
     const { editor, parentId, insert, update } = setup();
     const { query } = editor;
