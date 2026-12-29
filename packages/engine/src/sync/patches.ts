@@ -278,6 +278,7 @@ function applyToEngine(
 
   if (shape.length > 0) throw new PatchError(shape);
 
+  const localBlockIds: BlockId[] = [];
   let changed: readonly BlockId[] = [];
 
   engine.store.transact(
@@ -310,25 +311,22 @@ function applyToEngine(
 
       if (issues.length > 0) throw new PatchError(issues);
 
+      // Откат включает нормализацию. В сеть уходят только её собственные изменения.
+      const mark = transaction.getChanges().length;
+      engine.normalizer.normalizeBlocks(engine, transaction, transaction.getChangedBlocks());
+      for (const id of transaction.getChangedBlocksSince(mark)) localBlockIds.push(id);
       changed = transaction.getChangedBlocks();
     },
-    { history: false, describe: () => ({ context }), origin: REMOTE_ORIGIN },
-  );
-
-  // Нормализация — уже своя правка этого участника (не `remote`): то, что она изменила (ячейки, добавленные в строку
-  // после одновременных правок таблицы), уходит в `onPatch` и на сервер. Иначе такие блоки остались бы только здесь.
-  let normalized: readonly BlockId[] = [];
-
-  engine.store.transact(
-    (transaction) => {
-      transaction.context = context;
-      engine.normalizer.normalizeBlocks(engine, transaction, changed);
-      normalized = transaction.getChangedBlocks();
+    {
+      history: false,
+      invalidateOverlappingHistory: true,
+      origin: REMOTE_ORIGIN,
+      localBlockIds,
+      describe: () => ({ context }),
     },
-    { history: false, describe: () => ({ context }) },
   );
 
-  return [...new Set([...changed, ...normalized])];
+  return changed;
 }
 
 /**
@@ -338,11 +336,12 @@ function applyToEngine(
  */
 export function onPatch(editor: Editor, listener: (patch: LocalPatch) => void): () => void {
   return editor.store.subscribeChanges((ids, info) => {
-    if (info.origin === REMOTE_ORIGIN) return;
+    const outgoing = info.origin === REMOTE_ORIGIN ? info.localBlockIds : ids;
+    if (!outgoing?.length) return;
 
     const blocks: Record<string, BaseBlock | null> = {};
 
-    for (const id of ids) {
+    for (const id of outgoing) {
       const block = editor.store.getBlock(id);
 
       blocks[id] = block ? structuredClone(block) : null;
@@ -367,8 +366,6 @@ export function applyPatch(
   context?: ChangeInfo['context'],
 ): DocumentPatch {
   const changed = applyToEngine(editor.engine, patch, context);
-
-  if (editor.store.historyTouches(changed)) editor.store.clearHistory();
 
   const blocks: Record<BlockId, BaseBlock | null> = {};
 

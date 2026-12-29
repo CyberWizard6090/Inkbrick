@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { ProgrammaticEditor, onPatch, toggleFeature } from '@inkbrick/engine';
+import { ProgrammaticEditor, applyPatch, onPatch, toggleFeature } from '@inkbrick/engine';
 function setup() {
   const editor = new ProgrammaticEditor();
   const parentId = editor.document.getChildren(editor.document.rootId)[0].id;
@@ -78,6 +78,34 @@ describe('operation context and preview', () => {
     expect(editor.preview.execute([{ command: 'external' }]).valid).toBe(false);
     expect(execute).not.toHaveBeenCalled();
   });
+  it('rolls back a remote edit when normalization fails', () => {
+    const { editor, blockId, op } = setup();
+    editor.commands.batch([op]);
+    const before = editor.serialize();
+    const revision = editor.revision.get();
+    const listener = vi.fn();
+    editor.store.subscribe(listener);
+    const block = editor.query.getBlock(blockId)!;
+    const patch = { blocks: { [blockId]: { ...block, content: [{ insert: 'remote' }] } } };
+    const normalize = vi.spyOn(editor.engine.normalizer, 'normalizeBlocks');
+    normalize.mockImplementationOnce(() => {
+      throw new Error('normalization failed');
+    });
+    try {
+      expect(() => applyPatch(editor, patch)).toThrow('normalization failed');
+    } finally {
+      normalize.mockRestore();
+    }
+    expect(editor.serialize()).toEqual(before);
+    expect(editor.revision.get()).toBe(revision);
+    expect(editor.canUndo).toBe(true);
+    expect(listener).not.toHaveBeenCalled();
+    const history: boolean[] = [];
+    editor.store.subscribe(() => history.push(editor.canUndo));
+    applyPatch(editor, patch);
+    expect(history).toEqual([false]);
+  });
+
   it('previews valid transport patches and rejects broken references', () => {
     const { editor, blockId } = setup();
     const block = editor.query.getBlock(blockId)!;

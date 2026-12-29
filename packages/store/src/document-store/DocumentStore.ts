@@ -11,6 +11,8 @@ export interface ChangeInfo {
   readonly context?: import('../OperationContext').OperationContext;
   readonly source: 'edit' | 'undo' | 'redo';
   readonly origin?: string;
+  /** Локальные исправления в составе внешней правки. */
+  readonly localBlockIds?: readonly BlockId[];
 }
 
 export type ChangeListener = (blockIds: readonly BlockId[], info: ChangeInfo) => void;
@@ -39,6 +41,10 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 }
 
 export interface TransactOptions<TResult> {
+  /** Очистить пересекающуюся историю до уведомления подписчиков. */
+  invalidateOverlappingHistory?: boolean;
+  /** Блоки, исправленные локально при обработке внешней правки. */
+  localBlockIds?: readonly BlockId[];
   /** Однотипные правки с одним ключом в пределах окна сливаются в один шаг undo. */
   mergeKey?: string;
   /** Окно слияния для этого ключа, мс (`Infinity` — без ограничения по времени); по умолчанию окно истории. */
@@ -50,6 +56,8 @@ export interface TransactOptions<TResult> {
   /** Данные шага (например, курсор до/после); вызывается после успешного выполнения. */
   describe?: (result: TResult) => HistoryMeta | undefined;
 }
+
+type CommitOptions = Omit<TransactOptions<never>, 'describe'> & { meta?: HistoryMeta };
 
 export interface HistoryStep {
   meta?: HistoryMeta;
@@ -147,13 +155,7 @@ export class DocumentStore {
   }
 
   createTransaction(
-    options: {
-      mergeKey?: string;
-      mergeWindowMs?: number;
-      history?: boolean;
-      meta?: HistoryMeta;
-      origin?: string;
-    } = {},
+    options: CommitOptions = {},
   ): Transaction {
     return new Transaction(this.writer, (transaction) => this.commit(transaction, options));
   }
@@ -167,13 +169,9 @@ export class DocumentStore {
    * в неё бы не попали. Promise в качестве результата отклоняется (с откатом).
    */
   transact<T>(fn: (transaction: Transaction) => T, options: TransactOptions<T> = {}): T {
-    const commitOptions: {
-      mergeKey?: string;
-      mergeWindowMs?: number;
-      history?: boolean;
-      meta?: HistoryMeta;
-      origin?: string;
-    } = {
+    const commitOptions: CommitOptions = {
+      invalidateOverlappingHistory: options.invalidateOverlappingHistory,
+      localBlockIds: options.localBlockIds,
       mergeKey: options.mergeKey,
       mergeWindowMs: options.mergeWindowMs,
       history: options.history,
@@ -278,16 +276,7 @@ export class DocumentStore {
     return [...affected];
   }
 
-  private commit(
-    transaction: Transaction,
-    options: {
-      mergeKey?: string;
-      mergeWindowMs?: number;
-      history?: boolean;
-      meta?: HistoryMeta;
-      origin?: string;
-    },
-  ): void {
+  private commit(transaction: Transaction, options: CommitOptions): void {
     if (transaction.isEmpty) {
       return;
     }
@@ -305,6 +294,10 @@ export class DocumentStore {
     }
 
     const changed = transaction.getChangedBlocks();
+    if (options.invalidateOverlappingHistory && this.history.touches(changed)) {
+      this.history.clear();
+      this.historyVersion++;
+    }
 
     for (const id of changed) {
       this.notifyBlock(id);
@@ -315,6 +308,7 @@ export class DocumentStore {
       source: 'edit',
       origin: options.origin,
       context: options.meta?.context,
+      ...(options.localBlockIds?.length ? { localBlockIds: options.localBlockIds } : {}),
     });
   }
 
