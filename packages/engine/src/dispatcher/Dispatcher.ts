@@ -100,7 +100,7 @@ export class Dispatcher {
     }
 
     // Внутри batch() все команды делят одну транзакцию и один шаг истории.
-    const run = () => this.run(command, type, payload);
+    const run = () => this.run(command, type, payload)?.value;
     if (this.batchState) return run();
     try {
       return this.batch(run, {
@@ -200,7 +200,22 @@ export class Dispatcher {
     }
   }
 
-  private run(command: AnyCommand, type: string, payload: unknown): unknown {
+  /** A void command can succeed. Distinguish it from rejection without installing global hooks. */
+  executeInBatch(type: string, payload: unknown) {
+    const state = this.batchState;
+    if (!state) throw new Error('Expected an active batch');
+    const command = this.registry.get(type);
+    if (!command) return undefined;
+    const since = state.transaction.getChanges().length;
+    const outcome = this.run(command, type, payload);
+    if (!outcome) return undefined;
+    return {
+      value: outcome.value,
+      affected: [...state.transaction.getChangedBlocksSince(since)],
+    };
+  }
+
+  private run(command: AnyCommand, type: string, payload: unknown) {
     const state = this.batchState!;
     const { transaction } = state;
     if (!this.accepts(command, type, payload, transaction)) return undefined;
@@ -213,7 +228,7 @@ export class Dispatcher {
     state.executed.push({ type, payload, result, context: transaction.context });
     if (result !== undefined) state.before ??= caretBefore(type, payload);
     if (isCaret(result)) state.after = result;
-    return result;
+    return { value: result };
   }
 
   private accepts(

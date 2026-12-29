@@ -188,12 +188,7 @@ export class ProgrammaticCommands extends CommandRegistry {
     if (dispatcher.inBatch)
       return this.reject('NESTED_BATCH', 'An editor batch is already active', options);
     let step = 0;
-    let ran = false;
     let errors: OperationDiagnostic[] = [];
-    const detach = dispatcher.addAfterCommand((_, transaction, since) => {
-      ran = true;
-      for (const id of transaction.getChangedBlocksSince(since)) affected.add(id);
-    });
     try {
       dispatcher.batch(
         () => {
@@ -221,9 +216,10 @@ export class ProgrammaticCommands extends CommandRegistry {
             if (caps?.requiresDOM || caps?.supportsHeadless === false)
               throw new Rejected('HEADLESS_UNSUPPORTED', command);
             if (batch && !caps?.supportsBatch) throw new Rejected('UNSUPPORTED_BATCH', command);
-            ran = false;
-            const value = dispatcher.execute(command, payload);
-            if (!ran) throw new Rejected('COMMAND_REJECTED', command);
+            const outcome = dispatcher.executeInBatch(command, payload);
+            if (!outcome) throw new Rejected('COMMAND_REJECTED', command);
+            for (const id of outcome.affected) affected.add(id);
+            const { value } = outcome;
             if (ref !== undefined) refs.set(ref, value);
             data.push(value);
             step++;
@@ -232,7 +228,6 @@ export class ProgrammaticCommands extends CommandRegistry {
             if (!this.existing.has(id) && document.hasBlock(id)) createdBlocks.push(id);
             if (this.existing.has(id) && !document.hasBlock(id)) removedBlocks.push(id);
           }
-          detach();
         },
         { context: structuredClone({ ...options, source: options.source ?? 'api' }) },
       );
@@ -262,8 +257,6 @@ export class ProgrammaticCommands extends CommandRegistry {
       this.events?.emit({ ...detail, type: 'transaction:rolledBack' });
       this.events?.emit({ ...detail, type: 'command:failed' });
       return { success: false, errors };
-    } finally {
-      detach();
     }
   }
 }
