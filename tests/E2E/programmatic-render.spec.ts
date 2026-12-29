@@ -189,3 +189,29 @@ test('prints the selected page to PNG and PDF and validates headless SVG', async
   ).toBe('%PDF-');
   await expect(page.locator('.ib-page')).toHaveCount(1);
 });
+
+test('exports measured paragraph fragments without duplicating neighbouring pages', async ({
+  page,
+}) => {
+  await page.addScriptTag({ content: bundle });
+  const result = await page.evaluate(async () => {
+    const editor = new window.Inkbrick.ProgrammaticEditor();
+    const text = Array.from({ length: 240 }, (_, index) => 'word' + index).join(' ');
+    editor.semantic.document.append({ flavour: 'block:paragraph', content: [{ insert: text }] });
+    editor.layout.configure({
+      width: 320,
+      height: 240,
+      margins: { top: 24, left: 24, right: 24, bottom: 24 },
+    });
+    const measured = await editor.layout.measure();
+    const fragments: string[] = [];
+    for (const { id } of measured.pages) {
+      const html = await editor.render.render({ format: 'html', pageId: id });
+      const doc = new DOMParser().parseFromString(String(html.data), 'text/html');
+      fragments.push(Array.from(doc.querySelectorAll('p'), (p) => p.textContent).join(''));
+    }
+    return { text, fragments };
+  });
+  expect(result.fragments.length).toBeGreaterThan(2);
+  expect(result.fragments.join('')).toBe(result.text);
+});

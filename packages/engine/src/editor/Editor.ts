@@ -167,7 +167,9 @@ export class Editor {
       try {
         this.dispose();
       } catch (cleanup) {
-        throw new AggregateError([error, cleanup], 'Feature setup and cleanup failed');
+        throw new AggregateError([error, cleanup], 'Feature setup and cleanup failed', {
+          cause: cleanup,
+        });
       }
       throw error;
     }
