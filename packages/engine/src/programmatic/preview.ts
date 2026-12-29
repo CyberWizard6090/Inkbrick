@@ -58,7 +58,24 @@ export class Preview {
     try {
       const implementations: unknown[] = [];
       if ('operations' in input) {
+        if (!editor.commands.withinLimit(input.operations.length)) {
+          result.diagnostics.push({
+            severity: 'error',
+            code: 'BATCH_LIMIT',
+            message: 'Policy operation limit exceeded',
+          });
+          return result;
+        }
         for (const { command } of input.operations) {
+          if (!editor.commands.permits(command)) {
+            result.diagnostics.push({
+              severity: 'error',
+              code: 'COMMAND_DENIED',
+              message: command,
+              commandId: command,
+            });
+            return result;
+          }
           if (!editor.commands.describe(command)?.capabilities.supportsPreview) {
             result.diagnostics.push({
               severity: 'error',

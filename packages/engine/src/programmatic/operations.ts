@@ -25,6 +25,11 @@ export interface BatchOperation {
 }
 export type { OperationContext };
 export type ExecutionOptions = Partial<OperationContext>;
+export interface CommandPolicy {
+  readonly allow?: readonly string[];
+  readonly deny?: readonly string[];
+  readonly maxOperations?: number;
+}
 export interface BatchOptions extends ExecutionOptions {
   maxOperations?: number;
 }
@@ -86,6 +91,25 @@ export class ProgrammaticCommands extends CommandRegistry {
     if (had)
       this.events?.emit({ type: 'capabilities:changed', revision: this.query.getRevision() });
   }
+  private readonly unsubscribe: () => void;
+  private readonly policy: CommandPolicy;
+
+  dispose() {
+    this.unsubscribe();
+    this.existing.clear();
+  }
+
+  permits(command: string) {
+    return (
+      !this.policy.deny?.includes(command) &&
+      (this.policy.allow === undefined || this.policy.allow.includes(command))
+    );
+  }
+
+  withinLimit(length: number) {
+    return this.policy.maxOperations === undefined || length <= this.policy.maxOperations;
+  }
+
   private readonly existing: Set<string>;
   private reject(code: string, message: string, options: ExecutionOptions): OperationResult<never> {
     const errors: OperationDiagnostic[] = [{ code, message, severity: 'error' }];
@@ -101,10 +125,17 @@ export class ProgrammaticCommands extends CommandRegistry {
     private readonly editor: Editor,
     private readonly query = new DocumentQuery(editor),
     private readonly events?: import('./events').EditorEvents,
+    policy: CommandPolicy = {},
   ) {
     super(editor.dispatcher);
+    this.policy = structuredClone(policy);
+    if (
+      policy.maxOperations !== undefined &&
+      (!Number.isSafeInteger(policy.maxOperations) || policy.maxOperations < 1)
+    )
+      throw new RangeError('Invalid policy operation limit');
     this.existing = new Set(Object.keys(editor.document.dump()));
-    editor.store.subscribeChanges((ids) => {
+    this.unsubscribe = editor.store.subscribeChanges((ids) => {
       for (const id of ids) {
         if (editor.document.hasBlock(id)) this.existing.add(id);
         else this.existing.delete(id);
@@ -115,7 +146,10 @@ export class ProgrammaticCommands extends CommandRegistry {
   canExecute(command: string, payload: unknown): boolean {
     const caps = this.capabilitiesOf(command);
     return (
-      !caps?.requiresDOM && caps?.supportsHeadless !== false && this.editor.can(command, payload)
+      this.permits(command) &&
+      !caps?.requiresDOM &&
+      caps?.supportsHeadless !== false &&
+      this.editor.can(command, payload)
     );
   }
 
@@ -163,7 +197,12 @@ export class ProgrammaticCommands extends CommandRegistry {
     options: BatchOptions = {},
   ): OperationResult<unknown[]> {
     const max = options.maxOperations ?? 100;
-    if (!Number.isSafeInteger(max) || max < 1 || operations.length > max)
+    if (
+      !Number.isSafeInteger(max) ||
+      max < 1 ||
+      operations.length > max ||
+      !this.withinLimit(operations.length)
+    )
       return this.reject('BATCH_LIMIT', 'Invalid or exceeded operation limit', options);
     return this.applyOperations(operations, true, options);
   }
@@ -194,6 +233,7 @@ export class ProgrammaticCommands extends CommandRegistry {
         () => {
           for (const operation of operations) {
             const { command, ref } = operation;
+            if (!this.permits(command)) throw new Rejected('COMMAND_DENIED', command);
             if (ref !== undefined && (!namePattern.test(ref) || refs.has(ref)))
               throw new Rejected('INVALID_REF', 'Invalid or duplicate reference');
             const payload = batch ? resolve(operation.payload, refs) : operation.payload;

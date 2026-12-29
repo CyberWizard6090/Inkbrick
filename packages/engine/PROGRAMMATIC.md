@@ -157,3 +157,27 @@ undoable update. Passing undefined requests a reset. Invalid or stale selections
 Call `editor.dispose()` when permanently discarding an editor. Feature teardown runs in
 reverse order, including for a partially initialized feature whose setup throws. The
 hook must tolerate partial setup. Speculative preview editors never run lifecycle hooks.
+
+## Host integrations
+
+`new ProgrammaticEditor({ commandPolicy: { allow, deny, maxOperations } })` limits the
+programmatic commands, semantic helpers and operation previews. Deny takes precedence.
+Per-call batch options cannot raise the host limit. This is not authorization. Keep
+the editor, raw dispatcher, trusted patch API and storage credentials in the host.
+Only expose selected operations and enforce document access on the server.
+
+Use `editor.integrations.registerCodec(id, { encode, decode })` for text formats.
+Encoding receives a detached snapshot. Decoding validates and migrates a separate
+document and never replaces the live editor. Registration returns a cleanup function.
+
+Register a reader per block flavour with `registerReferences(flavour, read)`. Readers
+return local or external block references and resource IDs from detached blocks.
+`references()` flags unresolved local IDs. The host resolves external documents.
+Use `resources.use(provider)` and `preload()` to cache the referenced resource URLs.
+Use `resources.release(id)` to cancel or refresh. The host controls access, URL
+validation, expiry and storage. This does not rewrite existing image source fields.
+
+`editor.integrations.connect(transport)` subscribes to trusted ordered patches and
+returns a disconnect function. Incoming updates bypass local history and are not
+echoed. The host owns authentication, delivery, retries and conflict resolution.
+Dispose the editor to disconnect and cancel pending resource requests.

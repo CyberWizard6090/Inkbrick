@@ -176,3 +176,9 @@ export * from './programmatic/render';
 export type { MeasurementPage } from './programmatic/measure';
 
 export type { PropertyDescriptor, PropertyRegistry } from './properties';
+export type {
+  BlockReference,
+  DocumentCodec,
+  PatchTransport,
+  ResourceProvider,
+} from './programmatic/integrations';

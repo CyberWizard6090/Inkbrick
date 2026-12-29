@@ -31,10 +31,17 @@ export interface EditorEvent {
 type Listener = (event: EditorEvent) => void;
 
 export class EditorEvents {
+  private readonly detachStore: () => void;
+  private readonly detachCommands: () => void;
+  dispose() {
+    this.detachStore();
+    this.detachCommands();
+    this.listeners.clear();
+  }
   private listeners = new Map<EditorEventName, Set<Listener>>();
   constructor(private readonly editor: ProgrammaticEditor) {
     const known = new Map<string, BaseBlock>(Object.entries(editor.document.dump()));
-    editor.store.subscribeChanges((ids, info) => {
+    this.detachStore = editor.store.subscribeChanges((ids, info) => {
       const detail = { ...info, blockIds: ids, revision: editor.revision.get() };
       const changes: EditorEvent[] = [];
       const moved = new Set<string>();
@@ -70,7 +77,7 @@ export class EditorEvents {
       this.emit({ ...detail, type: 'document:changed' });
       this.emit({ ...detail, type: 'revision:changed' });
     });
-    editor.subscribeCommands((command) =>
+    this.detachCommands = editor.subscribeCommands((command) =>
       this.emit({
         type: 'command:executed',
         revision: editor.revision.get(),

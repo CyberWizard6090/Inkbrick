@@ -1,3 +1,4 @@
+import { DocumentIntegrations } from './integrations';
 import { LayoutAPI } from './layout';
 import { RenderAPI } from './render';
 import { semantic } from './semantic';
@@ -26,6 +27,7 @@ import {
 /** Opt-in entry point for integrations, keeping discovery out of the default editor bundle. */
 export class ProgrammaticEditor extends Editor {
   declare readonly schema: SchemaRegistry & SchemaIntrospection;
+  readonly integrations = new DocumentIntegrations(this);
   readonly diff = new DocumentDiff();
   readonly preview: Preview;
   readonly patch: Preview['patch'];
@@ -42,14 +44,16 @@ export class ProgrammaticEditor extends Editor {
   };
   readonly features: ManifestRegistry<FeatureManifest>;
   readonly capabilities: ManifestRegistry<CapabilityDescriptor>;
-  constructor(options: EditorOptions = {}) {
+  constructor(
+    options: EditorOptions & { commandPolicy?: import('./operations').CommandPolicy } = {},
+  ) {
     super(options);
     withSchemaIntrospection(this.schema);
     this.query = new DocumentQuery(this);
     this.layout = new LayoutAPI(this.query);
     this.render = new RenderAPI(this.query, this.layout);
     this.events = new EditorEvents(this);
-    this.commands = new ProgrammaticCommands(this, this.query, this.events);
+    this.commands = new ProgrammaticCommands(this, this.query, this.events, options.commandPolicy);
     const installed = resolveFeatures(options.features ?? [], options.blocks ?? []).features;
     this.preview = new Preview(this, installed);
     this.patch = this.preview.patch;
@@ -57,6 +61,16 @@ export class ProgrammaticEditor extends Editor {
     this.features = features;
     this.capabilities = capabilities;
     this.semantic = semantic(this);
+  }
+
+  override dispose() {
+    try {
+      this.events?.dispose();
+      this.commands?.dispose();
+      this.integrations?.dispose();
+    } finally {
+      super.dispose();
+    }
   }
 
   describe() {
