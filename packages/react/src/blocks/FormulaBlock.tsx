@@ -30,16 +30,14 @@ export function FormulaBlock({ block, editor, selected, readOnly }: BlockViewPro
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const host = useRef<HTMLDivElement>(null);
-  const [renderedLabel, setRenderedLabel] = useState('');
   const labelFormula = useCallback(() => {
     // A MathML subtree does not reliably supply an accessible button name.
-    // Include the visible expression, falling back to LaTeX for SVG renderers.
-    setRenderedLabel(
-      host.current
-        ?.querySelector('.formula-display [data-inkbrick-part="formula-render"]')
-        ?.textContent?.trim() ?? '',
-    );
-  }, []);
+    // Sync it with the renderer's DOM update without scheduling a second render.
+    if (readOnly) return;
+    const display = host.current?.querySelector('.formula-display');
+    const text = display?.querySelector('[data-inkbrick-part="formula-render"]')?.textContent;
+    display?.setAttribute('aria-label', text?.trim() || latex);
+  }, [latex, readOnly]);
   const restoreFocus = useRef(false);
   const modal = useRef<HTMLDialogElement>(null);
   const insertSnippet = useSnippetInsert(field, draft, setDraft);
@@ -202,7 +200,7 @@ export function FormulaBlock({ block, editor, selected, readOnly }: BlockViewPro
           className="formula-display"
           data-inkbrick-part="formula-display"
           role={readOnly ? undefined : 'button'}
-          aria-label={readOnly ? undefined : renderedLabel || latex}
+          aria-label={readOnly ? undefined : latex}
           tabIndex={readOnly ? undefined : 0}
           onClick={selectFormula}
           onKeyDown={(event) => {

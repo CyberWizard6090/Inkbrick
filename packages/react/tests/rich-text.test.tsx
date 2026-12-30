@@ -288,7 +288,7 @@ describe('FormulaBlock', () => {
     ).toBe('formula');
   });
 
-  it('commits the draft to props on Apply and cancels on Escape', () => {
+  it('commits the draft to props on Apply and cancels on Escape', async () => {
     const { renderer } = fakeRenderer();
     const { editor, first } = formulaEditor('a');
     const { container } = mount(editor, { formulaRenderer: renderer });
@@ -306,6 +306,9 @@ describe('FormulaBlock', () => {
     fireEvent.change(field(), { target: { value: 'c^2' } });
     fireEvent.click(container.querySelector('dialog [data-primary]')!);
     expect(editor.document.getBlock(first)!.props.latex).toBe('c^2');
+    await waitFor(() => {
+      expect(container.querySelector('.formula-display')?.getAttribute('aria-label')).toBe('«c^2»');
+    });
   });
 
   it('an empty block opens straight into the editor; read-only shows no editor', () => {
