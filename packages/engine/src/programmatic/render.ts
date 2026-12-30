@@ -121,19 +121,21 @@ async function output(
   return wrap(format, layout, styles(s) + math, contents);
 }
 export class RenderAPI {
-  private readonly renderers = new Map<RenderFormat, DocumentRenderer>();
+  private readonly renderers = new Map<RenderFormat, { renderer: DocumentRenderer }[]>();
   constructor(
     private readonly query: DocumentQuery,
     private readonly layout: LayoutAPI,
   ) {}
   register(format: RenderFormat, renderer: DocumentRenderer) {
-    const old = this.renderers.get(format);
-    this.renderers.set(format, renderer);
+    const entries = this.renderers.get(format) ?? [];
+    const entry = { renderer };
+    entries.push(entry);
+    this.renderers.set(format, entries);
     return () => {
-      if (this.renderers.get(format) === renderer) {
-        if (old) this.renderers.set(format, old);
-        else this.renderers.delete(format);
-      }
+      const index = entries.indexOf(entry);
+      if (index < 0) return;
+      entries.splice(index, 1);
+      if (!entries.length) this.renderers.delete(format);
     };
   }
   formats() {
@@ -141,7 +143,7 @@ export class RenderAPI {
   }
   async render(options: RenderOptions, page?: MeasurementPage): Promise<RenderResult> {
     const { format, pageId } = options;
-    const custom = this.renderers.get(format);
+    const custom = this.renderers.get(format)?.at(-1)?.renderer;
     if (custom)
       return custom.render(this.query.getDocument(), {
         ...options,

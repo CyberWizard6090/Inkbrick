@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import { ALIGNMENTS, COLOR_NAMES, isColorName } from '@inkbrick/document';
@@ -48,7 +48,7 @@ export function DefaultToolbar({
   const [turnOpen, setTurnOpen] = useState(false);
   const { sheet, inset } = useSheet();
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!linkOpen) return;
 
     setValue(formats.link ?? '');

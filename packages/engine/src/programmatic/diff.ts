@@ -7,6 +7,7 @@ export type ChangeType =
   | 'BlockMoved'
   | 'BlockConverted'
   | 'PropsChanged'
+  | 'MetadataChanged'
   | 'TextChanged'
   | 'FormattingChanged'
   | 'ChildrenChanged';
@@ -35,6 +36,7 @@ export class DocumentDiff {
       if (before.parentId !== after.parentId) types.push('BlockMoved');
       if (before.flavour !== after.flavour) types.push('BlockConverted');
       if (JSON.stringify(before.props) !== JSON.stringify(after.props)) types.push('PropsChanged');
+      if (JSON.stringify(before.meta) !== JSON.stringify(after.meta)) types.push('MetadataChanged');
       const sameText = text(before) === text(after);
       if (!sameText) types.push('TextChanged');
       if (
@@ -48,9 +50,14 @@ export class DocumentDiff {
     return structuredClone(types.map((type) => ({ type, blockId: id, before, after })));
   }
   compare(before: DocumentSnapshot, after: DocumentSnapshot) {
+    // History deliberately ignores metadata, but a patch review must report it.
     const { added, removed, changed, reordered } = compareSnapshots(before, after);
+    const ids = new Set([...added, ...removed, ...changed, ...reordered]);
+    for (const [id, block] of Object.entries(after.blocks)) {
+      if (JSON.stringify(before.blocks[id]?.meta) !== JSON.stringify(block.meta)) ids.add(id);
+    }
     return this.compareAffected(
-      [...added, ...removed, ...changed, ...reordered],
+      [...ids],
       (id) => before.blocks[id],
       (id) => after.blocks[id],
     );

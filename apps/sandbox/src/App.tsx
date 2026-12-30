@@ -76,6 +76,40 @@ const demoImages: ImageOptions = {
 
 const firstNote = (editor: Editor) => editor.document.getBlock(editor.document.rootId)!.children[0];
 
+// A split changes the note's children even when its table of contents stays
+// untouched. Track only affected blocks after the initial scan of the note.
+function inlineContents(editor: Editor) {
+  const { store } = editor;
+  const find = () => {
+    const note = firstNote(editor);
+    return new Set(
+      store.getBlock(note)?.children.filter((id) => store.getBlock(id)?.flavour === 'block:toc'),
+    );
+  };
+  let ids = find();
+  return {
+    getSnapshot: () => ids.size > 0,
+    subscribe(notify: () => void) {
+      let note = firstNote(editor);
+      ids = find();
+      return store.subscribeChanges((changed) => {
+        const current = firstNote(editor);
+        if (note !== current) {
+          note = current;
+          ids = find();
+        } else {
+          for (const id of changed) {
+            const block = store.getBlock(id);
+            if (block?.flavour === 'block:toc' && block.parentId === note) ids.add(id);
+            else ids.delete(id);
+          }
+        }
+        notify();
+      });
+    },
+  };
+}
+
 function sampleImage(): string {
   const canvas = document.createElement('canvas');
 
@@ -247,6 +281,7 @@ function loadSample(editor: Editor): void {
   after = table.id;
 
   add('block:toc');
+  add('block:toggle', { open: true }, ['Details']);
 
   // Сноска: ссылка в тексте и её текст внизу заметки (следующие блоки вставляются выше неё).
   const sentence = 'A sentence with a footnote.';
@@ -342,17 +377,8 @@ export function App({ initial }: { initial: RestoredEditor }) {
     initial.notice ? { value: initial.notice } : null,
   );
   const fileInput = useRef<HTMLInputElement>(null);
-  const subscribe = useMemo(
-    () => (notify: () => void) => editor.store.subscribeBlock(firstNote(editor), notify),
-    [editor],
-  );
-  const inlineToc = useSyncExternalStore(
-    subscribe,
-    () =>
-      editor.document
-        .getBlock(firstNote(editor))
-        ?.children.some((id) => editor.store.getBlock(id)?.flavour === 'block:toc') ?? false,
-  );
+  const contents = useMemo(() => inlineContents(editor), [editor]);
+  const inlineToc = useSyncExternalStore(contents.subscribe, contents.getSnapshot);
   const [tocEnabled, setTocEnabled] = useState(
     () => !!tocPanelSide && (tocParam !== null || localStorage.getItem('inkbrick.toc') !== 'off'),
   );

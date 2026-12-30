@@ -25,8 +25,10 @@ undo/redo, a schema with validation and migrations, and a fully replaceable UI.
   blocks with controllers (`defineBlock`), style through stable `data-inkbrick-*` attributes, CSS layers and design
   tokens (light/dark), translate the UI (en, ru, or your own dictionaries).
 - **Scale and quality:** linear algorithms (100 000 blocks load in ~1 s), an optional virtual renderer for huge
-  documents, ~61 KB gzip for the React editor (formulas, code highlighting and rare menus load on demand), no `eval`, strict input validation, accessibility checked with axe,
+  documents, ~63 KB gzip for the React editor (formulas, code highlighting and rare menus load on demand), no `eval`, strict input validation, accessibility checked with axe,
   end-to-end tests in Chromium, Firefox and WebKit.
+- **[Programmatic editing](packages/engine/PROGRAMMATIC.md)** in Node and the browser with document queries,
+  validated command batches, change previews and revision checks.
 
 ## Install
 

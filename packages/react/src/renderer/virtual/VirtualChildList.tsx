@@ -200,15 +200,17 @@ export function VirtualChildList({
 
       return height;
     };
-    const sizes = new Float64Array(ids.length);
     const previous = sizesCache.current;
+    if (previous?.ids === ids && previous.foldVersion === foldVersion && !remeasured.current.size)
+      return previous.offsets;
+    const sizes = new Float64Array(ids.length);
     // С какого места высоты могли измениться: до него суммы берутся из прошлого расчёта.
     let firstChanged = 0;
 
     if (previous && previous.foldVersion === foldVersion) {
       const old = previous.ids;
       const shared = Math.min(old.length, ids.length);
-      let start = 0;
+      let start = old === ids ? shared : 0;
       let end = 0;
 
       while (start < shared && old[start] === ids[start]) start++;

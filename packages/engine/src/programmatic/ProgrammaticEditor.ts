@@ -48,19 +48,35 @@ export class ProgrammaticEditor extends Editor {
     options: EditorOptions & { commandPolicy?: import('./operations').CommandPolicy } = {},
   ) {
     super(options);
-    withSchemaIntrospection(this.schema);
-    this.query = new DocumentQuery(this);
-    this.layout = new LayoutAPI(this.query);
-    this.render = new RenderAPI(this.query, this.layout);
-    this.events = new EditorEvents(this);
-    this.commands = new ProgrammaticCommands(this, this.query, this.events, options.commandPolicy);
-    const installed = resolveFeatures(options.features ?? [], options.blocks ?? []).features;
-    this.preview = new Preview(this, installed);
-    this.patch = this.preview.patch;
-    const { features, capabilities } = registries(this, installed);
-    this.features = features;
-    this.capabilities = capabilities;
-    this.semantic = semantic(this);
+    try {
+      withSchemaIntrospection(this.schema);
+      this.query = new DocumentQuery(this);
+      this.layout = new LayoutAPI(this.query);
+      this.render = new RenderAPI(this.query, this.layout);
+      this.events = new EditorEvents(this);
+      this.commands = new ProgrammaticCommands(
+        this,
+        this.query,
+        this.events,
+        options.commandPolicy,
+      );
+      const installed = resolveFeatures(options.features ?? [], options.blocks ?? []).features;
+      this.preview = new Preview(this, installed);
+      this.patch = this.preview.patch;
+      const { features, capabilities } = registries(this, installed);
+      this.features = features;
+      this.capabilities = capabilities;
+      this.semantic = semantic(this);
+    } catch (error) {
+      try {
+        this.dispose();
+      } catch (cleanup) {
+        throw new AggregateError([error, cleanup], 'Editor initialization and cleanup failed', {
+          cause: cleanup,
+        });
+      }
+      throw error;
+    }
   }
 
   override dispose() {

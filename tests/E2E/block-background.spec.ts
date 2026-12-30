@@ -188,6 +188,7 @@ test.describe('Block background', () => {
     await expect(block(page, 1)).toHaveAttribute('data-background', 'custom');
     await expect(block(page, 1)).toHaveCSS('--inkbrick-block-background', '#12ab34');
     await expect(block(page, 1)).toHaveCSS('background-color', 'rgb(18, 171, 52)');
+    await expect(block(page, 1)).toHaveCSS('color', 'rgb(0, 0, 0)');
     await expect(page.locator(menu)).toBeHidden();
 
     const stored = await page.evaluate(() => {

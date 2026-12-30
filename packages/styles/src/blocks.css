@@ -2272,14 +2272,16 @@
     color: var(--inkbrick-cell-text-dark);
   }
 
-  /* Свой цвет фона (`#rrggbb` из выбора «Свой цвет…»): разбавлен так же, как оттенок из палитры. */
+  /* Keep the selected fill intact and choose contrasting default ink. */
   :where([data-background='custom']) {
     background-color: var(--inkbrick-block-background);
+    color: var(--inkbrick-block-text, inherit);
   }
 
   /* Свой цвет с прозрачностью (`#rrggbbaa`): прозрачность уже выбрана, цвет рисуется как есть. */
   :where([data-background='custom-alpha']) {
     background-color: var(--inkbrick-block-background);
+    color: var(--inkbrick-block-text, inherit);
   }
 
   /* Свой цвет ячейки таблицы — ровно тот, что выбран; цвет текста по контрасту ставит сама ячейка. */

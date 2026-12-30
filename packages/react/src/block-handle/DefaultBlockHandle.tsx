@@ -34,9 +34,10 @@ export function DefaultBlockHandle({
   const rootLeft = root?.getBoundingClientRect().left ?? 0;
   const edge = outside ? 2 : Math.max(2, Math.round(rootLeft - OVERFLOW));
   const table = editor.store.getBlock(blockId)?.flavour === 'block:table';
-  const left = (outside ? rootLeft : position.x) - HANDLE_WIDTH - HANDLE_GAP;
-  const compact = left < edge;
   const parentId = editor.store.getBlock(blockId)?.parentId;
+  const inColumn = !!parentId && editor.store.getBlock(parentId)?.flavour === 'block:column';
+  const left = (outside && !inColumn ? rootLeft : position.x) - HANDLE_WIDTH - HANDLE_GAP;
+  const compact = left < edge;
   const lifted = compact && table;
 
   return (
@@ -48,9 +49,7 @@ export function DefaultBlockHandle({
       data-inkbrick-block-ui
       // Слева от текста нет места (узкий экран): ручка ложится поверх текста отдельной плашкой.
       data-compact={compact || undefined}
-      data-column={
-        (parentId && editor.store.getBlock(parentId)?.flavour === 'block:column') || undefined
-      }
+      data-column={inColumn || undefined}
       style={{
         left: Math.max(edge, left),
         top: lifted ? position.y - TABLE_LIFT : position.y,

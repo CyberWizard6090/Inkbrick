@@ -58,6 +58,15 @@ export function useBlockHandles(ref: RefObject<HTMLElement | null>, enabled: boo
 
     const showAt = (event: PointerEvent) => {
       if (towardHandle(event)) return;
+      // Do not materialize a button underneath a press starting in the
+      // selection gutter. An existing handle remains reachable from its row.
+      if (
+        event.clientX < root.getBoundingClientRect().left &&
+        getComputedStyle(root).getPropertyValue('--inkbrick-handle-outside').trim() === '1'
+      ) {
+        view.blocks.setHover(null);
+        return;
+      }
 
       const probe = probePoint(view, event.clientX, event.clientY);
 

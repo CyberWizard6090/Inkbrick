@@ -30,6 +30,16 @@ export function FormulaBlock({ block, editor, selected, readOnly }: BlockViewPro
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const host = useRef<HTMLDivElement>(null);
+  const [renderedLabel, setRenderedLabel] = useState('');
+  const labelFormula = useCallback(() => {
+    // A MathML subtree does not reliably supply an accessible button name.
+    // Include the visible expression, falling back to LaTeX for SVG renderers.
+    setRenderedLabel(
+      host.current
+        ?.querySelector('.formula-display [data-inkbrick-part="formula-render"]')
+        ?.textContent?.trim() ?? '',
+    );
+  }, []);
   const restoreFocus = useRef(false);
   const modal = useRef<HTMLDialogElement>(null);
   const insertSnippet = useSnippetInsert(field, draft, setDraft);
@@ -192,6 +202,7 @@ export function FormulaBlock({ block, editor, selected, readOnly }: BlockViewPro
           className="formula-display"
           data-inkbrick-part="formula-display"
           role={readOnly ? undefined : 'button'}
+          aria-label={readOnly ? undefined : renderedLabel || latex}
           tabIndex={readOnly ? undefined : 0}
           onClick={selectFormula}
           onKeyDown={(event) => {
@@ -202,7 +213,7 @@ export function FormulaBlock({ block, editor, selected, readOnly }: BlockViewPro
             }
           }}
         >
-          <FormulaView latex={latex} display showError />
+          <FormulaView latex={latex} display showError onSettled={labelFormula} />
         </div>
       )}
     </div>

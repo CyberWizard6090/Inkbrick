@@ -561,7 +561,7 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
   const pillHalf = coarse ? 8 : 5;
   const markerHalf = 5;
   const rowAxis = pillHalf + 4;
-  const rowInsertGap = rowAxis + markerHalf;
+  const rowInsertGap = Math.max(rowAxis, coarse ? 19 : 15) + markerHalf;
   // Keep the first two insertion targets separate even when one expands on hover.
   const columnAxis = pillHalf + 2;
   const columnInsertRise = columnAxis + markerHalf;

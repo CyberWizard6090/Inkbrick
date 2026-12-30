@@ -156,7 +156,8 @@ export class DocumentQuery {
     return { items, revision, hasMore: false };
   }
   getDocument() {
-    return structuredClone(this.editor.serialize());
+    // serializeDocument already returns a detached snapshot.
+    return this.editor.serialize();
   }
   getText() {
     return toPlainText(this.editor.document, { schema: this.editor.schema });

@@ -9,6 +9,99 @@ function setup() {
   return { editor, op, parentId, blockId };
 }
 describe('operation context and preview', () => {
+  it('rejects invalid text positions consistently and rolls back a partially applied batch', () => {
+    const { editor, op, blockId } = setup();
+    const before = editor.serialize();
+    const invalid = { ...op, payload: { ...op.payload, from: 50, to: 51 } };
+    expect(editor.diagnostics.validateCommand(invalid)).toMatchObject([
+      { code: 'INVALID_RANGE', path: ['from'] },
+    ]);
+    expect(editor.commands.canExecute(invalid.command, invalid.payload)).toBe(false);
+    expect(editor.preview.execute([invalid])).toMatchObject({
+      valid: false,
+      diagnostics: [{ code: 'INVALID_RANGE' }],
+    });
+    expect(editor.commands.execute('replaceText', invalid.payload)).toMatchObject({
+      success: false,
+      errors: [{ code: 'INVALID_RANGE' }],
+    });
+    expect(editor.commands.batch([op, invalid])).toMatchObject({
+      success: false,
+      errors: [{ code: 'INVALID_RANGE', step: 1 }],
+    });
+    const point = { blockId, offset: 3 };
+    const insert = { command: 'insertText', payload: { text: '!', selection: { anchor: point } } };
+    expect(editor.preview.execute([insert]).valid).toBe(false);
+    expect(
+      editor.commands.execute('deleteRange', { from: { blockId, offset: 0 }, to: point }).success,
+    ).toBe(false);
+    expect(editor.commands.execute('splitBlock', point).success).toBe(false);
+    expect(editor.serialize()).toEqual(before);
+    expect(editor.canUndo).toBe(false);
+    expect(editor.commands.batch([op, insert]).success).toBe(true);
+    expect(editor.query.getText()).toContain('abc!');
+  });
+
+  it('previews metadata-only remote patches before applying them', () => {
+    const { editor, blockId } = setup();
+    const block = editor.query.getBlock(blockId)!;
+    const before = editor.serialize();
+    const meta = { createdAt: 1, updatedAt: 2, updatedBy: 'review' };
+    const preview = editor.patch.preview({ blocks: { [blockId]: { ...block, meta } } });
+    expect(preview).toMatchObject({
+      valid: true,
+      affectedBlocks: [blockId],
+      changes: [{ type: 'MetadataChanged', blockId, after: { meta } }],
+    });
+    expect(editor.serialize()).toEqual(before);
+    expect(editor.preview.apply(preview).success).toBe(true);
+    expect(editor.diff.compare(before, editor.serialize())).toMatchObject([
+      { type: 'MetadataChanged', blockId },
+    ]);
+  });
+
+  it('unwinds installed features on configuration failure', () => {
+    const teardown = vi.fn();
+    expect(
+      () =>
+        new ProgrammaticEditor({
+          features: [{ name: 'fixture', teardown }],
+          commandPolicy: { maxOperations: 0 },
+        }),
+    ).toThrow(/operation limit/);
+    expect(teardown).toHaveBeenCalledOnce();
+  });
+
+  it('removes renderer registrations independently in either order', async () => {
+    const { editor } = setup();
+    const renderer = {
+      render: async () => ({ format: 'png' as const, mimeType: 'image/png', data: 'original' }),
+    };
+    const removeA = editor.render.register('png', renderer);
+    const removeB = editor.render.register('png', renderer);
+    removeA();
+    expect((await editor.render.render({ format: 'png' })).data).toBe('original');
+    removeB();
+    const removeC = editor.render.register('png', renderer);
+    removeB();
+    expect(editor.render.formats()).toContain('png');
+    removeC();
+    expect(editor.render.formats()).not.toContain('png');
+  });
+
+  it('bounds block reads for a caret and a backwards range inside one paragraph', () => {
+    const { editor, op, blockId } = setup();
+    editor.commands.batch([op]);
+    const start = { blockId, offset: 0 },
+      end = { blockId, offset: 3 };
+    const reads = vi.spyOn(editor.document, 'getBlock');
+    editor.formatsAt(start, start);
+    editor.formatsAt(end, start);
+    expect(reads.mock.calls.every(([id]) => id === blockId)).toBe(true);
+    expect(reads.mock.calls.length).toBeLessThanOrEqual(4);
+    reads.mockRestore();
+  });
+
   it('publishes the finished undo stack before a synchronous subscriber edits', () => {
     const { editor, op, blockId } = setup();
     editor.commands.batch([op]);

@@ -15,6 +15,11 @@ export interface Diagnostic {
   suggestedFix?: string;
 }
 
+export function validationCode(code: string) {
+  if (code === 'UNKNOWN_COMMAND') return 'INVALID_COMMAND';
+  return code === 'INVALID_RANGE' ? code : 'INVALID_PAYLOAD';
+}
+
 export class Diagnostics {
   constructor(private readonly editor: ProgrammaticEditor) {}
   validatePatch(patch: DocumentPatch) {
@@ -24,7 +29,7 @@ export class Diagnostics {
     const check = this.editor.commands.validate(command, payload);
     if (!check.ok)
       return check.errors.map((error) => ({
-        code: error.code === 'UNKNOWN_COMMAND' ? 'INVALID_COMMAND' : 'INVALID_PAYLOAD',
+        code: validationCode(error.code),
         severity: 'error',
         commandId: command,
         message: error.message,
@@ -64,13 +69,6 @@ export class Diagnostics {
         if (!this.editor.schema.validateProps(p.flavour, p.props ?? {}).success)
           return fail('INVALID_BLOCK_PROPS', 'Invalid initial properties');
       }
-      if (
-        block &&
-        [p.from, p.to, p.offset].some(
-          (n) => typeof n === 'number' && n > this.editor.engine.inline.length(block.content),
-        )
-      )
-        return fail('INVALID_RANGE', 'Offset exceeds block length');
     }
     return this.editor.commands.canExecute(command, payload)
       ? []

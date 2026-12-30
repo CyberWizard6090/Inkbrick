@@ -86,17 +86,21 @@ export function SourceSwitch({ onConvert }: { onConvert: () => void }) {
   const scroll = useRef<{ blocks?: number; source?: number }>({});
   const restore = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
+    if (!source.active) return;
     const apply = restore.current;
     restore.current = null;
-    if (!apply) return;
-    // Установить выделение до первого ввода в исходнике.
-    if (source.active) {
+    apply?.();
+  }, [source.active]);
+  useEffect(() => {
+    if (source.active || !restore.current) return;
+    // StrictMode remounts the editable children and replaces their text nodes
+    // after layout effects. Wait for that commit, without waiting a whole frame.
+    const apply = restore.current;
+    queueMicrotask(() => {
+      if (restore.current !== apply) return;
+      restore.current = null;
       apply();
-      return;
-    }
-    // Дождаться повторной регистрации DOM-блоков в React StrictMode.
-    const frame = requestAnimationFrame(apply);
-    return () => cancelAnimationFrame(frame);
+    });
   }, [source.active]);
   const readOnly = useReadOnly();
   const convert = async () => {

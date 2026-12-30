@@ -24,6 +24,7 @@
 
 ## Документация
 
+- [Программное редактирование, проверка и предпросмотр изменений](packages/engine/PROGRAMMATIC.md)
 - [Настройка UI и пользовательские блоки](docs/ui-customization.md)
 - [История изменений: undo/redo](docs/history.md)
 - [Выделение через несколько блоков](docs/selection.md)

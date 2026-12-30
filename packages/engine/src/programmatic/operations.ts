@@ -1,10 +1,10 @@
-import { CommandRegistry } from '../dispatcher/CommandRegistry';
+import { CommandRegistry, type CommandValidation } from '../dispatcher/CommandRegistry';
 import type { OperationContext } from '@inkbrick/store';
 import type { Editor } from '../editor/Editor';
 import { DocumentQuery } from './query';
 import type { CommandName, CommandPayload, CommandResult } from '../dispatcher/Intents';
 
-import type { Diagnostic } from './diagnostics';
+import { validationCode, type Diagnostic } from './diagnostics';
 export interface OperationDiagnostic extends Diagnostic {
   step?: number;
 }
@@ -94,6 +94,7 @@ export class ProgrammaticCommands extends CommandRegistry {
   private readonly policy: CommandPolicy;
 
   dispose() {
+    super.dispose();
     this.query.clearPagination();
   }
 
@@ -131,6 +132,61 @@ export class ProgrammaticCommands extends CommandRegistry {
       (!Number.isSafeInteger(policy.maxOperations) || policy.maxOperations < 1)
     )
       throw new RangeError('Invalid policy operation limit');
+  }
+
+  override validate(command: string, payload: unknown): CommandValidation {
+    const shape = super.validate(command, payload);
+    if (!shape.ok) return shape;
+    // Validate text offsets against the live transaction, after resolving any
+    // references. Numeric table row/column indices are not character offsets.
+    const p = payload as Record<string, unknown>;
+    const invalid = (id: unknown, offset: unknown) => {
+      if (typeof id !== 'string' || typeof offset !== 'number') return false;
+      const block = this.editor.document.getBlock(id);
+      return block && offset > this.editor.engine.inline.length(block.content);
+    };
+    const outOfBounds = (path: string[]): CommandValidation => ({
+      ok: false,
+      errors: [{ code: 'INVALID_RANGE', path, message: 'Offset exceeds block length' }],
+    });
+    switch (command) {
+      case 'replaceText':
+      case 'deleteText':
+      case 'toggleFormat':
+      case 'insertFormula':
+        for (const key of ['from', 'to']) if (invalid(p.blockId, p[key])) return outOfBounds([key]);
+        break;
+      case 'deleteBackward':
+      case 'splitBlock':
+      case 'convertBlock':
+      case 'morphBlock': {
+        const key = command === 'morphBlock' ? 'clearFromOffset' : 'offset';
+        if (invalid(p.blockId, p[key])) return outOfBounds([key]);
+        break;
+      }
+      case 'insertText':
+      case 'pasteFragment':
+      case 'deleteRange':
+      case 'toggleFormatRange':
+      case 'setInlineAttributes':
+      case 'setLineHeight':
+      case 'setAlign': {
+        const points =
+          command === 'insertText'
+            ? [['selection', 'anchor']]
+            : command === 'pasteFragment'
+              ? [['at']]
+              : [['from'], ['to']];
+        for (const path of points) {
+          const point = path.reduce<unknown>(
+            (obj, key) => (obj as Record<string, unknown>)?.[key],
+            payload,
+          ) as TextRange['start'];
+          if (invalid(point?.blockId, point?.offset)) return outOfBounds([...path, 'offset']);
+        }
+      }
+    }
+    return shape;
   }
 
   canExecute(command: string, payload: unknown): boolean {
@@ -229,7 +285,7 @@ export class ProgrammaticCommands extends CommandRegistry {
             if (!validation.ok) {
               errors = validation.errors.map((error) => ({
                 ...error,
-                code: error.code === 'UNKNOWN_COMMAND' ? 'INVALID_COMMAND' : 'INVALID_PAYLOAD',
+                code: validationCode(error.code),
                 details: { reason: error.code },
                 path: error.path.map(String),
                 severity: 'error',

@@ -59,6 +59,15 @@ export function orderRange(
   a: BlockPoint,
   b: BlockPoint,
 ): OrderedRange | undefined {
+  // The caret and most formatting ranges stay inside one block. Toolbar queries
+  // must not walk the document for each button on every keystroke.
+  if (a.blockId === b.blockId) {
+    const block = getBlock(a.blockId);
+    if (!block) return undefined;
+    return a.offset <= b.offset
+      ? { blocks: [block], from: a, to: b }
+      : { blocks: [block], from: b, to: a };
+  }
   const all = preorder(getBlock, rootId);
   const indexA = all.findIndex((block) => block.id === a.blockId);
   const indexB = all.findIndex((block) => block.id === b.blockId);
