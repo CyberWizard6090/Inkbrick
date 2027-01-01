@@ -27,9 +27,12 @@ test('typography survives selection changes, style transfer, undo and reload', a
   await text.nth(1).click();
   await page.keyboard.press('End');
   await page.keyboard.press('Shift+Home');
+  await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe('target');
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
   const link = page.locator('[data-inkbrick-part="link-form"] input');
+  await expect(link).toBeFocused();
   await link.fill('https://example.org/target');
+  await expect(link).toHaveValue('https://example.org/target');
   await link.press('Enter');
   await expect(text.nth(1).locator('a')).toHaveText('target');
   await page.getByTestId('paste-format').click();

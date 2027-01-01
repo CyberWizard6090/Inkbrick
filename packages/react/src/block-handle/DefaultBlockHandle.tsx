@@ -36,7 +36,9 @@ export function DefaultBlockHandle({
   const table = editor.store.getBlock(blockId)?.flavour === 'block:table';
   const parentId = editor.store.getBlock(blockId)?.parentId;
   const inColumn = !!parentId && editor.store.getBlock(parentId)?.flavour === 'block:column';
-  const left = (outside && !inColumn ? rootLeft : position.x) - HANDLE_WIDTH - HANDLE_GAP;
+  const group = inColumn && editor.store.getBlock(parentId)?.parentId;
+  const laterColumn = group && editor.store.getBlock(group)?.children[0] !== parentId;
+  const left = (outside && !laterColumn ? rootLeft : position.x) - HANDLE_WIDTH - HANDLE_GAP;
   const compact = left < edge;
   const lifted = compact && table;
 

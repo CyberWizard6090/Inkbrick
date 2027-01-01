@@ -76,7 +76,7 @@ export function DefaultToolbar({
   const submit = (event: FormEvent) => {
     event.preventDefault();
 
-    if (!onApplyLink(value)) setInvalid(true);
+    if (!onApplyLink(input.current?.value ?? value)) setInvalid(true);
   };
 
   const colorKind = panel === 'highlight' ? 'backgroundColor' : 'color';

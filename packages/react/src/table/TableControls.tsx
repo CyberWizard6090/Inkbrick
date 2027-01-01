@@ -560,8 +560,8 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const pillHalf = coarse ? 8 : 5;
   const markerHalf = 5;
-  const rowAxis = pillHalf + 4;
-  const rowInsertGap = Math.max(rowAxis, coarse ? 19 : 15) + markerHalf;
+  const rowAxis = coarse ? 19 : 15;
+  const rowInsertGap = rowAxis + markerHalf;
   // Keep the first two insertion targets separate even when one expands on hover.
   const columnAxis = pillHalf + 2;
   const columnInsertRise = columnAxis + markerHalf;

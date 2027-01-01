@@ -93,8 +93,17 @@ test.describe('Context menu appearance', () => {
       .locator(editable)
       .nth(7)
       .evaluate((el) =>
-        window.scrollBy(0, el.getBoundingClientRect().bottom - window.innerHeight + 48),
+        window.scrollBy({
+          top: el.getBoundingClientRect().bottom - window.innerHeight + 48,
+          behavior: 'instant',
+        }),
       );
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
     await rightClick(page, 7, 'end');
     await expect(page.locator(menu)).toBeVisible();
 
