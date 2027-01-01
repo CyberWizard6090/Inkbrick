@@ -23,7 +23,7 @@ const height = (locator: Locator) =>
   locator.evaluate((element) => Math.round(element.getBoundingClientRect().height));
 
 async function toggleWithKids(page: Page) {
-  await page.goto('/?lang=en');
+  await page.goto('/?lang=en&extension=toggle');
   await page.addStyleTag({ content: SLOW });
   await page.locator(editable).first().click();
   await page.keyboard.press(`${modifier}+End`);

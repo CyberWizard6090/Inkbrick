@@ -38,6 +38,8 @@ await build({
   bundle: false,
   format: 'esm',
   target: 'es2022',
+  // Node ESM requires the type attribute on JSON imports.
+  supported: { 'import-attributes': true },
   jsx: 'automatic',
   // Кириллица в словарях — как есть, без \uXXXX: строки короче, приложение легче.
   charset: 'utf8',

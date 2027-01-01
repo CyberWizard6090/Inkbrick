@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import { safeCssColor } from '@inkbrick/document';
-
+import { customPaletteColor, paletteColor, type PaletteTone } from '../paletteColor';
 import { Icon } from '../icons/Icon';
 import { CustomColorButton } from './CustomColorSwatch';
 
@@ -13,7 +12,7 @@ export interface ColorSwatchesProps {
   /** Выбранный сейчас цвет: имя, свой `#rrggbb[aa]` или `null` / `undefined` — цвета нет. */
   readonly current: string | null | undefined;
   /** CSS-цвет образца: тот, что ляжет на текст, фон или линию (`var(--inkbrick-highlight-blue)`). */
-  colorOf(name: string): string;
+  readonly tone: PaletteTone;
   /** Название цвета на языке редактора (подпись и подсказка образца). */
   nameOf(name: string): string;
   /** `text` — образец «A» этого цвета на обычном фоне (цвет текста); `fill` — образец залит цветом (по умолчанию). */
@@ -23,7 +22,11 @@ export interface ColorSwatchesProps {
   /** Подпись последнего образца «Свой цвет…». Без `custom` его нет. */
   readonly customLabel?: string;
   /** Свой цвет: с какого начинать и сколько цифр в результате (см. `CustomColorSwatch`). */
-  readonly custom?: { readonly fallback: string; readonly alphaHex?: 'auto' | 'always' };
+  readonly custom?: {
+    readonly fallback: string;
+    readonly alpha?: boolean;
+    readonly alphaHex?: 'auto' | 'always';
+  };
   /** `menuitemradio` внутри меню; на панелях роли нет. */
   readonly role?: 'menuitemradio';
   /** `data-action` образцов (для тестов и своих стилей): «×», цвета палитры и «Свой цвет…». */
@@ -34,22 +37,20 @@ export interface ColorSwatchesProps {
   };
   /** Повторный выбор применённого цвета снимает его (как на панели форматирования). */
   readonly toggle?: boolean;
-  /** Столбцов в сетке (по умолчанию 8). */
-  readonly columns?: number;
   /** Выбран цвет: имя, свой hex или `null` — «×». */
   onPick(color: string | null): void;
 }
 
 /**
  * Палитра цветов одного вида для всего редактора: сетка скруглённых образцов — первый «×» (снять цвет), за ним цвета
- * палитры, — а под ней кнопка «+ Свой цвет…» (выбор цвета с прозрачностью открывается окошком рядом). Её используют панель
+ * палитры, — в конце кнопка «+ Свой цвет…» (выбор цвета с прозрачностью открывается окошком рядом). Её используют панель
  * форматирования (цвет текста и выделение), меню блока (фон) и меню таблицы (фон ячеек и цвет границ).
  */
 export function ColorSwatches({
   label,
   names,
   current,
-  colorOf,
+  tone,
   nameOf,
   sample = 'fill',
   resetLabel,
@@ -58,7 +59,6 @@ export function ColorSwatches({
   role,
   actions,
   toggle,
-  columns = 8,
   onPick,
 }: ColorSwatchesProps) {
   const checked = (on: boolean) =>
@@ -66,16 +66,12 @@ export function ColorSwatches({
   // Свой цвет: значение не из палитры, но безопасное для `style` (иначе образец «Свой цвет…» не подсвечивается).
   const own =
     current !== null && current !== undefined && !names.includes(current)
-      ? (safeCssColor(current) ?? undefined)
+      ? (customPaletteColor(tone, current) ?? undefined)
       : undefined;
 
   return (
     <div data-inkbrick-part="palette" role="group" aria-label={label}>
-      <div
-        data-inkbrick-part="swatches"
-        data-sample={sample}
-        style={{ '--inkbrick-swatch-columns': columns } as CSSProperties}
-      >
+      <div key={tone} data-inkbrick-part="swatches" data-sample={sample}>
         <button
           type="button"
           role={role}
@@ -100,25 +96,30 @@ export function ColorSwatches({
             data-action={actions?.color(name)}
             aria-label={nameOf(name)}
             title={nameOf(name)}
-            style={{ '--inkbrick-swatch': colorOf(name) } as CSSProperties}
+            style={
+              {
+                '--inkbrick-swatch': paletteColor(tone, name),
+              } as CSSProperties
+            }
             onClick={() => onPick(toggle && current === name ? null : name)}
           >
             {sample === 'text' ? 'A' : null}
           </button>
         ))}
+        {custom && customLabel && (
+          <CustomColorButton
+            role={role}
+            action={actions?.custom}
+            value={own}
+            fallback={custom.fallback}
+            alpha={custom.alpha}
+            alphaHex={custom.alphaHex}
+            label={customLabel}
+            pressed={own !== undefined}
+            onPick={onPick}
+          />
+        )}
       </div>
-      {custom && customLabel && (
-        <CustomColorButton
-          role={role}
-          action={actions?.custom}
-          value={own}
-          fallback={custom.fallback}
-          alphaHex={custom.alphaHex}
-          label={customLabel}
-          pressed={own !== undefined}
-          onPick={onPick}
-        />
-      )}
     </div>
   );
 }

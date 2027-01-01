@@ -14,8 +14,18 @@ test.describe('Table of contents panel', () => {
     await useTool(page, 'load-sample');
   };
 
-  test('shows the headings at the right edge and a click goes to the heading', async ({ page }) => {
+  test('inline contents suppress the automatic panel but allow manual display', async ({
+    page,
+  }) => {
     await open(page);
+    await expect(page.locator('[data-inkbrick-block="toc"]')).toBeVisible();
+    await expect(page.locator(panel)).toHaveCount(0);
+    await page.locator('.playground-stats button').first().click();
+    await expect(page.locator(panel)).toBeVisible();
+  });
+
+  test('shows the headings at the right edge and a click goes to the heading', async ({ page }) => {
+    await open(page, '&toc=right');
 
     await expect(page.locator(panel)).toBeVisible();
     await expect(page.locator(panel)).toHaveAttribute('data-side', 'right');
@@ -45,7 +55,7 @@ test.describe('Table of contents panel', () => {
   });
 
   test('is hidden when the window is narrow', async ({ page }) => {
-    await open(page);
+    await open(page, '&toc=right');
     await page.setViewportSize({ width: 900, height: 800 });
 
     await expect(page.locator(panel)).toBeHidden();

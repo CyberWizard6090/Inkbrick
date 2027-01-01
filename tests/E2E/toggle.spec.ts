@@ -6,7 +6,7 @@ const modifier = process.platform === 'darwin' ? 'Meta' : 'Control';
 
 test.describe('Toggle block', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/?lang=en');
+    await page.goto('/?lang=en&extension=toggle');
     await page.locator(editable).first().click();
     await page.keyboard.press(`${modifier}+End`);
     await page.keyboard.press('Enter');
@@ -54,4 +54,12 @@ test.describe('Toggle block', () => {
     );
     await expect(page.locator(editable).last()).toHaveText('outside');
   });
+});
+
+test('default sandbox omits the toggle command', async ({ page }) => {
+  await page.goto('/?lang=en');
+  await page.locator(editable).first().click();
+  await page.keyboard.type('/toggle');
+  await page.keyboard.press('Enter');
+  await expect(page.locator(toggle)).toHaveCount(0);
 });

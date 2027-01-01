@@ -1,3 +1,4 @@
+import { blockBoxStyle } from '@inkbrick/document';
 import {
   useEffect,
   useId,
@@ -552,6 +553,7 @@ export function ImageBlock({ block, editor, selected, readOnly }: BlockViewProps
     <div
       className="block block-image"
       data-inkbrick-block="image"
+      style={blockBoxStyle(block.props)}
       data-block-id={block.id}
       data-selected={selected || undefined}
       contentEditable={false}

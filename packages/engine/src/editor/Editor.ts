@@ -1,3 +1,4 @@
+import { PropertyRegistry } from '../properties';
 import {
   createDocument,
   createSchemaRegistry,
@@ -67,6 +68,22 @@ export interface HistoryResult {
 }
 
 export class Editor {
+  readonly properties: PropertyRegistry;
+  private readonly cleanup: (() => void)[] = [];
+
+  /** Unwind successful feature setup in reverse dependency order. Safe to repeat. */
+  dispose(): void {
+    const failures: unknown[] = [];
+    for (const release of this.cleanup.splice(0).reverse()) {
+      try {
+        release();
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+    if (failures.length) throw new AggregateError(failures, 'Feature cleanup failed');
+  }
+
   readonly markdown?: MarkdownFile;
   readonly document: Document;
   readonly schema: SchemaRegistry;
@@ -105,7 +122,7 @@ export class Editor {
       getBlock: (id) => this.store.getBlock(id),
     });
     // После каждой правки (в том числе undo/redo и чужой) выделение не указывает на то, чего уже нет.
-    this.store.subscribe(() => this.selection.revalidate());
+    this.cleanup.push(this.store.subscribe(() => this.selection.revalidate()));
 
     for (const command of builtinCommands) {
       this.dispatcher.register(command);
@@ -140,7 +157,22 @@ export class Editor {
 
     this.controllers.start();
 
-    for (const feature of features) feature.setup?.(this);
+    this.properties = new PropertyRegistry(this, features);
+    try {
+      for (const feature of features) {
+        if (feature.teardown) this.cleanup.push(() => feature.teardown?.(this));
+        feature.setup?.(this);
+      }
+    } catch (error) {
+      try {
+        this.dispose();
+      } catch (cleanup) {
+        throw new AggregateError([error, cleanup], 'Feature setup and cleanup failed', {
+          cause: cleanup,
+        });
+      }
+      throw error;
+    }
   }
 
   /**

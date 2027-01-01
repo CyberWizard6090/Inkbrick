@@ -46,6 +46,11 @@ export interface RepairTree {
 export interface BlockSchema<TPropsSchema extends ZodTypeAny = ZodTypeAny> {
   flavour: BlockFlavour;
   name: string;
+  description?: string;
+  category?: string;
+  capabilities?: readonly string[];
+  /** Additional constraints enforced by the schema or relation predicates at runtime. */
+  runtimeConstraints?: readonly string[];
   icon: string;
   propsSchema: TPropsSchema;
 
@@ -62,6 +67,8 @@ export interface BlockSchema<TPropsSchema extends ZodTypeAny = ZodTypeAny> {
    * Приводит props, сохранённые версией `fromVersion`, к текущей `version`. Вызывается при загрузке снимка
    * (`deserializeDocument`) только для устаревших блоков; результат проверяется `propsSchema`.
    */
+  /** Each key is the source version. A step advances exactly one version. */
+  migrations?: Readonly<Record<number, (props: BlockProps) => BlockProps>>;
   migrate?: (props: BlockProps, fromVersion: number) => BlockProps;
 
   allowedParents: FlavourConstraint;

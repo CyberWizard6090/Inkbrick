@@ -6,14 +6,14 @@ import type { BlockHandleProps } from './types';
 
 const HANDLE_WIDTH = 52;
 /** Зазор между ручкой и блоком: ручка не ложится на рамку и элементы управления блока (картинки, кода, таблицы). */
-const HANDLE_GAP = 8;
+const HANDLE_GAP = 20;
 /** На сколько ручка может выйти за левый край корня редактора (на поле страницы). */
 const OVERFLOW = 32;
 /**
  * Узкий экран, таблица: компактная ручка ложилась бы на ручку первой строки и маркеры вставки слева от сетки. Она встаёт
- * над таблицей, выше ручек столбца (они на верхней границе сетки, на 7 px над ней).
+ * над таблицей, выше ручек столбца.
  */
-const TABLE_LIFT = 36;
+const TABLE_LIFT = 52;
 
 export function DefaultBlockHandle({
   blockId,
@@ -28,15 +28,19 @@ export function DefaultBlockHandle({
   const t = useT();
   const editor = useEditor();
   const view = useEditorView();
-  // Полоса для ручки — внутренний отступ корня; ручка может выйти за его левый край не дальше `OVERFLOW` (на поле страницы,
-  // но не на соседнюю панель приложения) и не за край окна. Места нет (узкий экран) — компактная плашка поверх текста.
-  const edge = Math.max(
-    2,
-    Math.round((view.getRoot()?.getBoundingClientRect().left ?? 0) - OVERFLOW),
-  );
-  const left = position.x - HANDLE_WIDTH - HANDLE_GAP;
+  const root = view.getRoot();
+  const outside =
+    root && getComputedStyle(root).getPropertyValue('--inkbrick-handle-outside').trim() === '1';
+  const rootLeft = root?.getBoundingClientRect().left ?? 0;
+  const edge = outside ? 2 : Math.max(2, Math.round(rootLeft - OVERFLOW));
+  const table = editor.store.getBlock(blockId)?.flavour === 'block:table';
+  const parentId = editor.store.getBlock(blockId)?.parentId;
+  const inColumn = !!parentId && editor.store.getBlock(parentId)?.flavour === 'block:column';
+  const group = inColumn && editor.store.getBlock(parentId)?.parentId;
+  const laterColumn = group && editor.store.getBlock(group)?.children[0] !== parentId;
+  const left = (outside && !laterColumn ? rootLeft : position.x) - HANDLE_WIDTH - HANDLE_GAP;
   const compact = left < edge;
-  const lifted = compact && editor.store.getBlock(blockId)?.flavour === 'block:table';
+  const lifted = compact && table;
 
   return (
     <div
@@ -47,6 +51,7 @@ export function DefaultBlockHandle({
       data-inkbrick-block-ui
       // Слева от текста нет места (узкий экран): ручка ложится поверх текста отдельной плашкой.
       data-compact={compact || undefined}
+      data-column={inColumn || undefined}
       style={{
         left: Math.max(edge, left),
         top: lifted ? position.y - TABLE_LIFT : position.y,

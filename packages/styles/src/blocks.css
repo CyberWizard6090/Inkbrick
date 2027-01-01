@@ -22,6 +22,13 @@
     align-items: flex-start;
     gap: 8px;
     min-height: 32px;
+  }
+
+  :where(
+    [data-inkbrick-block='code'],
+    [data-inkbrick-block='callout'],
+    [data-inkbrick-block='unknown']
+  ) {
     border-radius: var(--inkbrick-radius-control);
   }
 
@@ -154,10 +161,10 @@
    * Поля оставляют место ручкам таблицы: сверху — плашке столбца, слева — плашке строки (она не налезает на язычок блока,
    * который стоит у края блока) — и разводят соседние таблицы. Таблица не шире страницы.
    */
-  /* Вровень с текстом и другими блоками: ручки строк и столбцов лежат на границах таблицы, а не слева и не над ней. */
+  /* Место над сеткой для ручек столбцов. */
   :where([data-inkbrick-block='table']) {
     max-width: 100%;
-    margin: 4px 0;
+    margin: 26px 0 4px;
     overflow-x: auto;
   }
 
@@ -280,6 +287,9 @@
   }
 
   :where([data-inkbrick-part='footnote-back']) {
+    min-width: 24px;
+    min-height: 24px;
+    flex-shrink: 0;
     padding: 0 4px;
     border: none;
     border-radius: var(--inkbrick-radius-control);
@@ -595,27 +605,6 @@
     border-left-width: 3px;
   }
 
-  /*
-   * Чёрная и белая линии должны быть видны на фоне своей темы: чёрная на светлом фоне, белая на тёмном. В противоположной
-   * теме их заменяет серая линия того же имени по смыслу (светлая для «чёрной», тёмная для «белой»), иначе линия пропадала бы.
-   */
-  :where([data-inkbrick-block='table-cell']) {
-    --inkbrick-cell-line-black: var(--inkbrick-color-black);
-    --inkbrick-cell-line-white: #8b8b8b;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :where(:root:not([data-inkbrick-theme='light']) [data-inkbrick-block='table-cell']) {
-      --inkbrick-cell-line-black: #8b8b8b;
-      --inkbrick-cell-line-white: var(--inkbrick-color-white);
-    }
-  }
-
-  :where(:root[data-inkbrick-theme='dark'] [data-inkbrick-block='table-cell']) {
-    --inkbrick-cell-line-black: #8b8b8b;
-    --inkbrick-cell-line-white: var(--inkbrick-color-white);
-  }
-
   :where([data-inkbrick-block='quote']) {
     display: block;
     margin: 0;
@@ -650,7 +639,7 @@
   /* Панель ещё грузится (её чанк): место за ней занято, блок не подпрыгивает, когда она появится. */
   :where([data-inkbrick-block='code'] > [data-inkbrick-part='toolbar'][data-loading]) {
     box-sizing: border-box;
-    min-height: 37px;
+    min-height: calc(var(--inkbrick-control-size) + 9px);
   }
 
   :where([data-inkbrick-block='code'][data-collapsed] > [data-inkbrick-part='toolbar']) {
@@ -697,14 +686,14 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    height: 26px;
+    height: var(--inkbrick-control-size);
     padding: 0 6px;
     border: 1px solid transparent;
     border-radius: var(--inkbrick-radius-control);
     background: transparent;
-    color: var(--inkbrick-fg-3);
-    font: inherit;
-    font-size: var(--inkbrick-font-size-caption);
+    color: var(--inkbrick-fg-1);
+    box-sizing: border-box;
+    font: var(--inkbrick-font-size-ui)/20px var(--inkbrick-font-family);
     cursor: pointer;
   }
 
@@ -750,13 +739,13 @@
   ) {
     display: inline-grid;
     place-content: center;
-    width: 26px;
-    height: 26px;
+    width: var(--inkbrick-control-size);
+    height: var(--inkbrick-control-size);
     padding: 0;
     border: none;
     border-radius: var(--inkbrick-radius-control);
     background: transparent;
-    color: var(--inkbrick-fg-3);
+    color: var(--inkbrick-fg-1);
     cursor: pointer;
     transition: background-color var(--inkbrick-duration-fast) var(--inkbrick-curve);
   }
@@ -981,7 +970,7 @@
   :where([data-inkbrick-block='columns'] > [data-inkbrick-part='grid']) {
     display: grid;
     grid-template-columns: var(--inkbrick-columns, repeat(2, minmax(0, 1fr)));
-    gap: var(--inkbrick-columns-gap, 72px);
+    gap: var(--inkbrick-columns-gap, 0px);
     align-items: start;
   }
 
@@ -994,11 +983,8 @@
     position: absolute;
     top: 0;
     bottom: 0;
-    /*
-     * У левой колонки, в 2–10 px от неё: правее, между разделителем и следующей колонкой, целиком помещается ручка блока
-     * («+» и «⠿», 52 px и зазор 8 px), и они не перекрываются.
-     */
-    inset-inline-end: -10px;
+    z-index: 2;
+    inset-inline-end: calc(-4px - var(--inkbrick-columns-gap, 0px) / 2);
     width: 8px;
     cursor: col-resize;
     touch-action: none;
@@ -1034,53 +1020,6 @@
   )::after {
     background: var(--inkbrick-brand-bg);
     opacity: 1;
-  }
-
-  :where([data-inkbrick-block='columns'] > [data-inkbrick-part='toolbar']) {
-    position: absolute;
-    top: -26px;
-    inset-inline-end: 0;
-    display: flex;
-    gap: 2px;
-    padding: 2px;
-    border: 1px solid var(--inkbrick-stroke-2);
-    border-radius: var(--inkbrick-radius-control);
-    background: var(--inkbrick-bg-1);
-    opacity: 0;
-    transition: opacity 120ms;
-  }
-
-  :where(
-    [data-inkbrick-block='columns']:hover > [data-inkbrick-part='toolbar'],
-    [data-inkbrick-block='columns'] > [data-inkbrick-part='toolbar']:focus-within
-  ) {
-    opacity: 1;
-  }
-
-  :where([data-inkbrick-block='columns'] > [data-inkbrick-part='toolbar'] button) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    padding: 0;
-    border: none;
-    border-radius: var(--inkbrick-radius-control);
-    background: none;
-    color: var(--inkbrick-fg-2);
-    cursor: pointer;
-  }
-
-  :where(
-    [data-inkbrick-block='columns'] > [data-inkbrick-part='toolbar'] button:hover:not(:disabled)
-  ) {
-    background: var(--inkbrick-bg-3);
-    color: var(--inkbrick-fg-1);
-  }
-
-  :where([data-inkbrick-block='columns'] > [data-inkbrick-part='toolbar'] button:disabled) {
-    opacity: 0.4;
-    cursor: default;
   }
 
   @media (max-width: 640px) {
@@ -1310,12 +1249,12 @@
     top: 50%;
     z-index: 1;
     display: block;
-    width: 6px;
-    height: min(48px, 40%);
-    min-height: 20px;
-    border: 1px solid rgba(255, 255, 255, 0.85);
-    border-radius: 4px;
-    background: rgba(0, 0, 0, 0.6);
+    width: 10px;
+    height: 90%;
+    border: 1px solid var(--inkbrick-stroke-2);
+    border-radius: 6px;
+    background: var(--inkbrick-bg-4);
+    color: var(--inkbrick-fg-4);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
     opacity: 0;
     cursor: ew-resize;
@@ -1324,12 +1263,34 @@
     transition: opacity var(--inkbrick-duration-fast) var(--inkbrick-curve);
   }
 
+  :where([data-inkbrick-part='picture'] > [data-inkbrick-part='resize'])::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 12px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle at 2px 2px, currentColor 1.2px, transparent 1.5px) 0 0 / 4px
+      4px;
+    pointer-events: none;
+  }
+
+  :where(
+    [data-inkbrick-part='picture']
+      > [data-inkbrick-part='resize']:is(:hover, :focus-visible, :active)
+  ),
+  :where([data-inkbrick-part='figure'][data-resizing] [data-inkbrick-part='resize']) {
+    background: var(--inkbrick-brand-bg);
+    color: var(--inkbrick-fg-on-brand);
+  }
+
   :where([data-inkbrick-part='picture'] > [data-inkbrick-part='resize'][data-side='start']) {
-    left: 8px;
+    left: 14px;
   }
 
   :where([data-inkbrick-part='picture'] > [data-inkbrick-part='resize'][data-side='end']) {
-    right: 8px;
+    right: 14px;
   }
 
   :where(
@@ -1415,7 +1376,7 @@
     border: 1px solid var(--inkbrick-stroke-2);
     border-radius: var(--inkbrick-radius-surface);
     background: var(--inkbrick-bg-1);
-    box-shadow: var(--inkbrick-shadow-8);
+    box-shadow: var(--inkbrick-shadow-16);
   }
 
   :where([data-inkbrick-part='figure']:hover > [data-inkbrick-part='tools']),
@@ -1461,14 +1422,13 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    height: 32px;
+    min-height: var(--inkbrick-control-size);
     padding: 0 10px;
     border: none;
     border-radius: var(--inkbrick-radius-control);
     background: transparent;
     color: var(--inkbrick-fg-1);
-    font: inherit;
-    font-size: var(--inkbrick-font-size-ui);
+    font: var(--inkbrick-font-size-ui)/20px var(--inkbrick-font-family);
     text-align: start;
     white-space: nowrap;
     cursor: pointer;
@@ -1491,6 +1451,14 @@
     color: var(--inkbrick-fg-2);
   }
 
+  :where([data-inkbrick-part='tool-item'][aria-checked='true'] > svg) {
+    color: inherit;
+  }
+  :where([data-inkbrick-part='tool-item']:focus-visible),
+  :where(.formula-actions button:focus-visible) {
+    outline: 2px solid var(--inkbrick-stroke-focus-2);
+    outline-offset: -2px;
+  }
   :where([data-inkbrick-part='tool-field']) {
     display: flex;
     flex-direction: column;
@@ -1507,21 +1475,20 @@
   :where([data-inkbrick-part='picker-input']),
   :where([data-inkbrick-part='picker-button']) {
     box-sizing: border-box;
-    height: 28px;
+    height: var(--inkbrick-control-size);
     border: 1px solid transparent;
     border-radius: var(--inkbrick-radius-control);
     background: transparent;
     color: var(--inkbrick-fg-1);
-    font: inherit;
-    font-size: var(--inkbrick-font-size-ui);
+    font: var(--inkbrick-font-size-ui)/20px var(--inkbrick-font-family);
   }
 
   :where([data-inkbrick-part='tool']),
   :where([data-inkbrick-part='picker-button']) {
     display: inline-grid;
     place-content: center;
-    min-width: 28px;
-    padding: 0 8px;
+    min-width: var(--inkbrick-control-size);
+    padding: 0 6px;
     cursor: pointer;
   }
 
@@ -1535,9 +1502,9 @@
     background: var(--inkbrick-bg-pressed);
   }
 
-  :where([data-inkbrick-part='tool'][data-pressed]) {
-    background: var(--inkbrick-bg-selected);
-    color: var(--inkbrick-brand-fg);
+  :where([data-inkbrick-part='tool']:is([data-pressed], [aria-expanded='true'])) {
+    background: var(--inkbrick-brand-bg);
+    color: var(--inkbrick-fg-on-brand);
   }
 
   :where([data-inkbrick-part='tool']:focus-visible),
@@ -1984,8 +1951,9 @@
     transition: background-color var(--inkbrick-duration-fast) var(--inkbrick-curve);
   }
 
-  :where([data-inkbrick-part='formula-display']:hover) {
-    background: var(--inkbrick-bg-hover);
+  :where([data-inkbrick-block='formula']:is(:hover, [data-picked])) {
+    outline: 2px solid var(--inkbrick-brand-bg);
+    outline-offset: 2px;
   }
 
   :where([data-inkbrick-part='formula-display']:focus-visible) {
@@ -2166,68 +2134,65 @@
     outline-offset: 1px;
   }
 
-  /* Фон блока (prop `background`): оттенок подсветки темы, разбавленный, чтобы текст оставался читаемым в обеих темах. Поля
-     вынесены наружу, поэтому текст стоит там же, где у блоков без фона. */
-  /* Окрашенный блок — вровень с остальными (код, таблица, выноска): плашка по краям колонки, текст внутри с отступом. */
+  /* Окраска блока не меняет его геометрию. */
   :where([data-background]) {
-    padding-inline: 8px;
-    border-radius: var(--inkbrick-radius-surface);
+    border-radius: 0;
   }
 
   :where([data-background='gray']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-gray) 35%, transparent);
+    background-color: var(--inkbrick-highlight-gray);
   }
 
   :where([data-background='brown']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-brown) 35%, transparent);
+    background-color: var(--inkbrick-highlight-brown);
   }
 
   :where([data-background='orange']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-orange) 35%, transparent);
+    background-color: var(--inkbrick-highlight-orange);
   }
 
   :where([data-background='yellow']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-yellow) 35%, transparent);
+    background-color: var(--inkbrick-highlight-yellow);
   }
 
   :where([data-background='green']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-green) 35%, transparent);
+    background-color: var(--inkbrick-highlight-green);
   }
 
   :where([data-background='blue']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-blue) 35%, transparent);
+    background-color: var(--inkbrick-highlight-blue);
   }
 
   :where([data-background='purple']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-purple) 35%, transparent);
+    background-color: var(--inkbrick-highlight-purple);
   }
 
   :where([data-background='pink']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-pink) 35%, transparent);
+    background-color: var(--inkbrick-highlight-pink);
   }
 
   :where([data-background='red']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-red) 35%, transparent);
+    background-color: var(--inkbrick-highlight-red);
   }
 
   :where([data-background='lime']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-lime) 35%, transparent);
+    background-color: var(--inkbrick-highlight-lime);
   }
 
   :where([data-background='teal']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-teal) 35%, transparent);
+    background-color: var(--inkbrick-highlight-teal);
   }
 
   :where([data-background='cyan']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-cyan) 35%, transparent);
+    background-color: var(--inkbrick-highlight-cyan);
   }
 
   :where([data-background='indigo']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-indigo) 35%, transparent);
+    background-color: var(--inkbrick-highlight-indigo);
   }
 
   :where([data-background='magenta']) {
-    background-color: color-mix(in srgb, var(--inkbrick-highlight-magenta) 35%, transparent);
+    background-color: var(--inkbrick-highlight-magenta);
   }
 
   /* Фон ячейки таблицы: насыщенный цвет (как кружок в меню) и текст по контрасту, без полей наружу и непрозрачный. */
@@ -2307,14 +2272,16 @@
     color: var(--inkbrick-cell-text-dark);
   }
 
-  /* Свой цвет фона (`#rrggbb` из выбора «Свой цвет…»): разбавлен так же, как оттенок из палитры. */
+  /* Keep the selected fill intact and choose contrasting default ink. */
   :where([data-background='custom']) {
-    background-color: color-mix(in srgb, var(--inkbrick-block-background) 35%, transparent);
+    background-color: var(--inkbrick-block-background);
+    color: var(--inkbrick-block-text, inherit);
   }
 
   /* Свой цвет с прозрачностью (`#rrggbbaa`): прозрачность уже выбрана, цвет рисуется как есть. */
   :where([data-background='custom-alpha']) {
     background-color: var(--inkbrick-block-background);
+    color: var(--inkbrick-block-text, inherit);
   }
 
   /* Свой цвет ячейки таблицы — ровно тот, что выбран; цвет текста по контрасту ставит сама ячейка. */
@@ -2332,7 +2299,7 @@
    * Блок выбран целиком (Esc в блоке, Shift+стрелки, рамка): сплошная голубая заливка на всю ширину блока,
    * без рамки и теней. Заливка лежит слоем поверх цвета фона блока (`background-image`), а не заменяет его.
    */
-  :where([data-picked]) {
+  :where([data-picked]:not([data-inkbrick-block='formula'])) {
     --inkbrick-picked-color: var(--inkbrick-picked-bg, rgba(35, 131, 227, 0.14));
 
     background-image: linear-gradient(var(--inkbrick-picked-color), var(--inkbrick-picked-color));
@@ -2393,5 +2360,131 @@
 
   :where(input[data-inkbrick-part='caption']) {
     min-height: 24px;
+  }
+
+  :where([data-inkbrick-block='formula']) {
+    position: relative;
+  }
+  :where([data-inkbrick-ui='formula-actions']) {
+    color: var(--inkbrick-fg-1);
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 18px);
+    display: flex;
+    gap: 4px;
+    z-index: 2;
+    padding: 4px;
+    border: 1px solid var(--inkbrick-stroke-2);
+    background: var(--inkbrick-bg-1);
+    border-radius: var(--inkbrick-radius-surface);
+    box-shadow: var(--inkbrick-shadow-16);
+    opacity: 0;
+    pointer-events: none;
+  }
+  :where([data-inkbrick-ui='formula-actions'])::after {
+    content: '';
+    position: absolute;
+    inset: 100% 0 -20px;
+  }
+  :where(
+    [data-inkbrick-block='formula']:is(:hover, :focus-within, [data-picked])
+      [data-inkbrick-ui='formula-actions']
+  ) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  :where([data-inkbrick-ui='formula-actions'] button) {
+    background: transparent;
+    color: inherit;
+    border: 0;
+    padding: 5px 8px;
+    cursor: pointer;
+    font: var(--inkbrick-font-size-ui)/20px var(--inkbrick-font-family);
+    min-height: var(--inkbrick-control-size);
+    border-radius: var(--inkbrick-radius-control);
+  }
+  :where([data-inkbrick-ui='formula-actions'] button:hover) {
+    background: var(--inkbrick-bg-hover);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where([data-inkbrick-ui='formula-actions']) {
+      transition: opacity 0.15s ease;
+    }
+  }
+
+  :where([data-inkbrick-ui='formula-dialog']) {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    box-sizing: border-box;
+    width: min(800px, 94vw);
+    max-height: 90dvh;
+    border: 1px solid var(--inkbrick-stroke-2);
+    border-radius: 12px;
+    background: var(--inkbrick-bg-1);
+    color: var(--inkbrick-fg-1);
+    box-shadow: 0 20px 70px #0005;
+    font:
+      14px/1.5 system-ui,
+      sans-serif;
+    text-align: left;
+    overscroll-behavior: contain;
+  }
+  :where([data-inkbrick-ui='formula-dialog'])::backdrop {
+    background: rgb(0 0 0 / 52%);
+  }
+  :where([data-inkbrick-ui='formula-dialog'] > header) {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: var(--inkbrick-bg-1);
+    border-bottom: 1px solid var(--inkbrick-stroke-2);
+  }
+  :where([data-inkbrick-ui='formula-dialog'] strong) {
+    margin-right: auto;
+  }
+  :where([data-inkbrick-ui='formula-dialog'] header button) {
+    font: inherit;
+    background: transparent;
+    color: inherit;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+    padding: 6px 14px;
+  }
+  :where([data-inkbrick-ui='formula-dialog'] header button:hover) {
+    background: var(--inkbrick-bg-3);
+  }
+  :where([data-inkbrick-ui='formula-dialog'] header button[data-primary]) {
+    background: var(--inkbrick-brand-bg);
+    color: var(--inkbrick-fg-on-brand);
+  }
+  :where([data-inkbrick-ui='formula-dialog'] [data-inkbrick-part='formula-editor']) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+    gap: 12px;
+    border: 0;
+  }
+  :where([data-inkbrick-ui='formula-dialog'] [data-inkbrick-part='formula-preview']) {
+    min-height: 84px;
+    align-content: center;
+    font-size: 1.2em;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes inkbrick-formula-open {
+      from {
+        opacity: 0;
+        translate: 0 6px;
+      }
+    }
+    :where([data-inkbrick-ui='formula-dialog'][open]) {
+      animation: inkbrick-formula-open 0.15s ease-out;
+    }
   }
 }

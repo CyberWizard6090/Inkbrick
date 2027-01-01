@@ -195,6 +195,31 @@ export function buildBlockActions(
         }
       : undefined;
 
+  const owner = block?.parentId ? editor.store.getBlock(block.parentId) : undefined;
+  const columns =
+    owner?.flavour === 'block:column' && owner.parentId
+      ? editor.store.getBlock(owner.parentId)
+      : block;
+  if (!several && !editor.markdown && columns?.flavour === 'block:columns') {
+    const count = columns.children.length;
+    for (const [type, label, icon, index] of [
+      ['addColumn', 'columns.add', 'plus', count],
+      ['removeColumn', 'columns.remove', 'trash', count - 1],
+      ['unwrapColumns', 'columns.unwrap', 'replace', undefined],
+    ] as const) {
+      const payload = { blockId: columns.id, index };
+      actions.push({
+        id: type,
+        title: t(label),
+        icon: <Icon name={icon} />,
+        disabled: !editor.can(type, payload),
+        run: perform(() => {
+          editor.sealHistory();
+          return editor.dispatch({ type, payload } as never);
+        }),
+      });
+    }
+  }
   return { actions, turnInto, background };
 }
 

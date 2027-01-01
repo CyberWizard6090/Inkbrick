@@ -52,18 +52,8 @@ test.describe('Heading folding arrow', () => {
   });
 });
 
-test.describe('Sandbox navigation', () => {
-  test('switches between the editor and the table editor and back', async ({ page }) => {
-    await page.goto('/?lang=en');
-    await expect(page.getByTestId('demo-editor')).toHaveAttribute('aria-current', 'page');
-
-    await page.getByTestId('demo-table').click();
-    await expect(page).toHaveURL(/demo=table/);
-    await expect(page.getByTestId('demo-table')).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('[data-inkbrick-block="table"]')).toBeVisible();
-
-    await page.getByTestId('demo-editor').click();
-    await expect(page).not.toHaveURL(/demo=table/);
-    await expect(page.locator(editable).first()).toBeVisible();
-  });
+test('legacy table URL opens the document editor', async ({ page }) => {
+  await page.goto('/?demo=table&lang=en');
+  await expect(page.getByTestId('demo-table')).toHaveCount(0);
+  await expect(page.locator(editable).first()).toBeVisible();
 });

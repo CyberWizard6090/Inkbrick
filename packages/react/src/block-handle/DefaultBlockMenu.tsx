@@ -178,12 +178,11 @@ export function DefaultBlockMenu({
               label={t('menu.background')}
               names={background.options}
               current={background.current}
-              colorOf={(color) => `var(--inkbrick-highlight-${color})`}
+              tone="block"
               nameOf={(color) => t(`color.${color}` as MessageKey)}
               resetLabel={t('menu.background.none')}
               customLabel={t('color.custom')}
-              // Фон из выбора начинается с 35 % (как оттенки палитры) и всегда с прозрачностью: рисуется как выбран.
-              custom={{ fallback: '#94c8ff59', alphaHex: 'always' }}
+              custom={{ fallback: '#94c8ff', alpha: false }}
               role="menuitemradio"
               actions={{
                 reset: 'background-none',

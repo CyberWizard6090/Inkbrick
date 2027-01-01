@@ -460,7 +460,10 @@ test.describe('Table style gallery and borders', () => {
     expect(
       result.violations
         .filter((violation) => violation.impact === 'serious' || violation.impact === 'critical')
-        .map((violation) => violation.id),
+        .map(({ id, nodes }) => ({
+          id,
+          nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+        })),
     ).toEqual([]);
   });
 });

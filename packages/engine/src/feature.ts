@@ -20,6 +20,12 @@ import type { Editor } from './editor/Editor';
  * этим блоком подключит и её. Возможность с одним именем подключается один раз.
  */
 export interface EditorFeature {
+  readonly properties?: readonly import('./properties').PropertyDescriptor[];
+  /** Release subscriptions or other feature-owned resources on editor disposal. */
+  teardown?(editor: Editor): void;
+  /** Opt in only when all guards, normalizers and after-command hooks are side-effect free. */
+  readonly previewSafe?: boolean;
+  readonly manifest?: import('./programmatic/features').FeatureManifest;
   /** Имя: по нему повторное подключение той же возможности пропускается. */
   readonly name: string;
   /** Блоки возможности: схемы и определения с контроллерами (их команды, пункты меню, клавиши). */
@@ -60,10 +66,36 @@ export function resolveFeatures(
 
   for (const feature of queue) if (!byName.has(feature.name)) byName.set(feature.name, feature);
 
+  // Resolve only installed features. A manifest never loads third-party code.
+  const installed = new Map<string, EditorFeature>();
+  for (const feature of byName.values()) {
+    const id = feature.manifest?.id ?? feature.name;
+    if (installed.has(id)) throw new Error('Duplicate feature id: ' + id);
+    installed.set(id, feature);
+  }
+  const ordered: EditorFeature[] = [];
+  const visiting = new Set<string>();
+  const complete = new Set<string>();
+  function visit(id: string, feature: EditorFeature) {
+    if (complete.has(id)) return;
+    if (visiting.has(id)) throw new Error('Circular feature dependency: ' + id);
+    visiting.add(id);
+    for (const dependency of feature.manifest?.dependencies ?? []) {
+      const target = installed.get(dependency.id);
+      if (target) visit(dependency.id, target);
+      else if (!dependency.optional)
+        throw new Error('Missing feature dependency: ' + id + ' -> ' + dependency.id);
+    }
+    visiting.delete(id);
+    complete.add(id);
+    ordered.push(feature);
+  }
+  for (const [id, feature] of installed) visit(id, feature);
+
   const all = [...blocks];
   const seen = new Set(blocks.map(flavourOf));
 
-  for (const feature of queue) {
+  for (const feature of byName.values()) {
     for (const item of feature.blocks ?? []) {
       const flavour = flavourOf(item);
 
@@ -74,5 +106,5 @@ export function resolveFeatures(
     }
   }
 
-  return { features: [...byName.values()], blocks: all };
+  return { features: ordered, blocks: all };
 }

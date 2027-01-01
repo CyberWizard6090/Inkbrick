@@ -9,7 +9,7 @@ test.describe('Markdown source mode', () => {
     await page.goto('/?lang=en');
     await expect(page.getByTestId('view-switch')).toHaveCount(0);
     await page.getByTestId('sidebar-toggle').click();
-    await expect(page.getByTestId('demo-table')).toBeHidden();
+    await expect(page.locator('#sandbox-sidebar')).toBeHidden();
     await page.getByTestId('sidebar-toggle').click();
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByTestId('mode-markdown').click();
@@ -18,6 +18,14 @@ test.describe('Markdown source mode', () => {
     await page.keyboard.type('First paragraph');
   });
 
+  test('previews live Markdown without replacing the editor', async ({ page }) => {
+    await page.getByTestId('preview-source').click();
+    await expect(page.getByTestId('markdown-preview')).toContainText('First paragraph');
+    await page.locator('.editable').first().click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' changed');
+    await expect(page.getByTestId('markdown-preview')).toContainText('changed');
+  });
   test('shows the document as Markdown and applies the edits in one undo step', async ({
     page,
   }) => {

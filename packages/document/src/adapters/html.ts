@@ -1,3 +1,5 @@
+import { boxDeclarations } from '../utils/blockBox';
+import { fontStyles } from '../utils/typography';
 import type { Document } from '../document';
 import type { BaseBlock, InlineNode } from '../model';
 import { exportColor } from '../utils/colors';
@@ -98,8 +100,13 @@ function inlineToHtml(nodes: readonly InlineNode[], inCode = false): string {
       const color = exportColor(attributes.color, 'text');
       const background = exportColor(attributes.backgroundColor, 'background');
 
-      if (color || background) {
-        const style = [color && `color:${color}`, background && `background-color:${background}`]
+      const fonts = fontStyles(attributes);
+      if (fonts.length || color || background) {
+        const style = [
+          ...fonts,
+          color && `color:${color}`,
+          background && `background-color:${background}`,
+        ]
           .filter(Boolean)
           .join(';');
 
@@ -113,7 +120,24 @@ function inlineToHtml(nodes: readonly InlineNode[], inCode = false): string {
 
 const TONES = new Set(['info', 'warning', 'success', 'danger']);
 
-function renderBlock(block: BaseBlock): string {
+function boxAttribute(block: BaseBlock, imageLayout = false) {
+  const css = boxDeclarations(block.props);
+  if (imageLayout) {
+    const width = Math.min(100, Math.max(10, Number(block.props.width) || 100));
+    const { align } = block.props;
+    const margin = align === 'left' ? '0 auto 0 0' : align === 'right' ? '0 0 0 auto' : '0 auto';
+    css.unshift('width:' + width + '%', 'margin:' + margin);
+  }
+  if (block.flavour === 'block:formula') {
+    const ink = exportColor(block.props.color, 'text');
+    const fill = exportColor(block.props.background, 'background');
+    if (ink) css.push('color:' + ink);
+    if (fill) css.push('background-color:' + fill);
+  }
+  return css.length ? ' style="' + css.join(';') + '"' : '';
+}
+
+function renderBlock(block: BaseBlock, fragment = false): string {
   const text = inlineToHtml(block.content);
 
   switch (block.flavour) {
@@ -135,7 +159,7 @@ function renderBlock(block: BaseBlock): string {
       const language = stringProp(block, 'language', 'plain').replace(/[^\w+#.-]/g, '');
       const attribute = language && language !== 'plain' ? ` class="language-${language}"` : '';
 
-      const pre = `<pre><code${attribute}>${inlineToHtml(block.content, true)}</code></pre>`;
+      const pre = `<pre${boxAttribute(block)}><code${attribute}>${inlineToHtml(block.content, true)}</code></pre>`;
       const caption = stringProp(block, 'caption');
 
       return caption
@@ -143,17 +167,19 @@ function renderBlock(block: BaseBlock): string {
         : pre;
     }
     case 'block:divider':
-      return '<hr>';
+      return `<hr${boxAttribute(block)}>`;
     case 'block:footnote': {
       const id = stringProp(block, 'id').replace(/[^\w-]/g, '');
       const label = footnoteLabel(id);
 
-      return `<aside id="fn-${id}" data-footnote="${label}"><sup>${label}</sup> ${text}</aside>`;
+      return `<aside${boxAttribute(block)} id="fn-${id}" data-footnote="${label}"><sup>${label}</sup> ${text}</aside>`;
     }
     case 'block:formula': {
       const latex = escapeHtml(stringProp(block, 'latex'));
 
-      return latex === '' ? '' : `<div class="math display">\\[${latex}\\]</div>`;
+      return latex === ''
+        ? ''
+        : `<div class="math display"${boxAttribute(block)}>\\[${latex}\\]</div>`;
     }
     case 'block:image': {
       const src = stringProp(block, 'src');
@@ -164,15 +190,15 @@ function renderBlock(block: BaseBlock): string {
       const img = `<img src="${escapeHtml(src)}" alt="${escapeHtml(stringProp(block, 'alt'))}"${cropStyle(block)}>`;
 
       return caption
-        ? `<figure>${img}<figcaption>${escapeHtml(caption)}</figcaption></figure>`
-        : `<figure>${img}</figure>`;
+        ? `<figure${boxAttribute(block, fragment)}>${img}<figcaption>${escapeHtml(caption)}</figcaption></figure>`
+        : `<figure${boxAttribute(block, fragment)}>${img}</figure>`;
     }
     default:
       return `<p${alignStyle(block)}>${text}</p>`;
   }
 }
 
-function renderTable(node: ExportNode): string {
+function renderTable(node: ExportNode, identify = false): string {
   const {
     header,
     headerColumn,
@@ -186,11 +212,14 @@ function renderTable(node: ExportNode): string {
   if (rows.length === 0) return '';
 
   // `rowspan` не может пересечь границу `thead` и `tbody`: объединение из строки заголовка обрезается по ней.
-  const merges = header
-    ? wholeMerges.map((merge) =>
-        merge.row < 1 && merge.row + merge.rows > 1 ? { ...merge, rows: 1 } : merge,
-      )
-    : wholeMerges;
+  const joinedHeader =
+    identify && header && wholeMerges.some((merge) => merge.row === 0 && merge.rows > 1);
+  const merges =
+    header && !joinedHeader
+      ? wholeMerges.map((merge) =>
+          merge.row < 1 && merge.row + merge.rows > 1 ? { ...merge, rows: 1 } : merge,
+        )
+      : wholeMerges;
 
   const cellHtml = (
     cell: BaseBlock | undefined,
@@ -217,29 +246,35 @@ function renderTable(node: ExportNode): string {
     const name = rowHeader ? 'th' : tag;
     const scope = rowHeader ? ' scope="row"' : '';
 
-    return `<${name}${scope}${spans}${cell ? alignStyle(cell, borderStyle(cell, borders !== false)) : ''}>${inlineToHtml(cell?.content ?? [])}</${name}>`;
+    const key = identify && cell ? ` data-cell="${escapeHtml(cell.id)}"` : '';
+    return `<${name}${key}${scope}${spans}${cell ? alignStyle(cell, borderStyle(cell, borders !== false)) : ''}>${inlineToHtml(cell?.content ?? [])}</${name}>`;
   };
   const row = (cells: readonly (BaseBlock | undefined)[], tag: 'td' | 'th', rowIndex: number) => {
     // Полосатость: каждая вторая строка тела; цвет светлой темы, потому что стилей темы в экспорте нет.
     const band = striped && tag === 'td' && (rowIndex - (header ? 1 : 0)) % 2 === 1;
 
-    return `<tr${band ? ' style="background-color:#f4f4f4"' : ''}>${cells.map((cell, columnIndex) => cellHtml(cell, tag, rowIndex, columnIndex)).join('')}</tr>`;
+    const key =
+      identify && cells[0]?.parentId ? ` data-row="${escapeHtml(cells[0].parentId)}"` : '';
+    return `<tr${key}${band ? ' style="background-color:#f4f4f4"' : ''}>${cells.map((cell, columnIndex) => cellHtml(cell, tag, rowIndex, columnIndex)).join('')}</tr>`;
   };
   const columns = widths.some((width) => width !== null)
     ? `<colgroup>${widths
         .map((width) => (width === null ? '<col>' : `<col style="width:${width}px">`))
         .join('')}</colgroup>`
     : '';
-  const head = header ? `<thead>${row(rows[0], 'th', 0)}</thead>` : '';
+  const head = header && !joinedHeader ? `<thead>${row(rows[0], 'th', 0)}</thead>` : '';
   const offset = header ? 1 : 0;
   const body = rows
     .slice(offset)
     .map((cells, index) => row(cells, 'td', index + offset))
     .join('');
 
-  const attributes = (borders ? '' : ' data-borders="none"') + (striped ? ' data-striped' : '');
+  const attributes =
+    (borders ? '' : ' data-borders="none"') +
+    (striped ? (identify ? ' data-striped=""' : ' data-striped') : '');
 
-  return `<table${attributes}>${columns}${head}<tbody>${body}</tbody></table>`;
+  const first = joinedHeader ? row(rows[0], 'th', 0) : '';
+  return `<table${attributes}${boxAttribute(node.block)}>${columns}${head}<tbody>${first}${body}</tbody></table>`;
 }
 
 function renderOutline(items: readonly OutlineItem[]): string {
@@ -254,7 +289,11 @@ function renderOutline(items: readonly OutlineItem[]): string {
   return `<ul>${list}</ul>`;
 }
 
-function renderGroups(nodes: readonly ExportNode[], headings: readonly BaseBlock[] = []): string {
+function renderGroups(
+  nodes: readonly ExportNode[],
+  headings: readonly BaseBlock[] = [],
+  fragment = false,
+): string {
   return groupSiblings(nodes)
     .map((group) => {
       if (!group.list) {
@@ -266,16 +305,16 @@ function renderGroups(nodes: readonly ExportNode[], headings: readonly BaseBlock
         if (isToc(block)) {
           const outline = renderOutline(tocOutline(headings, block));
 
-          return outline === '' ? '' : `<nav>${outline}</nav>`;
+          return outline === '' ? '' : `<nav${boxAttribute(block)}>${outline}</nav>`;
         }
 
         if (block.flavour === 'block:toggle') {
-          const open = block.props.open === false ? '' : ' open';
+          const open = block.props.open === false ? '' : fragment ? ' open="open"' : ' open';
 
-          return `<details${open}><summary>${inlineToHtml(block.content)}</summary>${renderGroups(children, headings)}</details>`;
+          return `<details${open}${boxAttribute(block)}><summary>${inlineToHtml(block.content)}</summary>${renderGroups(children, headings)}</details>`;
         }
 
-        return renderBlock(block) + renderGroups(children, headings);
+        return renderBlock(block, fragment) + renderGroups(children, headings);
       }
 
       let html = '';
@@ -316,4 +355,27 @@ export function toHtml(document: Document, options: ExportOptions = {}): string 
   const body = renderGroups(nodes, collectHeadings(nodes));
 
   return title ? `<h1>${escapeHtml(title)}</h1>\n${body}` : body;
+}
+
+/** Individually measurable fragments using the same sanitizers and table rules as HTML export. */
+export function toHtmlBlocks(document: Document, options: ExportOptions = {}) {
+  const { nodes } = buildExportTree(document, options);
+  const headings = collectHeadings(nodes);
+  const result: { id: string; html: string; depth: number }[] = [];
+  function visit(items: readonly ExportNode[], depth: number) {
+    let ordered = 0;
+    for (const node of items) {
+      const { block, children } = node;
+      const table = block.flavour === 'block:table';
+      let html = table
+        ? renderTable(node, true)
+        : renderGroups([{ block, children: [] }], headings, true);
+      if (html.startsWith('<ol>')) html = html.replace('<ol>', `<ol start="${++ordered}">`);
+      else ordered = 0;
+      result.push({ id: block.id, depth, html });
+      if (!table) visit(children, depth + 1);
+    }
+  }
+  visit(nodes, 0);
+  return result;
 }

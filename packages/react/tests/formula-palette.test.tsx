@@ -92,7 +92,7 @@ describe('palette in the formula block editor', () => {
       </EditorProvider>,
     );
 
-    fireEvent.click(view.container.querySelector('[data-inkbrick-part="formula-display"]')!);
+    fireEvent.click(view.container.querySelector('.formula-actions button')!);
 
     const field = view.container.querySelector<HTMLTextAreaElement>(
       '[data-inkbrick-part="formula-source"]',
@@ -153,7 +153,7 @@ describe('palette in the formula block editor', () => {
     expect(field.value).toBe('\\sqrt{x}');
   });
 
-  it('moving focus to a palette button does not close or commit the editor; leaving the editor does', async () => {
+  it('moving focus to a palette button does not close or commit the editor; only Apply commits', async () => {
     const { container, field, symbol, editor, first } = await mount();
 
     field.focus();
@@ -164,6 +164,8 @@ describe('palette in the formula block editor', () => {
     expect(editor.document.getBlock(first)!.props.latex).toBe('x');
 
     fireEvent.blur(field, { relatedTarget: document.body });
+    expect(editor.document.getBlock(first)!.props.latex).toBe('x');
+    fireEvent.click(container.querySelector('dialog [data-primary]')!);
 
     expect(editor.document.getBlock(first)!.props.latex).toBe('y');
     expect(container.querySelector('[data-inkbrick-part="formula-source"]')).toBeNull();

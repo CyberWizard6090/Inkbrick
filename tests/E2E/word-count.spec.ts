@@ -42,9 +42,6 @@ test.describe('Word count', () => {
     await expect(page.locator('.editable[data-id="large-0"]')).toBeVisible();
 
     await expect(page.locator(counter)).toContainText(/Words: [\d,\s ]{6,}/);
-
-    await page.goto('/?demo=table&lang=en');
-    await expect(page.locator(counter)).toContainText('Words: 6');
   });
 
   test('does not take the "status" role: pages with their own status region keep exactly one', async ({

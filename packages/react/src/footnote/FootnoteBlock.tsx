@@ -1,3 +1,4 @@
+import { blockBoxStyle } from '@inkbrick/document';
 import { useSyncExternalStore } from 'react';
 
 import { useT } from '../hooks/useT';
@@ -28,6 +29,7 @@ export function FootnoteBlock({ block, selected }: BlockProps) {
     <div
       className="block block-footnote"
       data-inkbrick-block="footnote"
+      style={blockBoxStyle(block.props)}
       data-block-id={block.id}
       data-footnote-id={id}
       data-selected={selected || undefined}

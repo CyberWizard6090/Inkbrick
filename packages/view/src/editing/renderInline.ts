@@ -1,5 +1,6 @@
 import {
   FORMULA_CHAR,
+  fontStyles,
   isColorName,
   isSafeUrl,
   safeCssColor,
@@ -144,14 +145,21 @@ function renderNode(
     node = anchor;
   }
 
+  const fonts = fontStyles(attributes);
   const color = attributes.color;
   const background = attributes.backgroundColor;
   const safeColor = isColorName(color) ? null : safeCssColor(color);
   const safeBackground = isColorName(background) ? null : safeCssColor(background);
 
-  if (isColorName(color) || isColorName(background) || safeColor || safeBackground) {
+  if (
+    fonts.length ||
+    isColorName(color) ||
+    isColorName(background) ||
+    safeColor ||
+    safeBackground
+  ) {
     const span = wrap(node, 'span');
-
+    if (fonts.length) span.style.cssText = fonts.join(';');
     if (isColorName(color)) span.setAttribute('data-inkbrick-color', color);
     else if (safeColor) span.style.color = safeColor;
 

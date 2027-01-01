@@ -1,3 +1,4 @@
+import { blockBoxStyle } from '@inkbrick/document';
 import { lazyModule, useLazy } from '../ui/lazy';
 import type { BlockViewProps } from '../ui/types';
 
@@ -16,6 +17,7 @@ export function LazyImageBlock(props: BlockViewProps) {
     <div
       className="block block-image"
       data-inkbrick-block="image"
+      style={blockBoxStyle(props.block.props)}
       data-block-id={props.block.id}
       data-loading=""
       contentEditable={false}

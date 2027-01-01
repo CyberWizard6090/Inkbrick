@@ -75,7 +75,7 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--inkbrick-menu-gap);
     padding: 6px 8px;
     border-radius: var(--inkbrick-radius-control);
     color: var(--inkbrick-fg-1);
@@ -153,8 +153,8 @@
     display: inline-grid;
     place-content: center;
     box-sizing: border-box;
-    min-width: 32px;
-    height: 32px;
+    min-width: var(--inkbrick-control-size);
+    height: var(--inkbrick-control-size);
     padding: 0 6px;
     border: 1px solid transparent;
     border-radius: var(--inkbrick-radius-control);
@@ -181,8 +181,8 @@
 
   :where([data-inkbrick-ui='toolbar'] [data-inkbrick-part='button'][data-pressed]) {
     border-color: var(--inkbrick-stroke-2);
-    background: var(--inkbrick-bg-selected);
-    color: var(--inkbrick-brand-fg);
+    background: var(--inkbrick-brand-bg);
+    color: var(--inkbrick-fg-on-brand);
   }
 
   :where([data-inkbrick-ui='toolbar'] [data-inkbrick-part='button']:focus-visible) {

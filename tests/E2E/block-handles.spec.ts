@@ -110,8 +110,8 @@ test.describe('Block handle', () => {
       await hoverBlock(page, index);
       const box = (await page.locator(handle).boundingBox())!;
 
-      // Ручка отступает от блока и может лечь на поле страницы, но не дальше 32 px за левый край корня.
-      expect(box.x).toBeGreaterThanOrEqual(root.x - 32);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThan(root.x);
       await expect(page.locator(handle)).not.toHaveAttribute('data-compact', /.*/);
     }
   });
@@ -492,4 +492,32 @@ test.describe('Special blocks', () => {
 
     expect(result).toEqual({ duplicate: false, move: false, convert: false, remove: true });
   });
+});
+
+test('pointer stays on the fifth nested item all the way to its grip', async ({ page }) => {
+  await page.goto('/?lang=en');
+  await typeBlocks(page, ['1. parent', 'first']);
+  await page.keyboard.press('Tab');
+  for (const word of ['two', 'three', 'four', 'five']) {
+    await page.keyboard.press('Enter');
+    await page.keyboard.type(word);
+  }
+  const item = page.locator('.block-nested-children .block-list-item').nth(4);
+  const id = await item.getAttribute('data-block-id');
+  const text = (await item.locator('.editable').boundingBox())!;
+  const y = text.y + text.height / 2;
+  await page.mouse.move(text.x + 100, y);
+  const control = page.locator(handle);
+  await expect(control).toHaveAttribute('data-block', id!);
+  const grip = (await control.locator('[data-action="grip"]').boundingBox())!;
+  const edge = (await page.locator('.playground-content').boundingBox())!.x;
+  await page.mouse.move(edge + 2, y, { steps: 16 });
+  await page.mouse.move(edge + 3, y + 1);
+  await expect(control).toHaveAttribute('data-block', id!, { timeout: 500 });
+  for (let i = 1; i <= 10; i++) {
+    await page.mouse.move(edge + 3 + ((grip.x + grip.width / 2 - edge - 3) * i) / 10, y);
+    expect(await control.getAttribute('data-block')).toBe(id);
+  }
+  await page.mouse.click(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await expect(control).toHaveAttribute('data-block', id!);
 });

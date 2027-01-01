@@ -5,6 +5,8 @@ import type { BlockSchema } from '../BlockSchema';
 export const FOOTNOTE = 'block:footnote';
 
 export const footnotePropsSchema = z.object({
+  spaceBefore: z.spacing,
+  box: z.blockBoxSchema.optional(),
   /** Код сноски: на него ссылается атрибут `footnote` в тексте. Номер считается по порядку ссылок и здесь не хранится. */
   id: z.string().regex(/^[\w-]{1,64}$/),
 });

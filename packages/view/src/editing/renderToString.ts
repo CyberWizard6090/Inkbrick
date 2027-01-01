@@ -1,5 +1,6 @@
 import {
   FORMULA_CHAR,
+  fontStyles,
   isColorName,
   isSafeUrl,
   safeCssColor,
@@ -64,14 +65,21 @@ function renderNode(insert: string, attributes: TextAttributes | undefined): str
     html = `<a spellcheck="false" href="${escapeAttribute(attributes.link.trim())}" rel="noopener noreferrer" target="_blank">${html}</a>`;
   }
 
+  const fonts = fontStyles(attributes);
   const color = attributes.color;
   const background = attributes.backgroundColor;
   const safeColor = isColorName(color) ? null : safeCssColor(color);
   const safeBackground = isColorName(background) ? null : safeCssColor(background);
 
-  if (isColorName(color) || isColorName(background) || safeColor || safeBackground) {
+  if (
+    fonts.length ||
+    isColorName(color) ||
+    isColorName(background) ||
+    safeColor ||
+    safeBackground
+  ) {
     const parts: string[] = [];
-    const style: string[] = [];
+    const style = fonts;
 
     if (isColorName(color)) parts.push(`data-inkbrick-color="${escapeAttribute(color)}"`);
     else if (safeColor) style.push(`color:${safeColor}`);

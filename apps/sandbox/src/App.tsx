@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   CommandPalette,
   createFootnote,
@@ -25,8 +25,9 @@ import { InsertChildChange, SetBlockChange } from '@inkbrick/store';
 import { DebugPanel } from './components/DebugPanel';
 import { NoticeBar, type Notice } from './components/NoticeBar';
 import { editorMessages } from './blocks/messages';
-import { DemoSwitch } from './DemoSwitch';
-import { HistoryButtons } from './components/HistoryButtons';
+import { EditorTools } from './components/EditorTools';
+import { Sidebar } from './Sidebar';
+import { ClearDocument } from './components/ClearDocument';
 import { createSandboxI18n, SandboxI18nContext } from './i18n';
 import { loadLargeDocument } from './largeDocument';
 import { SandboxNav } from './components/SandboxNav';
@@ -44,9 +45,7 @@ import {
   saveDocument,
   type RestoredEditor,
 } from './persistence';
-import { EditorWidthHandle } from './components/EditorWidthHandle';
 import { sandboxSpellchecker } from './spellchecker';
-import { clampEditorWidth, initialEditorWidth, saveEditorWidth } from './editorWidth';
 import {
   createSandboxEditor,
   createSandboxSchema,
@@ -76,6 +75,40 @@ const demoImages: ImageOptions = {
 };
 
 const firstNote = (editor: Editor) => editor.document.getBlock(editor.document.rootId)!.children[0];
+
+// A split changes the note's children even when its table of contents stays
+// untouched. Track only affected blocks after the initial scan of the note.
+function inlineContents(editor: Editor) {
+  const { store } = editor;
+  const find = () => {
+    const note = firstNote(editor);
+    return new Set(
+      store.getBlock(note)?.children.filter((id) => store.getBlock(id)?.flavour === 'block:toc'),
+    );
+  };
+  let ids = find();
+  return {
+    getSnapshot: () => ids.size > 0,
+    subscribe(notify: () => void) {
+      let note = firstNote(editor);
+      ids = find();
+      return store.subscribeChanges((changed) => {
+        const current = firstNote(editor);
+        if (note !== current) {
+          note = current;
+          ids = find();
+        } else {
+          for (const id of changed) {
+            const block = store.getBlock(id);
+            if (block?.flavour === 'block:toc' && block.parentId === note) ids.add(id);
+            else ids.delete(id);
+          }
+        }
+        notify();
+      });
+    },
+  };
+}
 
 function sampleImage(): string {
   const canvas = document.createElement('canvas');
@@ -248,6 +281,7 @@ function loadSample(editor: Editor): void {
   after = table.id;
 
   add('block:toc');
+  add('block:toggle', { open: true }, ['Details']);
 
   // Сноска: ссылка в тексте и её текст внизу заметки (следующие блоки вставляются выше неё).
   const sentence = 'A sentence with a footnote.';
@@ -264,10 +298,6 @@ function loadSample(editor: Editor): void {
 
   write(editor.document.getBlock(rightColumn)!.children[0], ['Right column']);
   after = columnsId;
-
-  const toggle = add('block:toggle', { open: true }, ['Toggle: click the arrow']);
-
-  add('block:paragraph', undefined, ['Hidden until you open it'], toggle);
 
   add('block:paragraph', undefined, ['Last paragraph']);
 
@@ -347,11 +377,19 @@ export function App({ initial }: { initial: RestoredEditor }) {
     initial.notice ? { value: initial.notice } : null,
   );
   const fileInput = useRef<HTMLInputElement>(null);
+  const contents = useMemo(() => inlineContents(editor), [editor]);
+  const inlineToc = useSyncExternalStore(contents.subscribe, contents.getSnapshot);
+  const [tocEnabled, setTocEnabled] = useState(
+    () => !!tocPanelSide && (tocParam !== null || localStorage.getItem('inkbrick.toc') !== 'off'),
+  );
+  const [tocOverride, setTocOverride] = useState<number | null>(null);
+  const showToc = tocEnabled && (!inlineToc || tocParam !== null || tocOverride === session);
+  const toggleContents = () => {
+    localStorage.setItem('inkbrick.toc', showToc ? 'off' : 'on');
+    setTocEnabled(!showToc);
+    setTocOverride(!showToc && inlineToc ? session : null);
+  };
   const [readOnly, setReadOnly] = useState(false);
-  // Ширина области редактора: тянется ручкой слева, запоминается в браузере (на узком окне ужимается до его ширины).
-  const [editorWidth, setEditorWidth] = useState(() => clampEditorWidth(initialEditorWidth()));
-
-  useEffect(() => saveEditorWidth(editorWidth), [editorWidth]);
   const [debug, setDebug] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
   const [versionsOpen, setVersionsOpen] = useState(false);
@@ -500,9 +538,9 @@ export function App({ initial }: { initial: RestoredEditor }) {
         <TagHighlights
           onTagClick={(tag) => setNotice({ value: { key: 'notice.tagClicked', params: { tag } } })}
         />
-        {tocPanelSide && <TocPanel side={tocPanelSide} maxLevel={3} />}
+        {showToc && <TocPanel side={tocPanelSide ?? 'right'} maxLevel={3} />}
         <SourceModeProvider draft={session === 0 ? initial.draft : undefined}>
-          <DemoSwitch current="editor">
+          <Sidebar>
             <SourceSwitch
               onConvert={async () => {
                 try {
@@ -524,43 +562,51 @@ export function App({ initial }: { initial: RestoredEditor }) {
                 }
               }}
             />
-          </DemoSwitch>
-          <SandboxNav
-            readOnly={readOnly}
-            onReadOnlyChange={setReadOnly}
-            debug={debug}
-            onToggleDebug={() => setDebug((value) => !value)}
-            onLoadSample={() => loadSample(editor)}
-            onLoadLarge={() => loadLargeDocument(editor)}
-            onAddUnknown={() => addUnknownBlock(editor)}
-            onShowShortcuts={() => setShortcuts(true)}
-            onShowVersions={() => setVersionsOpen(true)}
-            onExportJson={(draft) => downloadDocument(editor, draft)}
-            onNewMarkdown={() => {
-              if (window.confirm(t('tools.newMarkdownHint')))
-                void importFile(new File([], 'Untitled.md'));
-            }}
-            onImportJson={() => fileInput.current?.click()}
-            onResetData={() => void resetData()}
-            theme={theme}
-            onThemeChange={setTheme}
-            locale={locale}
-            locales={availableLocales()}
-            onLocaleChange={changeLocale}
-            spellcheck={spellcheck}
-            onSpellcheckChange={setSpellcheck}
-          />
+            <SandboxNav
+              readOnly={readOnly}
+              onReadOnlyChange={setReadOnly}
+              debug={debug}
+              onToggleDebug={() => setDebug((value) => !value)}
+              onLoadSample={() => loadSample(editor)}
+              onLoadLarge={() => loadLargeDocument(editor)}
+              onAddUnknown={() => addUnknownBlock(editor)}
+              onShowShortcuts={() => setShortcuts(true)}
+              onShowVersions={() => setVersionsOpen(true)}
+              onExportJson={(draft) => downloadDocument(editor, draft)}
+              onNewMarkdown={() => {
+                if (window.confirm(t('tools.newMarkdownHint')))
+                  void importFile(new File([], 'Untitled.md'));
+              }}
+              onImportJson={() => fileInput.current?.click()}
+              onResetData={() => void resetData()}
+              theme={theme}
+              onThemeChange={setTheme}
+              locale={locale}
+              locales={availableLocales()}
+              onLocaleChange={changeLocale}
+              spellcheck={spellcheck}
+              onSpellcheckChange={setSpellcheck}
+            />
+            <ClearDocument />
+          </Sidebar>
           <div className="playground-root" data-inkbrick-surface="">
-            <div className="playground-editor" style={{ maxWidth: editorWidth }}>
-              <EditorWidthHandle width={editorWidth} onChange={setEditorWidth} />
-              <header className="playground-header">
-                {editor.markdown ? 'Markdown · .md' : t('app.title')}
-              </header>
-              <HistoryButtons />
+            <EditorTools
+              commands={paletteCommands}
+              showToc={showToc}
+              toggleToc={toggleContents}
+              spellcheck={spellcheck}
+              toggleSpellcheck={() => setSpellcheck(!spellcheck)}
+            />
+            <div className="playground-editor">
+              {editor.markdown && <header className="playground-header">Markdown · .md</header>}
+
               <div className="playground-content">
                 <SourceArea renderer={renderer} />
               </div>
               <div className="playground-stats">
+                <button type="button" aria-pressed={showToc} onClick={toggleContents}>
+                  {t('ribbon.contents')}
+                </button>
                 <WordCount />
               </div>
               {debug && <DebugPanel />}

@@ -191,6 +191,11 @@ test.describe('50 000 blocks', () => {
   });
 
   test('the slash menu opens at once in a large document', async ({ page }) => {
+    // The virtual window depends on the available page width and font metrics.
+    // Reveal the target before timing the menu, even if it is outside overscan.
+    await page.evaluate(() => {
+      window.__inkbrick!.main.editor.selection.caret({ blockId: 'large-30', offset: 0 });
+    });
     await page.locator('.editable[data-id="large-30"]').click();
     await page.keyboard.press('End');
     await page.keyboard.press('Enter');
@@ -275,6 +280,7 @@ test('paste 5000 paragraphs into an empty document', async ({ page }) => {
 
 test('a table of 100 × 20 cells', async ({ page }) => {
   await page.goto('/');
+  await page.waitForFunction(() => !!window.__inkbrick?.main);
 
   await measure(page, 'build and draw a 100 × 20 table', 1500, async () => {
     await page.evaluate(() => {
@@ -324,6 +330,7 @@ test('300 images: draw them and walk through all of them in the viewer', async (
   const COUNT = 300;
 
   await page.goto('/');
+  await page.waitForFunction(() => !!window.__inkbrick?.main);
 
   await measure(page, `insert and draw ${COUNT} images`, 1500, async () => {
     await page.evaluate((count) => {

@@ -269,6 +269,10 @@ test.describe('Large document (virtual renderer)', () => {
 
     const box = (await page.locator('.inkbrick-editor').first().boundingBox())!;
     const x = Math.max(5, box.x - 30);
+    const textX = await page
+      .locator('.editable')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().left + 30);
     const height = page.viewportSize()!.height;
 
     await page.evaluate(() => {
@@ -289,7 +293,9 @@ test.describe('Large document (virtual renderer)', () => {
       Object.assign(window, { __counts: counts });
     });
 
-    await page.mouse.move(x, 100);
+    // Start below the sticky ribbon even when its controls wrap.
+    const startY = 160;
+    await page.mouse.move(x, startY);
     await page.mouse.down();
 
     const moves = 40;
@@ -298,7 +304,10 @@ test.describe('Large document (virtual renderer)', () => {
     for (let i = 0; i < moves; i++) {
       const inText = i >= moves - 2;
 
-      await page.mouse.move(inText ? box.x + 60 : x + (i % 2), 100 + ((height - 200) * i) / moves);
+      await page.mouse.move(
+        inText ? textX : x + (i % 2),
+        startY + ((height - startY - 100) * i) / moves,
+      );
     }
 
     const counts = await page.evaluate(

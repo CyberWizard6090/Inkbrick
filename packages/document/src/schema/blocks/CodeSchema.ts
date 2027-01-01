@@ -2,6 +2,8 @@ import * as z from '../zod';
 import { BlockSchema } from '../BlockSchema';
 
 export const codePropsSchema = z.object({
+  spaceBefore: z.spacing,
+  box: z.blockBoxSchema.optional(),
   /** Язык для подсветки (подсветку обеспечивает приложение); 'plain' — без языка. */
   language: z.string().default('plain'),
   collapsed: z.boolean().optional(),

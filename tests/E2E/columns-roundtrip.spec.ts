@@ -293,7 +293,7 @@ test.describe('Dragging blocks into columns and back', () => {
 });
 
 test.describe('The handle of a block in a later column', () => {
-  test('is the full handle and fits the gap between the columns, off the left column, and still drags', async ({
+  test('is the full handle and has a backdrop over adjacent columns, and still drags', async ({
     page,
   }) => {
     await page.goto('/?lang=en');
@@ -311,16 +311,14 @@ test.describe('The handle of a block in a later column', () => {
     const leftBox = (await left.boundingBox())!;
     const rightBox = (await right.boundingBox())!;
 
-    // Полная ручка («+» и «⠿») помещается в промежуток между колонками.
     await expect(page.locator(`${handle} [data-action="add"]`)).toHaveCount(1);
-    expect(box.x).toBeGreaterThanOrEqual(leftBox.x + leftBox.width);
+    expect(rightBox.x).toBeCloseTo(leftBox.x + leftBox.width + 10, 0);
+    await expect(page.locator(handle)).toHaveAttribute('data-column', 'true');
     expect(box.x + box.width).toBeLessThanOrEqual(rightBox.x);
 
-    // Разделитель колонок — левее ручки, они не перекрываются: его можно тянуть на любой высоте.
     const divider = (await page.locator('[data-inkbrick-part="divider"]').boundingBox())!;
 
-    expect(divider.x + divider.width).toBeLessThanOrEqual(box.x);
-    expect(divider.x).toBeGreaterThanOrEqual(leftBox.x + leftBox.width);
+    expect(divider.x + divider.width / 2).toBeCloseTo(rightBox.x - 5, 0);
 
     // «⠿» правой колонки по-прежнему переносит блок.
     await below(page, 'two', 'three');
@@ -328,9 +326,7 @@ test.describe('The handle of a block in a later column', () => {
     await expect(page.locator(editable)).toHaveText(['one', 'three', 'two']);
   });
 
-  test('a code block in the left column is not covered by the handle of the right one', async ({
-    page,
-  }) => {
+  test('the handle tracks a resize next to code without pointer movement', async ({ page }) => {
     await page.goto('/?lang=en');
     await typeBlocks(page, ['one', 'two']);
     await page.keyboard.press('Enter');
@@ -351,6 +347,14 @@ test.describe('The handle of a block in a later column', () => {
     const handleBox = (await page.locator(handle).boundingBox())!;
     const codeBox = (await code.boundingBox())!;
 
-    expect(handleBox.x).toBeGreaterThanOrEqual(codeBox.x + codeBox.width);
+    const grid = page.locator('[data-inkbrick-part="grid"]').first();
+    await grid.evaluate((el) => ((el as HTMLElement).style.gridTemplateColumns = '35% 65%'));
+    await expect
+      .poll(async () => (await page.locator(handle).boundingBox())!.x)
+      .toBeLessThan(handleBox.x - 10);
+    expect((await page.locator(handle).boundingBox())!.x - handleBox.x).toBeCloseTo(
+      (await code.boundingBox())!.width - codeBox.width,
+      0,
+    );
   });
 });

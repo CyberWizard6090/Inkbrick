@@ -20,6 +20,8 @@ export const CODE_EXCLUDED_ATTRIBUTES = [
   'strike',
   'color',
   'backgroundColor',
+  'fontFamily',
+  'fontSize',
 ] as const;
 
 /** Атрибуты без того, что несовместимо с кодом (`CODE_EXCLUDED_ATTRIBUTES`); у текста не-кода — как есть. */

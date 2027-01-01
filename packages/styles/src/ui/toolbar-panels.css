@@ -29,154 +29,50 @@
     background: color-mix(in srgb, currentColor 35%, transparent);
   }
 
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='gray']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-gray);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='black']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-black);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='white']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-white);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='brown']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-brown);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='orange']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-orange);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='yellow']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-yellow);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='green']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-green);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='blue']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-blue);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='purple']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-purple);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='pink']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-pink);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='red']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-red);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='lime']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-lime);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='teal']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-teal);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='cyan']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-cyan);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='indigo']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-indigo);
-  }
-
-  :where(
-    [data-inkbrick-ui='toolbar']
-      [data-inkbrick-part='button'][data-current-color='magenta']
-      [data-inkbrick-part='indicator']
-  ) {
-    background: var(--inkbrick-color-magenta);
-  }
-
   /*
    * Палитра цветов — один вид во всём редакторе (панель форматирования, меню блока, фон ячеек и цвет границ таблицы):
    * сетка скруглённых образцов, первый — «×» (снять цвет), последний — «Свой цвет…». Цвет образца приходит переменной
-   * `--inkbrick-swatch`; у цвета текста (`data-sample='text'`) это цвет буквы «A» на обычном фоне. Размер и число
-   * столбцов — `--inkbrick-swatch-size` и `--inkbrick-swatch-columns`.
+   * `--inkbrick-swatch`; у цвета текста (`data-sample='text'`) это цвет буквы «A» на обычном фоне.
    */
   :where([data-inkbrick-part='swatches']) {
-    --inkbrick-swatch-size: 28px;
-
     display: grid;
-    grid-template-columns: repeat(var(--inkbrick-swatch-columns, 8), var(--inkbrick-swatch-size));
+    grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: 4px;
+    width: 100%;
+    min-width: min(244px, 70vw);
+  }
+  :where([data-inkbrick-part='swatches']:has(> [data-inkbrick-part='swatch']:nth-child(17))) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    min-width: min(188px, 70vw);
+    max-width: 188px;
+  }
+  :where(
+    [data-inkbrick-ui='context-menu']:has(
+      [data-inkbrick-ui='toolbar'][data-placement='inline'] [data-format='color']
+    )
+  ) {
+    min-width: min(576px, calc(100vw - 16px));
+  }
+  :where(
+    [data-inkbrick-ui='context-menu'] [data-inkbrick-ui='toolbar'] [data-inkbrick-part='swatches']
+  ) {
+    max-width: none;
+    min-width: 0;
+    grid-template-columns: repeat(auto-fit, 28px);
+    justify-content: space-between;
+    column-gap: 1px;
+  }
+  :where([data-inkbrick-part='swatches'] > [data-inkbrick-part='color-picker-panel']) {
+    grid-column: 1 / -1;
   }
 
   :where([data-inkbrick-part='swatches'] [data-inkbrick-part='swatch']) {
     display: inline-grid;
     place-content: center;
     box-sizing: border-box;
-    width: var(--inkbrick-swatch-size);
-    height: var(--inkbrick-swatch-size);
+    width: 100%;
+    aspect-ratio: 1;
+    min-width: 0;
     padding: 0;
     border: 1px solid var(--inkbrick-stroke-2);
     border-radius: var(--inkbrick-radius-control);
@@ -185,9 +81,7 @@
     font: inherit;
     font-weight: 700;
     cursor: pointer;
-    transition:
-      border-color var(--inkbrick-duration-fast) var(--inkbrick-curve),
-      background-color var(--inkbrick-duration-fast) var(--inkbrick-curve);
+    transition: border-color var(--inkbrick-duration-fast) var(--inkbrick-curve);
   }
 
   :where([data-inkbrick-part='swatches'] [data-inkbrick-part='swatch'] svg) {
@@ -238,10 +132,9 @@
     background: #3d3d3d;
   }
 
-  /* Палитра: сетка образцов, под ней кнопка «+ Свой цвет…» во всю ширину сетки. */
   :where([data-inkbrick-part='palette']) {
     display: grid;
-    justify-content: start;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
 
@@ -253,13 +146,16 @@
     padding: 4px;
   }
 
-  :where([data-inkbrick-part='palette'] > [data-inkbrick-part='custom-color']) {
+  :where([data-inkbrick-part='swatches'] > [data-inkbrick-part='custom-color']) {
     display: flex;
     align-items: center;
     gap: 8px;
     box-sizing: border-box;
-    height: 30px;
-    padding: 0 8px;
+    justify-content: center;
+    min-width: 0;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 0;
     border: 1px solid var(--inkbrick-stroke-2);
     border-radius: var(--inkbrick-radius-control);
     background: var(--inkbrick-bg-1);
@@ -270,25 +166,25 @@
     cursor: pointer;
   }
 
-  :where([data-inkbrick-part='palette'] > [data-inkbrick-part='custom-color'] svg) {
+  :where([data-inkbrick-part='swatches'] > [data-inkbrick-part='custom-color'] svg) {
     width: 16px;
     height: 16px;
     color: var(--inkbrick-fg-2);
   }
 
-  :where([data-inkbrick-part='palette'] > [data-inkbrick-part='custom-color']:hover) {
+  :where([data-inkbrick-part='swatches'] > [data-inkbrick-part='custom-color']:hover) {
     background: var(--inkbrick-bg-hover);
   }
 
   :where(
-    [data-inkbrick-part='palette']
+    [data-inkbrick-part='swatches']
       > [data-inkbrick-part='custom-color']:is([data-pressed], [aria-checked='true'])
   ) {
     outline: 2px solid var(--inkbrick-brand-bg);
     outline-offset: 1px;
   }
 
-  :where([data-inkbrick-part='palette'] > [data-inkbrick-part='custom-color']:focus-visible) {
+  :where([data-inkbrick-part='swatches'] > [data-inkbrick-part='custom-color']:focus-visible) {
     outline: 2px solid var(--inkbrick-stroke-focus-2);
     outline-offset: 1px;
   }
@@ -325,12 +221,12 @@
   }
 
   /* Узкий экран (меню листом): выбор раскрывается под палитрой, во всю её ширину. */
-  :where([data-inkbrick-part='palette'] > [data-inkbrick-part='color-picker-panel']) {
+  :where([data-inkbrick-part='swatches'] > [data-inkbrick-part='color-picker-panel']) {
     padding: 2px;
   }
 
   :where(
-    [data-inkbrick-part='palette']
+    [data-inkbrick-part='swatches']
       > [data-inkbrick-part='color-picker-panel']
       [data-inkbrick-ui='color-picker']
   ) {

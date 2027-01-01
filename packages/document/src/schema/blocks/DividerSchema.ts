@@ -1,7 +1,10 @@
 import * as z from '../zod';
 import { BlockSchema } from '../BlockSchema';
 
-export const dividerPropsSchema = z.object({});
+export const dividerPropsSchema = z.object({
+  spaceBefore: z.spacing,
+  box: z.blockBoxSchema.optional(),
+});
 
 export const DividerSchema: BlockSchema<typeof dividerPropsSchema> = {
   flavour: 'block:divider',

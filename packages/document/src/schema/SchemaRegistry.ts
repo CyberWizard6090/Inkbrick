@@ -46,6 +46,10 @@ export class SchemaRegistry {
     this.inlineSchemas.set(schema.type, schema);
   }
 
+  public getAllInlineSchemas(): InlineSchema[] {
+    return [...this.inlineSchemas.values()];
+  }
+
   public hasBlock(flavour: BlockFlavour): boolean {
     return this.blockSchemas.has(flavour);
   }
@@ -94,9 +98,20 @@ export class SchemaRegistry {
   public migrateProps(flavour: BlockFlavour, props: BlockProps, fromVersion: number): BlockProps {
     const schema = this.blockSchemas.get(flavour);
 
-    if (!schema?.migrate || fromVersion >= this.getVersion(flavour)) return props;
-
-    return schema.migrate(props, fromVersion);
+    if (!schema || fromVersion >= schema.version) return props;
+    if (!Number.isSafeInteger(fromVersion) || fromVersion < 1)
+      throw new Error('Invalid source version for ' + flavour);
+    if (schema.migrations) {
+      let result = structuredClone(props);
+      for (let version = fromVersion; version < schema.version; version++) {
+        const step = schema.migrations[version];
+        if (!Object.hasOwn(schema.migrations, version) || typeof step !== 'function')
+          throw new Error('Missing migration for ' + flavour + ' from version ' + version);
+        result = step(result);
+      }
+      return result;
+    }
+    return schema.migrate ? schema.migrate(structuredClone(props), fromVersion) : props;
   }
 
   public validateProps(flavour: BlockFlavour, props: unknown) {
@@ -119,7 +134,9 @@ export class SchemaRegistry {
 
 /** Версия схемы — целое число от 1: по ней мигрируют сохранённые блоки, ошибку лучше увидеть при регистрации. */
 function assertVersion(schema: BlockSchema): void {
-  if (!Number.isInteger(schema.version) || schema.version < 1) {
+  if (schema.migrate && schema.migrations)
+    throw new Error('Choose migrate or migrations for ' + schema.flavour);
+  if (!Number.isSafeInteger(schema.version) || schema.version < 1) {
     throw new Error(
       `Block "${schema.flavour}" needs an integer "version" of 1 or more, got ${String(schema.version)}`,
     );

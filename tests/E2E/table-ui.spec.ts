@@ -184,9 +184,10 @@ test.describe('Table UI in tight places', () => {
     // Разделитель колонок двигает колонки, но не ширины столбцов таблицы.
     await page.locator('[data-inkbrick-block="columns"]').hover({ position: { x: 20, y: 10 } });
 
-    const divider = (await page.locator('[data-inkbrick-part="divider"]').boundingBox())!;
-
-    await page.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2);
+    const separator = page.locator('[data-inkbrick-part="divider"]');
+    // Let the table finish resizing and verify the divider receives pointer events.
+    await separator.hover();
+    const divider = (await separator.boundingBox())!;
     await page.mouse.down();
     await page.mouse.move(divider.x - 60, divider.y + divider.height / 2, { steps: 6 });
     await page.mouse.up();
@@ -512,11 +513,10 @@ test.describe('The insert markers at the top left corner', () => {
       y: box.y + box.height / 2,
     });
 
-    // «Строка выше» — на левой границе ниже угла, «столбец слева» — на верхней правее угла; они не касаются.
-    expect(Math.abs(centre(a).x - frame.x)).toBeLessThan(4);
-    expect(centre(a).y).toBeGreaterThan(frame.y + 6);
-    expect(Math.abs(centre(b).y - frame.y)).toBeLessThan(4);
-    expect(centre(b).x).toBeGreaterThan(frame.x + 6);
+    expect(a.x + a.width).toBeLessThan(frame.x);
+    expect(Math.abs(centre(a).y - frame.y)).toBeLessThan(2);
+    expect(b.y + b.height).toBeLessThan(frame.y);
+    expect(Math.abs(centre(b).x - frame.x)).toBeLessThan(2);
     expect(a.x + a.width <= b.x || a.y >= b.y + b.height).toBe(true);
 
     // Каждый делает своё.

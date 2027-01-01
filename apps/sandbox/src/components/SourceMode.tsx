@@ -15,6 +15,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react';
 
@@ -81,20 +82,25 @@ export function SourceSwitch({ onConvert }: { onConvert: () => void }) {
   const view = useEditorView();
   const editor = useEditor();
   const markdown = !!editor.markdown;
+  const [preview, setPreview] = useState(false);
   const scroll = useRef<{ blocks?: number; source?: number }>({});
   const restore = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
+    if (!source.active) return;
     const apply = restore.current;
     restore.current = null;
-    if (!apply) return;
-    // Установить выделение до первого ввода в исходнике.
-    if (source.active) {
+    apply?.();
+  }, [source.active]);
+  useEffect(() => {
+    if (source.active || !restore.current) return;
+    // StrictMode remounts the editable children and replaces their text nodes
+    // after layout effects. Wait for that commit, without waiting a whole frame.
+    const apply = restore.current;
+    queueMicrotask(() => {
+      if (restore.current !== apply) return;
+      restore.current = null;
       apply();
-      return;
-    }
-    // Дождаться повторной регистрации DOM-блоков в React StrictMode.
-    const frame = requestAnimationFrame(apply);
-    return () => cancelAnimationFrame(frame);
+    });
   }, [source.active]);
   const readOnly = useReadOnly();
   const convert = async () => {
@@ -175,30 +181,27 @@ export function SourceSwitch({ onConvert }: { onConvert: () => void }) {
         </button>
       </div>
       {markdown && (
-        <>
-          <h2>{t('nav.view')}</h2>
-          <div role="group" aria-label={t('nav.view')} data-testid="view-switch">
+        <div data-testid="view-switch">
+          {!source.active && (
             <button
               type="button"
-              className={source.active ? '' : 'is-active'}
-              data-testid="view-blocks"
-              aria-pressed={!source.active}
-              onClick={() => source.active && void showBlocks()}
+              aria-pressed={preview}
+              data-testid="preview-source"
+              onClick={() => setPreview(!preview)}
             >
-              {t('nav.visual')}
+              {t('nav.preview')}
             </button>
-            <button
-              type="button"
-              className={source.active ? 'is-active' : ''}
-              data-testid="view-source"
-              aria-pressed={source.active}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => !source.active && void showSource()}
-            >
-              {t('nav.classic')}
-            </button>
-          </div>
-        </>
+          )}
+          <button
+            type="button"
+            data-testid={source.active ? 'view-blocks' : 'view-source'}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => (source.active ? void showBlocks() : void showSource())}
+          >
+            {t(source.active ? 'nav.apply' : 'nav.editSource')}
+          </button>
+          {preview && !source.active && <SourcePreview onClose={() => setPreview(false)} />}
+        </div>
       )}
     </>
   );
@@ -229,5 +232,22 @@ export function SourceArea({ renderer }: { renderer: DocumentRenderer }) {
         autoFocus
       />
     </>
+  );
+}
+
+function SourcePreview({ onClose }: { onClose: () => void }) {
+  const editor = useEditor();
+  const { t } = useSandboxI18n();
+  useSyncExternalStore(
+    (callback) => editor.store.subscribe(callback),
+    () => editor.store.getVersion(),
+  );
+  return (
+    <section className="source-preview" aria-label="Markdown">
+      <button type="button" onClick={onClose} aria-label={t('nav.hidePanel')}>
+        Markdown ×
+      </button>
+      <pre data-testid="markdown-preview">{editor.markdown?.read(editor.document)}</pre>
+    </section>
   );
 }

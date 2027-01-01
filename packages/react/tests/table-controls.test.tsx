@@ -257,6 +257,9 @@ describe('table controls: row menu', () => {
       'row-move-down',
       'row-header',
       'row-freeze',
+      'cell-align-left',
+      'cell-align-center',
+      'cell-align-right',
       'row-delete',
     ]);
     // У первой строки нельзя подняться выше; «заголовок» есть только у неё.

@@ -33,6 +33,8 @@ async function load(page: Page, text: string) {
 }
 
 async function download(page: Page) {
+  const sidebar = page.getByTestId('sidebar-toggle');
+  if ((await sidebar.getAttribute('aria-expanded')) === 'false') await sidebar.click();
   await page.getByTestId('tools-menu').click();
   const result = page.waitForEvent('download');
   await page.getByTestId('export-markdown').click();

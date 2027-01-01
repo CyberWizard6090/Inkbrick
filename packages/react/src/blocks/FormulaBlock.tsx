@@ -1,58 +1,74 @@
+import { backgroundAttrs } from './backgroundAttrs';
+import { isColorName, isHexColor } from '@inkbrick/document';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { MAX_FORMULA_LENGTH } from '@inkbrick/document';
 
+import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
+import { useEditorView } from '../hooks/useEditorView';
+import { pickBlock } from '../pick/actions';
 import { useT } from '../hooks/useT';
 import { LazyFormulaPalette } from '../formula/LazyFormulaPalette';
 import { useSnippetInsert } from '../formula/snippet';
 import { FormulaView } from '../math/FormulaView';
 import type { BlockViewProps } from '../ui/types';
 
-/**
- * Формула отдельной строкой. Блок без редактируемого текста («остров»): код LaTeX хранится в `props.latex`,
- * а правится в собственном поле. Клик по формуле открывает поле; `Ctrl/Cmd+Enter` или потеря фокуса применяют код,
- * `Esc` отменяет. Пустой блок сразу открывается для ввода.
- *
- * Блок целиком в основном бандле, а не в отдельном чанке: иначе, пока чанк грузится, на его месте стояла бы заглушка без
- * поля ввода, и набранное сразу после создания блока терялось. Лениво подгружается только то, что нужно не сразу:
- * палитра символов (`LazyFormulaPalette`) и Temml (`FormulaView` до его прихода показывает исходный код LaTeX). Поле
- * ввода поэтому одно и то же до и после их прихода: фокус, каретка и набранное остаются на месте.
- */
+/** Keep the committed formula in the document while a modal edits a local draft. */
 export function FormulaBlock({ block, editor, selected, readOnly }: BlockViewProps) {
   const t = useT();
+  const view = useEditorView();
+  const { color } = block.props;
+  const attrs = backgroundAttrs(block);
+  const ink = isColorName(color)
+    ? 'var(--inkbrick-color-' + color + ')'
+    : isHexColor(color)
+      ? color
+      : undefined;
   const latex = typeof block.props.latex === 'string' ? block.props.latex : '';
   const [editing, setEditing] = useState(latex === '' && !readOnly);
   const [draft, setDraft] = useState(latex);
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
-  const container = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const labelFormula = useCallback(() => {
+    // A MathML subtree does not reliably supply an accessible button name.
+    // Sync it with the renderer's DOM update without scheduling a second render.
+    if (readOnly) return;
+    const display = host.current?.querySelector('.formula-display');
+    const text = display?.querySelector('[data-inkbrick-part="formula-render"]')?.textContent;
+    display?.setAttribute('aria-label', text?.trim() || latex);
+  }, [latex, readOnly]);
+  const restoreFocus = useRef(false);
+  const modal = useRef<HTMLDialogElement>(null);
   const insertSnippet = useSnippetInsert(field, draft, setDraft);
-  // Escape отменяет ввод, а blur после него не должен сохранить набранное.
-  const cancelled = useRef(false);
-  const born = useRef(Date.now());
+  useIsomorphicLayoutEffect(() => {
+    const dialog = modal.current;
+    if (!editing || !dialog) {
+      if (restoreFocus.current && !readOnly)
+        host.current
+          ?.querySelector<HTMLElement>('.formula-display,.formula-empty')
+          ?.focus({ preventScroll: true });
+      restoreFocus.current = false;
+      return;
+    }
+    restoreFocus.current = true;
+    if (dialog.showModal) dialog.showModal();
+    else dialog.open = true;
+    field.current?.focus({ preventScroll: true });
+    return () => {
+      dialog.close?.();
+    };
+  }, [editing, readOnly]);
 
-  useEffect(() => {
-    if (!editing) setDraft(latex);
-  }, [latex, editing]);
+  const selectFormula = () => {
+    if (!readOnly) pickBlock(editor, view, block.id);
+  };
 
-  useEffect(() => {
-    if (!editing) return;
-
-    // После Esc поле удаляется, а blur при удалении шлёт не каждый браузер (Firefox — нет): флаг сбрасываем здесь.
-    cancelled.current = false;
-    // Окно «фокус отняли программно» отсчитывается от установки фокуса, а не от отрисовки: на медленной машине
-    // отрисовка нового блока сама может занять больше этого окна.
-    born.current = Date.now();
-    field.current?.focus();
-
-    // Сразу после создания блока редактор переносит курсор в следующий блок и забирает фокус: возвращаем его в поле.
-    const timer = setTimeout(() => {
-      if (Date.now() - born.current < 300) field.current?.focus();
-    }, 0);
-
-    return () => clearTimeout(timer);
-  }, [editing]);
-
+  const open = () => {
+    setDraft(latex);
+    setError(null);
+    setEditing(true);
+  };
   useEffect(() => {
     if (readOnly) setEditing(false);
   }, [readOnly]);
@@ -62,17 +78,6 @@ export function FormulaBlock({ block, editor, selected, readOnly }: BlockViewPro
   }, []);
 
   const commit = () => {
-    if (cancelled.current) {
-      cancelled.current = false;
-      return;
-    }
-
-    // Блок только что создан и пуст: фокус отняли программно (курсор перенесён дальше) — поле остаётся открытым.
-    if (latex === '' && draft === '' && Date.now() - born.current < 300) {
-      setTimeout(() => field.current?.focus(), 0);
-      return;
-    }
-
     if (draft !== latex) {
       editor.dispatch({
         type: 'setBlockProps',
@@ -84,73 +89,109 @@ export function FormulaBlock({ block, editor, selected, readOnly }: BlockViewPro
   };
 
   const cancel = () => {
-    cancelled.current = true;
     setDraft(latex);
     setEditing(false);
   };
 
   return (
     <div
+      ref={host}
       className="block block-formula"
       data-inkbrick-block="formula"
+      {...attrs}
+      style={{ ...attrs.style, color: ink }}
       data-block-id={block.id}
       data-selected={selected || undefined}
       contentEditable={false}
     >
-      {editing ? (
+      {!editing && !readOnly && latex && (
         <div
-          ref={container}
-          className="formula-editor"
-          data-inkbrick-part="formula-editor"
-          // Поле закрывается, когда фокус ушёл из редактора целиком; переход на кнопки палитры его не закрывает.
-          onBlur={(event) => {
-            if (
-              event.relatedTarget instanceof Node &&
-              container.current?.contains(event.relatedTarget)
-            )
-              return;
-
-            commit();
-          }}
+          role="group"
+          className="formula-actions"
+          data-inkbrick-ui="formula-actions"
+          aria-label={t('formula.edit')}
         >
-          <textarea
-            ref={field}
-            className="formula-source"
-            data-inkbrick-part="formula-source"
-            aria-label={t('formula.source')}
-            aria-invalid={error !== null || undefined}
-            placeholder={t('formula.placeholder')}
-            spellCheck={false}
-            rows={Math.min(8, Math.max(2, draft.split('\n').length))}
-            maxLength={MAX_FORMULA_LENGTH}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.preventDefault();
-                cancel();
-                (event.target as HTMLTextAreaElement).blur();
-              } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
-                event.preventDefault();
-                (event.target as HTMLTextAreaElement).blur();
+          <button type="button" onClick={open}>
+            {t('formula.edit')}
+          </button>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(latex);
+              } catch {
+                open();
+                requestAnimationFrame(() => field.current?.select());
               }
             }}
-          />
-          <div className="formula-preview" data-inkbrick-part="formula-preview">
-            <FormulaView latex={draft} display showError onSettled={settle} />
-          </div>
-          <LazyFormulaPalette onInsert={insertSnippet} />
-          <div className="formula-hint" data-inkbrick-part="formula-hint">
-            {t('formula.hint')}
-          </div>
+          >
+            {t('contextMenu.copy')} LaTeX
+          </button>
         </div>
-      ) : latex === '' ? (
+      )}
+      {editing && !readOnly && (
+        <dialog
+          ref={modal}
+          className="inkbrick-formula-dialog"
+          data-inkbrick-ui="formula-dialog"
+          aria-label={t('formula.edit')}
+          onCancel={(e) => {
+            e.preventDefault();
+            cancel();
+          }}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              cancel();
+            }
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              commit();
+            }
+          }}
+        >
+          <header>
+            <strong>{t('formula.edit')}</strong>
+            <button type="button" onClick={cancel}>
+              {t('formula.cancel')}
+            </button>
+            <button type="button" data-primary="" onClick={commit}>
+              {t('formula.apply')}
+            </button>
+          </header>
+          <div className="formula-editor" data-inkbrick-part="formula-editor">
+            <textarea
+              ref={field}
+              className="formula-source"
+              data-inkbrick-part="formula-source"
+              aria-label={t('formula.source')}
+              aria-invalid={error !== null || undefined}
+              placeholder={t('formula.placeholder')}
+              spellCheck={false}
+              rows={5}
+              maxLength={MAX_FORMULA_LENGTH}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <div className="formula-preview" data-inkbrick-part="formula-preview">
+              <FormulaView latex={draft} display showError onSettled={settle} />
+            </div>
+            <LazyFormulaPalette onInsert={insertSnippet} />
+            <div className="formula-hint" data-inkbrick-part="formula-hint">
+              {t('formula.hint')}
+            </div>
+          </div>
+        </dialog>
+      )}
+      {latex === '' ? (
         <button
           type="button"
           className="formula-empty"
           data-inkbrick-part="formula-empty"
           disabled={readOnly}
-          onClick={() => setEditing(true)}
+          onClick={open}
         >
           {t('formula.empty')}
         </button>
@@ -159,20 +200,18 @@ export function FormulaBlock({ block, editor, selected, readOnly }: BlockViewPro
           className="formula-display"
           data-inkbrick-part="formula-display"
           role={readOnly ? undefined : 'button'}
+          aria-label={readOnly ? undefined : latex}
           tabIndex={readOnly ? undefined : 0}
-          // Имя — сама формула (её текст), назначение — в описании: подпись «Изменить формулу» вместо содержимого
-          // расходилась бы с тем, что видно на экране (WCAG 2.5.3).
-          aria-description={readOnly ? undefined : t('formula.edit')}
-          title={readOnly ? undefined : t('formula.edit')}
-          onClick={() => !readOnly && setEditing(true)}
+          onClick={selectFormula}
           onKeyDown={(event) => {
             if (!readOnly && (event.key === 'Enter' || event.key === ' ')) {
               event.preventDefault();
-              setEditing(true);
+              event.stopPropagation();
+              selectFormula();
             }
           }}
         >
-          <FormulaView latex={latex} display showError />
+          <FormulaView latex={latex} display showError onSettled={labelFormula} />
         </div>
       )}
     </div>

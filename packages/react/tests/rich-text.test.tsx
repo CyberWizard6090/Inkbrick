@@ -276,7 +276,7 @@ describe('FormulaBlock', () => {
       ),
     );
 
-    fireEvent.click(container.querySelector('[data-inkbrick-part="formula-display"]')!);
+    fireEvent.click(container.querySelector('.formula-actions button')!);
 
     const field = container.querySelector<HTMLTextAreaElement>(
       '[data-inkbrick-part="formula-source"]',
@@ -288,12 +288,12 @@ describe('FormulaBlock', () => {
     ).toBe('formula');
   });
 
-  it('commits the draft to props on blur and cancels on Escape', () => {
+  it('commits the draft to props on Apply and cancels on Escape', async () => {
     const { renderer } = fakeRenderer();
     const { editor, first } = formulaEditor('a');
     const { container } = mount(editor, { formulaRenderer: renderer });
 
-    fireEvent.click(container.querySelector('[data-inkbrick-part="formula-display"]')!);
+    fireEvent.click(container.querySelector('.formula-actions button')!);
 
     const field = () =>
       container.querySelector<HTMLTextAreaElement>('[data-inkbrick-part="formula-source"]')!;
@@ -302,10 +302,13 @@ describe('FormulaBlock', () => {
     fireEvent.keyDown(field(), { key: 'Escape' });
     expect(editor.document.getBlock(first)!.props.latex).toBe('a');
 
-    fireEvent.click(container.querySelector('[data-inkbrick-part="formula-display"]')!);
+    fireEvent.click(container.querySelector('.formula-actions button')!);
     fireEvent.change(field(), { target: { value: 'c^2' } });
-    fireEvent.blur(field());
+    fireEvent.click(container.querySelector('dialog [data-primary]')!);
     expect(editor.document.getBlock(first)!.props.latex).toBe('c^2');
+    await waitFor(() => {
+      expect(container.querySelector('.formula-display')?.getAttribute('aria-label')).toBe('«c^2»');
+    });
   });
 
   it('an empty block opens straight into the editor; read-only shows no editor', () => {

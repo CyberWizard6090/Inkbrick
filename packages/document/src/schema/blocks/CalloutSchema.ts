@@ -6,6 +6,8 @@ import { BlockSchema } from '../BlockSchema';
 export const CALLOUT_TONES = ['info', 'warning', 'success', 'danger'] as const;
 
 export const calloutPropsSchema = z.object({
+  spaceBefore: z.spacing,
+  box: z.blockBoxSchema.optional(),
   tone: z.enum(CALLOUT_TONES).default('info'),
   icon: z.string().max(16).optional(),
   align: z.enum(['left', 'center', 'right', 'justify']).optional(),

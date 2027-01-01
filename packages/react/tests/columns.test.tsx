@@ -1,3 +1,5 @@
+import { createTranslator, resolveMessages } from '@inkbrick/locales';
+import { buildBlockActions } from '../src/block-handle/actions';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent } from '@testing-library/react';
 
@@ -20,7 +22,12 @@ afterEach(() => {
 });
 
 function mountColumns(props: Parameters<typeof mountEditor>[1] = {}) {
-  const mounted = mountEditor(['before'], { blocks: columnsBlocks, ...props });
+  let view!: EditorView;
+  function Capture() {
+    view = useEditorView();
+    return null;
+  }
+  const mounted = mountEditor(['before'], { blocks: columnsBlocks, extra: <Capture />, ...props });
   const { editor, ids, root } = mounted;
   let caret!: CaretResult;
 
@@ -38,9 +45,13 @@ function mountColumns(props: Parameters<typeof mountEditor>[1] = {}) {
   const divider = (index: number) =>
     root.querySelectorAll<HTMLElement>('[data-inkbrick-part="divider"]')[index];
   const tool = (label: RegExp) =>
-    [...columns.querySelectorAll<HTMLButtonElement>('[data-inkbrick-part="toolbar"] button')].find(
-      (button) => label.test(button.getAttribute('aria-label') ?? ''),
-    )!;
+    buildBlockActions(
+      editor,
+      view,
+      caret.blockId,
+      [],
+      createTranslator(resolveMessages({})),
+    ).actions.find((action) => label.test(action.title))!;
   const ratios = () => get(columnsId).props.ratios;
 
   return { ...mounted, columnsId, columns, columnIds, divider, tool, ratios, get };
@@ -89,16 +100,16 @@ describe('columns', () => {
     );
   });
 
-  it('the toolbar adds a column, removes the last one and turns the columns into plain blocks', () => {
+  it('the block menu adds a column, removes the last one and turns the columns into plain blocks', () => {
     const t = mountColumns();
 
-    act(() => void fireEvent.click(t.tool(/Add a column/)));
+    act(() => void t.tool(/Add a column/).run());
     expect(t.columnIds()).toHaveLength(4);
 
-    act(() => void fireEvent.click(t.tool(/Remove the last column/)));
+    act(() => void t.tool(/Remove the last column/).run());
     expect(t.columnIds()).toHaveLength(3);
 
-    act(() => void fireEvent.click(t.tool(/plain blocks/)));
+    act(() => void t.tool(/plain blocks/).run());
     expect(t.editor.document.getBlock(t.columnsId)).toBeUndefined();
     expect(t.root.querySelector('[data-inkbrick-block="columns"]')).toBeNull();
   });
@@ -107,7 +118,7 @@ describe('columns', () => {
     const t = mountColumns();
 
     for (let i = 0; i < 5; i++) {
-      if (!t.tool(/Add a column/).disabled) act(() => void fireEvent.click(t.tool(/Add a column/)));
+      if (!t.tool(/Add a column/).disabled) act(() => void t.tool(/Add a column/).run());
     }
 
     expect(t.columnIds()).toHaveLength(6);

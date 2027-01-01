@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
-import type { Editor } from '@inkbrick/engine';
+import type { IconName } from '../icons/Icon';
+import type { Editor, RangeFormats } from '@inkbrick/engine';
 
 import type { EditorView, DocSelection } from '@inkbrick/view';
 import type { TFunction } from '@inkbrick/locales';
@@ -8,6 +9,7 @@ import type { TFunction } from '@inkbrick/locales';
 /** Что видит команда: редактор, текущее выделение (запомнено в момент открытия палитры) и перевод. */
 export interface PaletteContext {
   readonly editor: Editor;
+  readonly formats?: RangeFormats;
   readonly view: EditorView;
   readonly t: TFunction;
   readonly readOnly: boolean;
@@ -29,6 +31,15 @@ export interface PaletteCommand {
   /** Подсказка с комбинацией клавиш (только показывается), например `'Ctrl+B'`. */
   readonly shortcut?: string;
   readonly icon?: ReactNode;
+  /** Представление команды на закреплённой панели. */
+  readonly tool?: {
+    readonly group: string;
+    readonly icon?: IconName;
+    readonly symbol?: string;
+    readonly pressed?: (formats: RangeFormats) => boolean;
+  };
+  /** Поддержка режима документа. Временно недоступные команды задаются через when. */
+  readonly visible?: (context: PaletteContext) => boolean;
   /** Нет `when` — команда доступна всегда; `false` скрывает её из списка. */
   readonly when?: (context: PaletteContext) => boolean;
   /** Выполняется после закрытия палитры; фокус и выделение к этому моменту возвращены в документ. */
@@ -54,4 +65,9 @@ export function resolveCommand(command: PaletteCommand, t: TFunction): ResolvedP
     description: command.description === undefined ? undefined : text(command.description, t),
     group: command.group === undefined ? undefined : text(command.group, t),
   };
+}
+
+export function mergeCommands(own: readonly PaletteCommand[], extra: readonly PaletteCommand[]) {
+  const commands = new Map(extra.map((command) => [command.id, command]));
+  return [...commands.values(), ...own.filter((command) => !commands.has(command.id))];
 }

@@ -25,8 +25,10 @@ undo/redo, a schema with validation and migrations, and a fully replaceable UI.
   blocks with controllers (`defineBlock`), style through stable `data-inkbrick-*` attributes, CSS layers and design
   tokens (light/dark), translate the UI (en, ru, or your own dictionaries).
 - **Scale and quality:** linear algorithms (100 000 blocks load in ~1 s), an optional virtual renderer for huge
-  documents, ~61 KB gzip for the React editor (formulas, code highlighting and rare menus load on demand), no `eval`, strict input validation, accessibility checked with axe,
+  documents, ~63 KB gzip for the React editor (formulas, code highlighting and rare menus load on demand), no `eval`, strict input validation, accessibility checked with axe,
   end-to-end tests in Chromium, Firefox and WebKit.
+- **[Programmatic editing](packages/engine/PROGRAMMATIC.md)** in Node and the browser with document queries,
+  validated command batches, change previews and revision checks.
 
 ## Install
 
@@ -120,7 +122,6 @@ API reference: `pnpm docs:api` generates it into `docs/api` from the TSDoc comme
 ```bash
 pnpm install
 pnpm dev              # sandbox: every block type, themes, languages, a debug panel, JSON import/export, autosave;
-                      # `?demo=table` (or the switch in the corner) is the table editor with the same tools
 pnpm test:coverage    # unit tests with coverage thresholds
 pnpm test:e2e         # Playwright: Chromium, Firefox, WebKit
 pnpm typecheck && pnpm lint && pnpm size && pnpm audit

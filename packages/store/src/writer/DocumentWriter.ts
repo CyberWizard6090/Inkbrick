@@ -29,8 +29,11 @@ export class DocumentWriter {
    * Выполняет `fn` атомарно: либо все её записи остаются, либо (при исключении) ни одной — исключение пробрасывается
    * дальше. Вложенный вызов входит во внешний.
    */
-  atomically(fn: () => void): void {
-    if (this.journal) return fn();
+  atomically(fn: () => void): ReadonlyMap<BlockId, BaseBlock | undefined> {
+    if (this.journal) {
+      fn();
+      return this.journal;
+    }
 
     const journal = new Map<BlockId, BaseBlock | undefined>();
 
@@ -38,6 +41,7 @@ export class DocumentWriter {
 
     try {
       fn();
+      return journal;
     } catch (error) {
       for (const [id, previous] of [...journal].reverse()) {
         if (previous) this.document._setBlock(previous);

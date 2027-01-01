@@ -7,7 +7,7 @@ import { blockAtPoint, blockElement, hasHandle, probePoint, rowRect } from './ge
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Meta', 'Alt']);
 
 /** Полоса слева от блока, где стоит его ручка (ширина ручки, промежуток и запас): по пути к ручке она не уходит. */
-const HANDLE_REACH = 72;
+const HANDLE_REACH = 80;
 
 /**
  * Следит за указателем: показывает ручку у блока под курсором (в том числе в полосе слева от текста),
@@ -33,18 +33,40 @@ export function useBlockHandles(ref: RefObject<HTMLElement | null>, enabled: boo
 
       if (!hover || !wrapper) return false;
 
-      const box = wrapper.getBoundingClientRect();
+      // A list wrapper also contains its descendants. Keep only the hovered row
+      // active across the indentation, including pauses and small reversals.
+      const row = wrapper.querySelector<HTMLElement>(':scope > [data-inkbrick-part="row"]');
+      const box = (row ?? wrapper).getBoundingClientRect();
+      const outside =
+        getComputedStyle(root).getPropertyValue('--inkbrick-handle-outside').trim() === '1';
+      const anchor = outside ? root.getBoundingClientRect().left : hover.x;
+      if (
+        !row &&
+        event.clientX > anchor &&
+        event.clientX < hover.x - HANDLE_REACH &&
+        event.movementX >= 0
+      )
+        return false;
 
       return (
-        event.clientY >= box.top &&
-        event.clientY <= box.bottom &&
-        event.clientX >= hover.x - HANDLE_REACH &&
-        event.clientX <= box.left
+        event.clientY >= Math.min(box.top, hover.y) - 4 &&
+        event.clientY <= Math.max(box.bottom, hover.y + 28) &&
+        event.clientX >= anchor - HANDLE_REACH &&
+        event.clientX <= box.left + 5
       );
     };
 
     const showAt = (event: PointerEvent) => {
       if (towardHandle(event)) return;
+      // Do not materialize a button underneath a press starting in the
+      // selection gutter. An existing handle remains reachable from its row.
+      if (
+        event.clientX < root.getBoundingClientRect().left &&
+        getComputedStyle(root).getPropertyValue('--inkbrick-handle-outside').trim() === '1'
+      ) {
+        view.blocks.setHover(null);
+        return;
+      }
 
       const probe = probePoint(view, event.clientX, event.clientY);
 
@@ -85,7 +107,7 @@ export function useBlockHandles(ref: RefObject<HTMLElement | null>, enabled: boo
 
       if (drag || menu || view.pointerDown) return;
 
-      if (onUiTarget(event) && !onDivider(event)) return;
+      if (onUiTarget(event) || onDivider(event)) return;
 
       showAt(event);
     };
@@ -138,6 +160,35 @@ export function useBlockHandles(ref: RefObject<HTMLElement | null>, enabled: boo
       if (menu && !hasHandle(editor, menu.blockId)) view.blocks.closeMenu();
     });
 
+    // Resizing one column can move its neighbour without moving the pointer.
+    let tracked: string | undefined;
+    const syncPosition = () => {
+      const { hover } = view.blocks.getState();
+      if (!hover) return;
+      const element = blockElement(view, hover.blockId);
+      const row = rowRect(view, hover.blockId);
+      if (!element || !row) return;
+      const x = Math.round(element.getBoundingClientRect().left);
+      const y = Math.round(row.top);
+      if (x !== hover.x || y !== hover.y) view.blocks.setHover({ ...hover, x, y });
+    };
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(syncPosition);
+    const track = () => {
+      const id = view.blocks.getState().hover?.blockId;
+      if (!observer || tracked === id) return;
+      tracked = id;
+      observer.disconnect();
+      if (!id) return;
+      let element: HTMLElement | null = blockElement(view, id);
+      while (element && root.contains(element)) {
+        observer.observe(element);
+        element = element.parentElement;
+      }
+    };
+    const untrack = view.blocks.subscribe(track);
+    track();
+    window.addEventListener('resize', syncPosition);
     document.addEventListener('pointermove', onMove);
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('pointerup', onPointerUp);
@@ -147,6 +198,9 @@ export function useBlockHandles(ref: RefObject<HTMLElement | null>, enabled: boo
 
     return () => {
       unsubscribe();
+      untrack();
+      observer?.disconnect();
+      window.removeEventListener('resize', syncPosition);
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('pointerup', onPointerUp);

@@ -6,22 +6,11 @@ import { isFormattable, toggleFormatInSelection, availableSlashItems } from '@in
 import { convertBlocks, convertibleIn } from '../pick/actions';
 import type { SlashMenuItem } from '../slash/types';
 import type { TFunction } from '@inkbrick/locales';
-import {
-  cellFormatCommands,
-  formatPickedCells,
-  pickedCells,
-  tablePaletteCommands,
-} from '../table/paletteCommands';
+import { formatPickedCells, pickedCells, tablePaletteCommands } from '../table/paletteCommands';
 import type { PaletteCommand, PaletteContext } from './types';
 
-const FORMATS = [
-  { format: 'bold', shortcut: 'Mod-B' },
-  { format: 'italic', shortcut: 'Mod-I' },
-  { format: 'underline', shortcut: 'Mod-U' },
-  { format: 'strike', shortcut: 'Mod-Shift-X' },
-  { format: 'code', shortcut: 'Mod-E' },
-] as const;
-
+import { formatCommands } from './formatCommands';
+import { FORMATS } from '../toolbar/formats';
 const isMac = () =>
   typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.platform ?? '');
 
@@ -66,9 +55,15 @@ export function builtinCommands(
   slashItems: readonly SlashMenuItem[],
   t: TFunction,
 ): PaletteCommand[] {
-  const commands: PaletteCommand[] = [
+  const commands: PaletteCommand[] = [...editorCommands(t), ...tablePaletteCommands()];
+  return withBlockCommands(commands, slashItems, t);
+}
+
+export function editorCommands(t: TFunction): PaletteCommand[] {
+  return [
     {
       id: 'history.undo',
+      tool: { group: 'history', symbol: '↶' },
       title: t('history.undo'),
       group: t('palette.group.document'),
       shortcut: 'Mod-Z',
@@ -84,6 +79,7 @@ export function builtinCommands(
     },
     {
       id: 'history.redo',
+      tool: { group: 'history', symbol: '↷' },
       title: t('history.redo'),
       group: t('palette.group.document'),
       shortcut: 'Mod-Shift-Z',
@@ -97,7 +93,9 @@ export function builtinCommands(
         if (result?.caret) view.placeCaret(result.caret.blockId, result.caret.offset);
       },
     },
-    ...FORMATS.map(({ format, shortcut }) => ({
+    ...FORMATS.map(({ format, shortcut }): PaletteCommand => ({
+      tool: { group: 'text', icon: format, pressed: (formats) => formats[format] },
+      visible: ({ editor }) => !editor.markdown || format !== 'underline',
       id: `format.${format}`,
       title: t(`toolbar.${format}.label`),
       group: t('palette.group.format'),
@@ -108,7 +106,8 @@ export function builtinCommands(
         (editable(context) &&
           !!context.selection &&
           !context.selection.collapsed &&
-          isFormattable(context.editor, context.selection)),
+          isFormattable(context.editor, context.selection) &&
+          (format === 'code' || !context.formats?.code)),
       run: (context: PaletteContext) => {
         if (formatPickedCells(context, format)) return;
 
@@ -117,10 +116,15 @@ export function builtinCommands(
         }
       },
     })),
-    ...cellFormatCommands(),
-    ...tablePaletteCommands(),
+    ...formatCommands(),
   ];
+}
 
+function withBlockCommands(
+  commands: PaletteCommand[],
+  slashItems: readonly SlashMenuItem[],
+  t: TFunction,
+) {
   for (const item of slashItems) {
     // Пункт-действие (вставить сноску) — команда сама по себе: выполняется на месте каретки.
     if (item.run) {

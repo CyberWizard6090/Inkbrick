@@ -1,3 +1,4 @@
+import { legacySection } from './blocks/LegacySection';
 import {
   createSchemaRegistry,
   deserializeDocument,
@@ -23,7 +24,10 @@ export const customBlocks = [
   ...tableBlocks,
   ...tocBlocks,
   ...columnsBlocks,
-  ...toggleBlocks,
+  ...(typeof location !== 'undefined' &&
+  new URLSearchParams(location.search).get('extension') === 'toggle'
+    ? toggleBlocks
+    : [legacySection]),
   ...footnoteBlocks,
 ];
 

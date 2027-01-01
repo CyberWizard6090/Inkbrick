@@ -1,10 +1,10 @@
 import { flushSync } from 'react-dom';
 
-import { BLOCK_BACKGROUNDS, type Alignment, type BlockBackground } from '@inkbrick/document';
+import { BLOCK_BACKGROUNDS, type BlockBackground } from '@inkbrick/document';
 import { locateTableCell, type TableTextFormat } from '@inkbrick/engine';
 
 import type { PaletteCommand, PaletteContext } from '../palette/types';
-import { alignCells, backgroundCells, clearCellsFormat, formatCells } from './cellFormatting';
+import { backgroundCells, formatCells } from './cellFormatting';
 import { backgroundTarget } from './tableFormatActions';
 
 const editable = (context: PaletteContext) => !context.readOnly;
@@ -12,6 +12,8 @@ const editable = (context: PaletteContext) => !context.readOnly;
 /** Таблица, к которой относится команда: с выделенными ячейками или с кареткой в ячейке. */
 function tableOf(context: PaletteContext) {
   const { editor, view, selection } = context;
+  const direct = selection && editor.store.getBlock(selection.from.blockId);
+  if (direct?.flavour === 'block:table') return direct;
   const picked = view.cells.get();
   const id =
     picked?.tableId ??
@@ -24,8 +26,6 @@ function tableOf(context: PaletteContext) {
 }
 
 const hasTable = (context: PaletteContext) => editable(context) && !!tableOf(context);
-
-const ALIGNS = ['left', 'center', 'right'] as const satisfies readonly Alignment[];
 
 /**
  * Команды палитры для выделенных ячеек и таблицы: форматирование диапазона (выравнивание, начертание, очистка), фон ячеек,
@@ -126,35 +126,6 @@ function setBackground(context: PaletteContext, color: BlockBackground | null): 
 /** Выделенные ячейки (или `null`): форматирование и выравнивание в палитре применяются к ним, а не к тексту. */
 export const pickedCells = (context: PaletteContext) =>
   editable(context) ? context.view.cells.get() : null;
-
-/** Форматирование диапазона ячеек для встроенных команд палитры: выравнивание и очистка. */
-export function cellFormatCommands(): PaletteCommand[] {
-  return [
-    ...ALIGNS.map((align): PaletteCommand => ({
-      id: `align.${align}`,
-      title: (t) => t(`toolbar.align.${align}.label`),
-      group: (t) => t('palette.group.format'),
-      shortcut: { left: 'Mod-Shift-L', center: 'Mod-Shift-E', right: 'Mod-Shift-R' }[align],
-      when: (context) => !!pickedCells(context),
-      run: (context) => {
-        const picked = pickedCells(context);
-
-        if (picked) alignCells(context.editor, picked, align);
-      },
-    })),
-    {
-      id: 'format.clear',
-      title: (t) => t('toolbar.clear.label'),
-      group: (t) => t('palette.group.format'),
-      when: (context) => !!pickedCells(context),
-      run: (context) => {
-        const picked = pickedCells(context);
-
-        if (picked) clearCellsFormat(context.editor, picked);
-      },
-    },
-  ];
-}
 
 /** Переключает формат у выделенных ячеек; `false` — ячейки не выделены. */
 export function formatPickedCells(context: PaletteContext, format: TableTextFormat): boolean {

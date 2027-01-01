@@ -14,11 +14,15 @@ export function serializeDocument(document: Document, schema: SchemaRegistry): D
   const snapshot: DocumentSnapshot = JSON.parse(
     JSON.stringify({ version: SNAPSHOT_VERSION, rootId: document.rootId, blocks }),
   );
-  const versions: Record<string, number> = {};
+  const versions: Record<string, number> = Object.create(null);
 
   // Версия — у каждого блока: блок известного типа записан текущей версией схемы, неизвестного — той, с которой пришёл.
   for (const block of Object.values(snapshot.blocks)) {
-    if (!schema.hasBlock(block.flavour)) continue;
+    if (!schema.hasBlock(block.flavour)) {
+      if (typeof block.version === 'number')
+        versions[block.flavour] = Math.max(versions[block.flavour] ?? 0, block.version);
+      continue;
+    }
 
     block.version = versions[block.flavour] = schema.getVersion(block.flavour);
   }
@@ -88,6 +92,17 @@ export function migrateSnapshot(
       versions[block.flavour] = Math.max(versions[block.flavour] ?? 0, from, current);
     }
 
+    // Older writers only supplied schemaVersions. Preserve it across an edit
+    // without the extension, even if other blocks of this type use newer data.
+    if (
+      isPlainObject(raw) &&
+      typeof block.flavour === 'string' &&
+      !schema.hasBlock(block.flavour) &&
+      block.version === undefined &&
+      typeof stored[block.flavour] === 'number'
+    ) {
+      block = { ...block, version: stored[block.flavour] };
+    }
     blocks[id] = block;
   }
 

@@ -21,6 +21,7 @@ import { builtinCommands, formatShortcut } from './builtin';
 import { filterCommands, groupCommands } from './filter';
 import {
   resolveCommand,
+  mergeCommands,
   type PaletteCommand,
   type PaletteContext,
   type ResolvedPaletteCommand,
@@ -59,8 +60,18 @@ export function CommandPalette({ commands = [], builtin = true }: CommandPalette
   const { open, nonce, selection } = state;
 
   const context: PaletteContext = useMemo(
-    () => ({ editor, view, t, readOnly, selection }),
-    [editor, view, t, readOnly, selection],
+    () => ({
+      editor,
+      view,
+      t,
+      readOnly,
+      selection,
+      formats:
+        open && selection && !selection.collapsed
+          ? editor.formatsAt(selection.from, selection.to)
+          : undefined,
+    }),
+    [editor, view, t, readOnly, selection, open],
   );
 
   // Список пересчитывается при каждом открытии: он зависит от текущего блока и выделения.
@@ -68,14 +79,9 @@ export function CommandPalette({ commands = [], builtin = true }: CommandPalette
     if (!open) return [];
 
     const own = builtin ? builtinCommands(slashItems, t) : [];
-    const replaced = new Set(commands.map((command) => command.id));
-    const all = [...commands, ...own.filter((command) => !replaced.has(command.id))];
-
-    return all
+    return mergeCommands(own, commands)
       .filter(
-        (command) =>
-          (!context.editor.markdown || command.id !== 'format.underline') &&
-          command.when?.(context) !== false,
+        (command) => command.visible?.(context) !== false && command.when?.(context) !== false,
       )
       .map((command) => resolveCommand(command, t));
     // `nonce` — новое открытие, `context` — выделение на момент открытия.

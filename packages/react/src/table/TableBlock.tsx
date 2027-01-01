@@ -1,3 +1,4 @@
+import { blockBoxStyle } from '@inkbrick/document';
 import {
   useContext,
   useMemo,
@@ -6,6 +7,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from 'react';
+import { paletteColor } from '../paletteColor';
 import { useIsomorphicLayoutEffect } from '../hooks/useIsomorphicLayoutEffect';
 
 import {
@@ -28,7 +30,7 @@ import { useEditor } from '../hooks/useEditor';
 import { useEditorView } from '../hooks/useEditorView';
 import { useT } from '../hooks/useT';
 import { BlockRenderer } from '../renderer/BlockRenderer';
-import { fitWidths } from './fitWidths';
+import { columnSpace, fitWidths } from './fitWidths';
 import { TableControls } from './TableControls';
 import { TableHeaderRowContext, TableMergeContext, type MergedCell } from './TableMergeContext';
 import { useCellSelection } from './useCellSelection';
@@ -101,10 +103,7 @@ export function TableBlock({ block, selected, readOnly }: BlockProps) {
     if (!element) return;
 
     const measure = () => {
-      // Внешняя граница таблицы (border-collapse) добавляет пиксель сверх суммы ширин: на него место меньше.
-      const width = element.clientWidth;
-
-      setAvailable(width > 0 ? width - 1 : Number.POSITIVE_INFINITY);
+      setAvailable(columnSpace(element));
     };
 
     measure();
@@ -141,6 +140,7 @@ export function TableBlock({ block, selected, readOnly }: BlockProps) {
       ref={holder}
       className="block block-table"
       data-inkbrick-block="table"
+      style={blockBoxStyle(block.props, 16)}
       data-block-id={block.id}
       data-selected={selected || undefined}
       data-header={header || undefined}
@@ -219,30 +219,6 @@ function borderOf(block: BlockProps['block'], key: string): TableBorderWidth | u
 const SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
 
 /**
- * Свой цвет фона ячейки (`#rrggbb`): текст на нём чёрный или белый — тот, что контрастнее (относительная яркость WCAG).
- * Полупрозрачный фон (`#rrggbbaa` с прозрачностью больше половины) почти не меняет страницу под собой: текст остаётся
- * цветом темы.
- */
-function readableText(background: unknown): CSSProperties | undefined {
-  if (typeof background !== 'string' || !/^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/i.test(background))
-    return undefined;
-  if (background.length === 9 && parseInt(background.slice(7), 16) < 128) return undefined;
-
-  const [r, g, b] = [1, 3, 5].map((at) => {
-    const channel = parseInt(background.slice(at, at + 2), 16) / 255;
-
-    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  // Контраст с чёрным (L + 0.05) / 0.05 против контраста с белым 1.05 / (L + 0.05): равны при L ≈ 0.179.
-  const light = luminance < 0.179;
-
-  return {
-    '--inkbrick-cell-text': `var(--inkbrick-cell-text-${light ? 'light' : 'dark'})`,
-  } as CSSProperties;
-}
-
-/**
  * Свой цвет и начертание сторон ячейки (`borderTopColor`, `borderTopStyle`…) — встроенным стилем: общая линия двух ячеек
  * красится у обеих, а остальные стороны соседа остаются прежними. Сторона «без линии» остаётся прозрачной. В `style`
  * попадают только имена из палитры и начертания из схемы.
@@ -257,11 +233,7 @@ function sideLook(block: BlockProps['block']): CSSProperties {
     const color = block.props[`border${side}Color`] ?? block.props.borderColor;
     const line = block.props[`border${side}Style`] ?? block.props.borderStyle;
 
-    if (isColorName(color))
-      style[`border${side}Color`] =
-        color === 'black' || color === 'white'
-          ? `var(--inkbrick-cell-line-${color})`
-          : `var(--inkbrick-color-${color})`;
+    if (isColorName(color)) style[`border${side}Color`] = paletteColor('border', color);
     // Свой цвет из выбора цвета: схема пропускает только `#rrggbb` и `#rrggbbaa`.
     else if (isHexColor(color)) style[`border${side}Color`] = color;
     if (line === 'dashed' || line === 'dotted') style[`border${side}Style`] = line;
@@ -295,7 +267,7 @@ export function TableCellBlock({ block, selected }: BlockProps) {
       data-block-id={block.id}
       data-align={getBlockAlign(block) ?? 'left'}
       {...attrs}
-      style={{ ...attrs.style, ...readableText(block.props.background), ...sideLook(block) }}
+      style={{ ...attrs.style, ...sideLook(block) }}
       role={headerCell ? 'columnheader' : undefined}
       data-border-top={borderOf(block, 'borderTop')}
       data-border-right={borderOf(block, 'borderRight')}

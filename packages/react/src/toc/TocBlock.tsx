@@ -1,3 +1,4 @@
+import { blockBoxStyle } from '@inkbrick/document';
 import type { BlockProps } from '../blocks/BlockProps';
 import { useEditor } from '../hooks/useEditor';
 import { useEditorView } from '../hooks/useEditorView';
@@ -36,6 +37,7 @@ export function TocBlock({ block, selected, readOnly }: BlockProps) {
     <nav
       className="block block-toc"
       data-inkbrick-block="toc"
+      style={blockBoxStyle(block.props)}
       data-block-id={block.id}
       data-selected={selected || undefined}
       aria-label={t('toc.label')}

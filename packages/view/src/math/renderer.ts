@@ -1,3 +1,4 @@
+import { loadMathCss } from '@inkbrick/engine/internal';
 export interface FormulaRenderOptions {
   readonly display: boolean;
 }
@@ -43,10 +44,6 @@ export const temmlRenderer: FormulaRenderer = async (latex, target, { display })
     maxExpand: 1000,
   });
 };
-
-let mathCss: Promise<string> | undefined;
-
-const loadMathCss = () => (mathCss ??= import('./mathCss').then((module) => module.MATH_CSS));
 
 let shadowSheet: CSSStyleSheet | null | undefined;
 

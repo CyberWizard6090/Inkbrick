@@ -1,3 +1,4 @@
+import { blockBoxStyle } from '@inkbrick/document';
 import { useEffect, useId, useRef, useState, type ComponentType } from 'react';
 
 import type { BlockViewProps } from '../ui/types';
@@ -85,6 +86,7 @@ export function CodeShell({ block, editor, selected, readOnly, Toolbar, Caption 
     <div
       className="block block-code"
       data-inkbrick-block="code"
+      style={blockBoxStyle(block.props)}
       data-block-id={block.id}
       data-language={language}
       data-collapsed={collapsed || undefined}

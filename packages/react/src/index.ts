@@ -187,3 +187,15 @@ export type {
   DropSide,
 } from '@inkbrick/view';
 export { DefaultBlockMenu } from './block-handle/DefaultBlockMenu';
+
+export { useEditorTools, useBlockTools } from './palette/useEditorTools';
+
+export { useTypography } from './toolbar/useTypography';
+
+export { paletteColor } from './paletteColor';
+export { ColorSwatches } from './ui/ColorSwatches';
+export { CustomColorButton } from './ui/CustomColorSwatch';
+export { Presence } from './ui/Presence';
+
+export { tableDesignMenuItems } from './table/TableDesignPanels';
+export { tableFormatActions } from './table/tableFormatActions';

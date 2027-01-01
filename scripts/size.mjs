@@ -43,6 +43,8 @@ const alias = {
 };
 const external = ['react', 'react-dom', 'react/jsx-runtime', 'react-dom/client', 'temml', 'zod'];
 
+// Общие возможности Editor (проверка свойств и зависимостей блоков, журнал транзакций)
+// добавляют ~2 KB. API запросов, предпросмотра и экспорта измеряем отдельно.
 const cases = [
   {
     name: 'document model',
@@ -51,14 +53,14 @@ const cases = [
   },
   {
     name: 'engine (headless editor)',
-    budget: 22,
+    budget: 24,
     code: "import { Editor } from '@inkbrick/engine'; console.log(Editor);",
   },
   {
     // Всё, что получает приложение с редактором, вместе с zod: так виден и вес зависимостей.
     name: 'app: editor with zod',
-    // +0,5 KB: серверный рендер (SSR) — текст блоков строкой (`renderInlineToString`) и «голова» документа для виртуального рендерера.
-    budget: 100.6, // +0,1 KB: граница ошибок блока и onError; +1,5 KB: Selection API; +0,5 KB: групповые команды движка (duplicateBlocks, moveBlocks, …); +0,5 KB: части в @inkbrick/dom и @inkbrick/locales — лишние границы чанков; +3,5 KB: режим исходного Markdown (см. ниже)
+    // Учитываем изменения движка, типографику и контраст пользовательского фона.
+    budget: 104,
     bundled: ['zod'],
     code: "import { EditorProvider, DocumentView } from '@inkbrick/react'; import { Editor } from '@inkbrick/engine'; console.log(EditorProvider, DocumentView, Editor);",
   },
@@ -75,12 +77,18 @@ const cases = [
     code: "import { createColorPicker } from '@inkbrick/dom/color-picker'; console.log(createColorPicker);",
   },
   {
+    name: 'engine (programmatic editor)',
+    budget: 63,
+    programmatic: true,
+    code: "import { ProgrammaticEditor } from '@inkbrick/engine'; console.log(ProgrammaticEditor);",
+  },
+  {
     name: 'react: EditorProvider + DocumentView',
     // +3,5 KB: режим исходного Markdown. Разбор и слияние — в ленивом чанке, но esbuild раскладывает код по чанкам целыми
     // файлами: файл экспорта Markdown (`toMarkdown`) достижим из основного графа, поэтому весь уходит в общий с ним чанк.
     // Rollup (Vite) раскладывает уже после удаления неиспользуемого кода, и там экспорт остаётся в ленивом чанке.
     // +0,5 KB: серверный рендер (SSR), см. выше.
-    budget: 74.6, // +0,1 KB: граница ошибок блока и onError; +1,5 KB: Selection API; +0,5 KB: групповые команды движка; +0,5 KB: части в dom и locales
+    budget: 78.2, // Общий движок и стили блоков, как в замере с zod.
     code: "import { EditorProvider, DocumentView } from '@inkbrick/react'; import { Editor } from '@inkbrick/engine'; console.log(EditorProvider, DocumentView, Editor);",
   },
 ];
@@ -89,12 +97,12 @@ const cases = [
  * Бюджеты замера через Vite (ниже): основной чанк, который приложение грузит сразу. Это главные цифры для пользователя
  * библиотеки; бюджеты esbuild выше нужны для своих причин (сборка пакетов tsup, `pnpm size:dist`).
  */
-// 59,0 → 60 и 83 → 83,5 KB: серверный рендер (SSR) — текст блоков строкой.
-const viteBudgets = { react: 60, app: 83.5 };
+// Общий движок, типографика и контраст фона (+3 KB).
+const viteBudgets = { react: 63, app: 86.5 };
 
 let failed = false;
 
-for (const { name, budget, code, bundled = [] } of cases) {
+for (const { name, budget, code, bundled = [], programmatic = false } of cases) {
   const result = await build({
     stdin: { contents: code, resolveDir: process.cwd(), loader: 'ts' },
     alias,
@@ -127,6 +135,21 @@ for (const { name, budget, code, bundled = [] } of cases) {
       if (imported.kind === 'import-statement' && outputs[imported.path]) visit(imported.path);
   };
   visit(entry);
+
+  if (!programmatic) {
+    for (const path of eager) {
+      for (const [input, { bytesInOutput }] of Object.entries(outputs[path].inputs)) {
+        // mathStyles is the shared lazy CSS loader for both renderers.
+        if (
+          bytesInOutput &&
+          input.includes(`/engine/${dir}/programmatic/`) &&
+          !input.endsWith(`/mathStyles.${ext}`)
+        ) {
+          throw new Error(`${name} unexpectedly bundles ${input}`);
+        }
+      }
+    }
+  }
 
   const contentsOf = (path) =>
     [...files].find(([full]) => full.endsWith(path.replace(/^size-out\//, '')))[1];

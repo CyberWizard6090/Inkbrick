@@ -106,7 +106,20 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => {
+const roots = new Set<ReturnType<typeof hydrateRoot>>();
+
+function mountHydratedRoot(...args: Parameters<typeof hydrateRoot>) {
+  const root = hydrateRoot(...args);
+  roots.add(root);
+  return root;
+}
+
+afterEach(async () => {
+  // Unmount while jsdom is alive so effects release timers and document listeners.
+  await act(async () => {
+    for (const root of roots) root.unmount();
+  });
+  roots.clear();
   document.body.innerHTML = '';
   vi.restoreAllMocks();
 });
@@ -146,7 +159,7 @@ async function hydrate(server: Editor, client: Editor, props?: DocumentViewProps
   let root!: ReturnType<typeof hydrateRoot>;
 
   await act(async () => {
-    root = hydrateRoot(container, app(client, props), {
+    root = mountHydratedRoot(container, app(client, props), {
       onRecoverableError: (error) => recoverable.push(error),
     });
   });
@@ -174,7 +187,7 @@ describe('hydration of the server markup', () => {
     const heading = container.querySelector('[data-inkbrick-block="heading"]')!;
 
     await act(async () => {
-      hydrateRoot(container, app(editorOf(SAMPLE())), {
+      mountHydratedRoot(container, app(editorOf(SAMPLE())), {
         onRecoverableError: (error) => recoverable.push(error),
       });
     });
@@ -199,7 +212,7 @@ describe('hydration of the server markup', () => {
     expect(visibleBefore).toContain('const x = 1;');
 
     await act(async () => {
-      hydrateRoot(container, app(editorOf(SAMPLE())), {
+      mountHydratedRoot(container, app(editorOf(SAMPLE())), {
         onRecoverableError: (error) => recoverable.push(error),
       });
     });

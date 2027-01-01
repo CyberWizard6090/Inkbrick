@@ -1,5 +1,12 @@
 import type { BaseBlock, BlockId } from '../model';
 
+/** Copy an already loaded model without snapshot migrations or re-running user validators. */
+export function cloneDocument(source: Document): Document {
+  const target = new Document(source.rootId);
+  for (const block of Object.values(source.dump())) target._setBlock(structuredClone(block));
+  return target;
+}
+
 /**
  * Хранилище блоков документа (плоская карта + дерево через children/parentId).
  *

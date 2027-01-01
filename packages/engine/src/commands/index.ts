@@ -21,6 +21,7 @@ import { ToggleFormatRangeCommand } from './ToggleFormatRangeCommand';
 import { SetInlineAttributesCommand } from './SetInlineAttributesCommand';
 import { IndentBlockCommand, OutdentBlockCommand } from './IndentCommands';
 import { InsertFormulaCommand } from './InsertFormulaCommand';
+import { SetLineHeightCommand } from './SetLineHeightCommand';
 import { SetAlignCommand } from './SetAlignCommand';
 import { DeleteForwardCommand } from './DeleteForwardCommand';
 import {
@@ -58,6 +59,7 @@ export {
   OutdentBlockCommand,
   InsertFormulaCommand,
   SetAlignCommand,
+  SetLineHeightCommand,
   DuplicateBlocksCommand,
   MoveBlocksCommand,
   ConvertBlocksCommand,
@@ -90,6 +92,7 @@ export const builtinCommands: readonly AnyCommand[] = [
   OutdentBlockCommand,
   InsertFormulaCommand,
   SetAlignCommand,
+  SetLineHeightCommand,
   DuplicateBlocksCommand,
   MoveBlocksCommand,
   ConvertBlocksCommand,

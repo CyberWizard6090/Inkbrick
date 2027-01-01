@@ -8,8 +8,11 @@ export type StoreListener = () => void;
 
 /** Откуда изменение: правка (`edit`), отмена или повтор; `origin` — метка правки (`TransactOptions.origin`). */
 export interface ChangeInfo {
+  readonly context?: import('../OperationContext').OperationContext;
   readonly source: 'edit' | 'undo' | 'redo';
   readonly origin?: string;
+  /** Локальные исправления в составе внешней правки. */
+  readonly localBlockIds?: readonly BlockId[];
 }
 
 export type ChangeListener = (blockIds: readonly BlockId[], info: ChangeInfo) => void;
@@ -38,6 +41,10 @@ function isThenable(value: unknown): value is PromiseLike<unknown> {
 }
 
 export interface TransactOptions<TResult> {
+  /** Очистить пересекающуюся историю до уведомления подписчиков. */
+  invalidateOverlappingHistory?: boolean;
+  /** Блоки, исправленные локально при обработке внешней правки. */
+  localBlockIds?: readonly BlockId[];
   /** Однотипные правки с одним ключом в пределах окна сливаются в один шаг undo. */
   mergeKey?: string;
   /** Окно слияния для этого ключа, мс (`Infinity` — без ограничения по времени); по умолчанию окно истории. */
@@ -49,6 +56,8 @@ export interface TransactOptions<TResult> {
   /** Данные шага (например, курсор до/после); вызывается после успешного выполнения. */
   describe?: (result: TResult) => HistoryMeta | undefined;
 }
+
+type CommitOptions = Omit<TransactOptions<never>, 'describe'> & { meta?: HistoryMeta };
 
 export interface HistoryStep {
   meta?: HistoryMeta;
@@ -146,13 +155,7 @@ export class DocumentStore {
   }
 
   createTransaction(
-    options: {
-      mergeKey?: string;
-      mergeWindowMs?: number;
-      history?: boolean;
-      meta?: HistoryMeta;
-      origin?: string;
-    } = {},
+    options: CommitOptions = {},
   ): Transaction {
     return new Transaction(this.writer, (transaction) => this.commit(transaction, options));
   }
@@ -166,13 +169,9 @@ export class DocumentStore {
    * в неё бы не попали. Promise в качестве результата отклоняется (с откатом).
    */
   transact<T>(fn: (transaction: Transaction) => T, options: TransactOptions<T> = {}): T {
-    const commitOptions: {
-      mergeKey?: string;
-      mergeWindowMs?: number;
-      history?: boolean;
-      meta?: HistoryMeta;
-      origin?: string;
-    } = {
+    const commitOptions: CommitOptions = {
+      invalidateOverlappingHistory: options.invalidateOverlappingHistory,
+      localBlockIds: options.localBlockIds,
       mergeKey: options.mergeKey,
       mergeWindowMs: options.mergeWindowMs,
       history: options.history,
@@ -214,12 +213,7 @@ export class DocumentStore {
 
     if (!entry) return undefined;
 
-    const affected = this.replay(entry, 'undo');
-    this.history.pushRedo(entry);
-    this.touchHistory();
-    this.emitChanges(affected, { source: 'undo' });
-
-    return { meta: entry.meta };
+    return this.step(entry, 'undo');
   }
 
   redo(): HistoryStep | undefined {
@@ -227,10 +221,12 @@ export class DocumentStore {
 
     if (!entry) return undefined;
 
-    const affected = this.replay(entry, 'redo');
-    this.history.pushUndo(entry);
-    this.touchHistory();
-    this.emitChanges(affected, { source: 'redo' });
+    return this.step(entry, 'redo');
+  }
+
+  private step(entry: HistoryEntry, source: 'undo' | 'redo'): HistoryStep {
+    const affected = this.replay(entry, source);
+    this.emitChanges(affected, { source, context: entry.meta?.context });
 
     return { meta: entry.meta };
   }
@@ -257,10 +253,12 @@ export class DocumentStore {
           change.apply(this.writer);
         }
       }
+      // Обе стопки должны быть согласованы до первого вызова подписчика.
+      if (direction === 'redo') this.history.pushUndo(entry);
+      else this.history.pushRedo(entry);
     } catch (error) {
       // Документ мог измениться вне истории — дальнейшие шаги недостоверны.
       this.history.clear();
-      this.touchHistory();
       throw error;
     } finally {
       for (const change of entry.changes) {
@@ -268,6 +266,7 @@ export class DocumentStore {
       }
 
       this.version++;
+      this.historyVersion++;
 
       for (const id of affected) this.notifyBlock(id);
 
@@ -277,16 +276,7 @@ export class DocumentStore {
     return [...affected];
   }
 
-  private commit(
-    transaction: Transaction,
-    options: {
-      mergeKey?: string;
-      mergeWindowMs?: number;
-      history?: boolean;
-      meta?: HistoryMeta;
-      origin?: string;
-    },
-  ): void {
+  private commit(transaction: Transaction, options: CommitOptions): void {
     if (transaction.isEmpty) {
       return;
     }
@@ -304,13 +294,22 @@ export class DocumentStore {
     }
 
     const changed = transaction.getChangedBlocks();
+    if (options.invalidateOverlappingHistory && this.history.touches(changed)) {
+      this.history.clear();
+      this.historyVersion++;
+    }
 
     for (const id of changed) {
       this.notifyBlock(id);
     }
 
     this.notify();
-    this.emitChanges(changed, { source: 'edit', origin: options.origin });
+    this.emitChanges(changed, {
+      source: 'edit',
+      origin: options.origin,
+      context: options.meta?.context,
+      ...(options.localBlockIds?.length ? { localBlockIds: options.localBlockIds } : {}),
+    });
   }
 
   /** Затрагивает ли история отмены и повтора эти блоки. */
@@ -319,15 +318,9 @@ export class DocumentStore {
   }
 
   private emitChanges(blockIds: readonly BlockId[], info: ChangeInfo): void {
-    if (this.changeListeners.size === 0 || blockIds.length === 0) return;
+    if (!blockIds.length) return;
 
-    for (const listener of [...this.changeListeners]) {
-      try {
-        listener(blockIds, info);
-      } catch (error) {
-        reportListenerError(error);
-      }
-    }
+    this.call(this.changeListeners, blockIds, info);
   }
 
   private touchHistory(): void {
@@ -345,10 +338,13 @@ export class DocumentStore {
     if (listeners) this.call(listeners);
   }
 
-  private call(listeners: ReadonlySet<StoreListener>): void {
+  private call<T extends unknown[]>(
+    listeners: ReadonlySet<(...args: T) => void>,
+    ...args: T
+  ): void {
     for (const listener of [...listeners]) {
       try {
-        listener();
+        listener(...args);
       } catch (error) {
         reportListenerError(error);
       }

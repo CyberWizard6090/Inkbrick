@@ -5,6 +5,9 @@ export interface TextAttributes {
   strike?: boolean;
   code?: boolean;
   link?: string;
+  fontFamily?: string;
+  /** Integer point size, stored as a string like other inline attributes. */
+  fontSize?: string;
   color?: string;
   backgroundColor?: string;
   /** Встроенная формула: код LaTeX. Узел с этим атрибутом состоит из символов-объектов `FORMULA_CHAR`. */

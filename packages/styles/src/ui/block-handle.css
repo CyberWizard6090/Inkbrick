@@ -15,7 +15,7 @@
   }
 
   /* Узкий экран: слева от текста нет полосы, ручка лежит поверх текста — нужна подложка */
-  :where([data-inkbrick-ui='block-handle'][data-compact]) {
+  :where([data-inkbrick-ui='block-handle']:is([data-compact], [data-column])) {
     padding: 0 2px;
     border-radius: var(--inkbrick-radius-control);
     background: var(--inkbrick-bg-1);
@@ -31,11 +31,18 @@
     padding: 0;
     border: none;
     border-radius: var(--inkbrick-radius-control);
-    background: transparent;
-    color: var(--inkbrick-fg-3);
+    background: var(--inkbrick-bg-1);
+    color: var(--inkbrick-fg-1);
     cursor: pointer;
   }
 
+  :where([data-inkbrick-ui='block-handle'] > [data-action='add']:enabled) {
+    background: var(--inkbrick-brand-bg-pressed);
+    color: var(--inkbrick-fg-on-brand);
+    box-shadow:
+      0 0 0 2px var(--inkbrick-bg-1),
+      0 2px 6px #0004;
+  }
   :where([data-inkbrick-ui='block-handle'] > [data-inkbrick-part='grip']) {
     cursor: grab;
     /* Долгое нажатие пальцем переносит блок: без прокрутки, выделения и системного меню. */
@@ -48,8 +55,8 @@
     [data-inkbrick-ui='block-handle']
       > :is([data-inkbrick-part='button'], [data-inkbrick-part='grip']):hover:not(:disabled)
   ) {
-    background: var(--inkbrick-bg-hover);
-    color: var(--inkbrick-fg-1);
+    background: var(--inkbrick-brand-bg);
+    color: var(--inkbrick-fg-on-brand);
   }
 
   :where([data-inkbrick-ui='block-handle'] > [data-inkbrick-part='grip'][data-active]) {

@@ -67,6 +67,8 @@ describe('a formula block whose chunk has not come yet', () => {
     expect(display.textContent).toContain('a+b');
 
     fireEvent.click(display);
+    expect(field(root)).toBeNull();
+    fireEvent.click(root.querySelector('.formula-actions button')!);
 
     const input = field(root)!;
 

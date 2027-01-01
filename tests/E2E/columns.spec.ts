@@ -98,16 +98,18 @@ test.describe('Columns', () => {
     await expect(page.locator(`${columns} ${column}`)).toHaveCount(2);
   });
 
-  test('the toolbar adds a column and turns the columns into plain blocks', async ({ page }) => {
+  test('the block menu adds a column and turns the columns into plain blocks', async ({ page }) => {
     await insertColumns(page);
     await page.keyboard.type('keep me');
 
     await page.locator(columns).hover({ position: { x: 20, y: 10 } });
-    await page.getByRole('button', { name: 'Add a column' }).click();
+    await page.locator('[data-testid="block-handle"] [data-action="grip"]').click();
+    await page.getByRole('menuitem', { name: 'Add a column' }).click();
     await expect(page.locator(`${columns} ${column}`)).toHaveCount(3);
 
     await page.locator(columns).hover({ position: { x: 20, y: 10 } });
-    await page.getByRole('button', { name: 'Turn the columns into plain blocks' }).click();
+    await page.locator('[data-testid="block-handle"] [data-action="grip"]').click();
+    await page.getByRole('menuitem', { name: 'Turn the columns into plain blocks' }).click();
 
     await expect(page.locator(columns)).toHaveCount(0);
     await expect(page.locator(editable, { hasText: 'keep me' })).toHaveCount(1);

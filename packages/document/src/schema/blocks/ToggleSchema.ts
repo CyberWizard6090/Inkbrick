@@ -7,6 +7,8 @@ import type { BlockSchema } from '../BlockSchema';
 export const TOGGLE = 'block:toggle';
 
 export const togglePropsSchema = z.object({
+  spaceBefore: z.spacing,
+  box: z.blockBoxSchema.optional(),
   /** Раскрыт ли блок: вложенные блоки видны только в раскрытом. По умолчанию раскрыт. */
   open: z.boolean().optional(),
   /** Цвет фона блока: имя из `BLOCK_BACKGROUNDS` или `#rrggbb`; без него фона нет. */

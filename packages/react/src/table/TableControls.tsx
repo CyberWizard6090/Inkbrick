@@ -556,27 +556,29 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
 
   const { table, row, cell, edges, segments } = layout;
   // Палец: плашки крупнее (см. ui.css), а маркеры вставки (18 px вместо 10) остаются на одной оси с ними:
-  // у строки — по горизонтали, у столбца — по вертикали. Плашка столбца отступает от маркеров по краям ячейки.
+  // у строки — по горизонтали, у столбца — по вертикали.
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  const gripInset = coarse ? 12 : 6;
-  // Таблица стоит вровень с текстом, как остальные блоки. Плашки и маркеры лежат на её левой и верхней границе: их ось —
-  // в 1 px снаружи от линии, внутрь они заходят на 4 px (в поле ячейки, не на текст), а слева остаётся место ручке блока.
   const pillHalf = coarse ? 8 : 5;
-  const markerHalf = coarse ? 9 : 5;
-  const rowAxis = 1;
+  const markerHalf = 5;
+  const rowAxis = coarse ? 19 : 15;
   const rowInsertGap = rowAxis + markerHalf;
-  const columnInsertRise = rowAxis + markerHalf;
-  // Плашка строки — по высоте строки, как плашка столбца по ширине: отступы по краям оставляют место маркерам вставки.
-  // Верхний левый угол: кружок «строка выше» у первой строки и «столбец слева» у первого столбца легли бы друг на друга
-  // и выглядели бы общими. Они разведены: первый — на левой границе чуть ниже угла, второй — на верхней чуть правее.
-  const cornerShift = coarse ? 22 : 14;
-  const rowStart = row.top + (active.row === 0 ? cornerShift : 0);
-  const columnStart = cell.left + (active.column === 0 ? cornerShift : 0);
-  const rowPill = Math.max(10, row.top + row.height - gripInset - (rowStart + gripInset));
-  const rowPillTop = rowStart + gripInset;
-  const columnPill = Math.max(10, cell.left + cell.width - gripInset - (columnStart + gripInset));
-  // Палец, узкий столбец: крупные маркеры вставки по краям налезли бы на плашку столбца. Их нет, вставка — из меню столбца.
-  const columnInserts = !coarse || cell.width >= 2 * gripInset + 40;
+  // Keep the first two insertion targets separate even when one expands on hover.
+  const columnAxis = pillHalf + 2;
+  const columnInsertRise = columnAxis + markerHalf;
+  const rowStart = row.top;
+  const columnStart = cell.left;
+  const columnInserts = !coarse || cell.width >= 64;
+  const guide = (horizontal: boolean, at: number) => (
+    <span
+      aria-hidden="true"
+      data-inkbrick-part="insert-guide"
+      style={
+        horizontal
+          ? { left: table.left, top: at - 1, width: table.width, height: 2 }
+          : { left: at - 1, top: table.top, width: 2, height: table.height }
+      }
+    />
+  );
   const Menu = slots.BlockMenu ?? DefaultBlockMenu;
   const control = {
     'data-inkbrick-ui': 'table-controls',
@@ -598,9 +600,8 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
             style={{
               // Прокрутка таблицы в сторону уводит её левый край за экран: плашка строки остаётся у края окна.
               left: Math.max(2, table.left - rowAxis - pillHalf),
-              // Между маркерами вставки на границах строки (крупные под палец) и не касаясь их.
-              top: rowPillTop,
-              height: rowPill,
+              top: rowStart,
+              height: row.height,
             }}
             onClick={() => open('row', table.left + 8, row.top + row.height / 2 + 14)}
           >
@@ -616,7 +617,9 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
             disabled={!canAddRow}
             style={{ left: Math.max(2, table.left - rowInsertGap), top: rowStart - markerHalf }}
             onClick={() => perform(() => run('insertTableRow', { index: active.row }))}
-          />
+          >
+            {guide(true, row.top)}
+          </button>
           <button
             {...control}
             type="button"
@@ -630,7 +633,9 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
               top: row.top + row.height - markerHalf,
             }}
             onClick={() => perform(() => run('insertTableRow', { index: active.row + 1 }))}
-          />
+          >
+            {guide(true, row.top + row.height)}
+          </button>
           <button
             {...control}
             type="button"
@@ -639,9 +644,9 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
             aria-haspopup="menu"
             aria-expanded={menu?.kind === 'column'}
             style={{
-              left: columnStart + gripInset,
-              top: edgeTop(table.top - rowAxis - pillHalf),
-              width: columnPill,
+              left: columnStart,
+              top: edgeTop(table.top - columnAxis - pillHalf),
+              width: cell.width,
             }}
             onClick={() => open('column', cell.left + 6, table.top + 10)}
           >
@@ -662,7 +667,9 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
                   top: edgeTop(table.top - columnInsertRise),
                 }}
                 onClick={() => perform(() => run('insertTableColumn', { index: active.column }))}
-              />
+              >
+                {guide(false, cell.left)}
+              </button>
               <button
                 {...control}
                 type="button"
@@ -678,7 +685,9 @@ export function TableControls({ block, tableRef, onPreview }: TableControlsProps
                 onClick={() =>
                   perform(() => run('insertTableColumn', { index: active.column + 1 }))
                 }
-              />
+              >
+                {guide(false, cell.left + cell.width)}
+              </button>
             </>
           )}
           {!editor.markdown &&

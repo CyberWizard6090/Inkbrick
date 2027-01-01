@@ -62,14 +62,11 @@ export const BlockRenderer = memo(function BlockRenderer({ id }: BlockRendererPr
   // Блок выбран целиком (Esc, рамка): отметку на уже нарисованные блоки ставит `view.picked` одним проходом, без подписки
   // каждого блока. Здесь — только блок, который появился (прокрутка, смена типа) уже при выборе.
   const flavour = block?.flavour;
-
+  const elementOf = () =>
+    view.getRoot()?.querySelector<HTMLElement>('[data-block-id="' + CSS.escape(id) + '"]') ??
+    undefined;
   useIsomorphicLayoutEffect(() => {
-    if (view.picked.size === 0 || !view.picked.has(id)) return;
-
-    view
-      .getRoot()
-      ?.querySelector(`[data-block-id="${id.replace(/["\\]/g, '\\$&')}"]`)
-      ?.setAttribute('data-picked', '');
+    if (view.picked.has(id)) elementOf()?.setAttribute('data-picked', '');
   }, [view, id, flavour]);
 
   useIsomorphicLayoutEffect(() => view.folds.register(id), [view, id]);
@@ -84,11 +81,6 @@ export const BlockRenderer = memo(function BlockRenderer({ id }: BlockRendererPr
 
     // Элемент и его место на экране нужны только для анимации сворачивания: при обычном монтировании их не трогаем —
     // чтение геометрии у каждого из тысяч новых блоков (таблица, вставка) заставляло браузер пересчитывать раскладку.
-    const elementOf = () =>
-      view
-        .getRoot()
-        ?.querySelector<HTMLElement>(`[data-block-id="${id.replace(/["\\]/g, '\\$&')}"]`) ??
-      undefined;
     // Раздел из сотен блоков двигать нельзя: каждый анимировался бы сам. Он сворачивается сразу. В разделе поменьше плавно
     // двигаются только блоки у экрана.
     const animatable = () => {

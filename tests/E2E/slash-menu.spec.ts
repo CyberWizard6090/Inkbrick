@@ -16,8 +16,19 @@ test.describe('Slash menu', () => {
     await page.keyboard.type('/');
 
     await expect(page.locator(menu)).toBeVisible();
-    await expect(page.locator('[role="option"]')).toHaveCount(23);
+    const options = page.locator(menu).getByRole('option');
+    await expect(options).toHaveCount(22);
+    await expect(options.filter({ hasText: /^Toggle/ })).toHaveCount(0);
     await expect(page.locator('[role="option"]').first()).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('the optional toggle adds one command', async ({ page }) => {
+    await page.goto('/?lang=en&extension=toggle&persist=0');
+    await page.locator(editable).first().click();
+    await page.keyboard.type('/');
+    const options = page.locator(menu).getByRole('option');
+    await expect(options).toHaveCount(23);
+    await expect(options.filter({ hasText: /^Toggle/ })).toHaveCount(1);
   });
 
   test('filters while typing and Enter converts the block (the "/query" text disappears)', async ({

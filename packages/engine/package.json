@@ -13,6 +13,7 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "PROGRAMMATIC.md",
     "dist",
     "src"
   ],
@@ -22,7 +23,8 @@
   },
   "dependencies": {
     "@inkbrick/document": "workspace:*",
-    "@inkbrick/store": "workspace:*"
+    "@inkbrick/store": "workspace:*",
+    "temml": "^0.14.0"
   },
   "publishConfig": {
     "access": "public",

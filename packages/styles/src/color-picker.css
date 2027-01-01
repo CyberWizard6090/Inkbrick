@@ -145,6 +145,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  :where([data-inkbrick-ui='color-picker'] [data-inkbrick-part='color-field']) {
+    width: 100%;
+    box-sizing: border-box;
+  }
   :where([data-inkbrick-ui='color-picker'] input, [data-inkbrick-ui='color-picker'] select) {
     min-width: 0;
     height: 26px;

@@ -30,6 +30,8 @@
     --inkbrick-space-block: 2px; /* промежуток между блоками */
     --inkbrick-gutter: 56px; /* поля документа слева и справа: в левом живут «+» и хваталка блока */
     --inkbrick-icon-size: 16px;
+    --inkbrick-control-size: 32px;
+    --inkbrick-menu-gap: 8px;
 
     --inkbrick-duration-fast: 100ms;
     --inkbrick-duration-normal: 150ms;
@@ -86,7 +88,7 @@
     --inkbrick-brand-bg: #2383e2;
     --inkbrick-brand-bg-hover: #0077d4;
     --inkbrick-brand-bg-pressed: #0b6ec5;
-    --inkbrick-brand-fg: #0b6bcb;
+    --inkbrick-brand-fg: #095eaf;
     --inkbrick-brand-link: #0b6bcb;
     --inkbrick-brand-tint: #e7f3f8;
 
@@ -122,6 +124,8 @@
     --inkbrick-syntax-regex: #811f3f;
 
     --inkbrick-color-gray: #6f6e69;
+    --inkbrick-cell-line-black: var(--inkbrick-color-black);
+    --inkbrick-cell-line-white: #8b8b8b;
     --inkbrick-color-brown: #8f5f48;
     --inkbrick-color-orange: #b85a00;
     --inkbrick-color-yellow: #8f6500;
@@ -135,20 +139,20 @@
     --inkbrick-color-indigo: #5b5bb0;
     --inkbrick-color-magenta: #a8399c;
     --inkbrick-color-red: #c4342d;
-    --inkbrick-highlight-gray: #e3e2e0;
-    --inkbrick-highlight-brown: #eee0da;
-    --inkbrick-highlight-orange: #fadec9;
-    --inkbrick-highlight-yellow: #fdecc8;
-    --inkbrick-highlight-green: #dbeddb;
-    --inkbrick-highlight-blue: #d3e5ef;
-    --inkbrick-highlight-purple: #e8deee;
-    --inkbrick-highlight-pink: #f5e0e9;
-    --inkbrick-highlight-red: #ffe2dd;
-    --inkbrick-highlight-lime: #e6f0cf;
-    --inkbrick-highlight-teal: #d3ece9;
-    --inkbrick-highlight-cyan: #d5ecf2;
-    --inkbrick-highlight-indigo: #e0e2f5;
-    --inkbrick-highlight-magenta: #f1dcee;
+    --inkbrick-highlight-gray: #cdd4df;
+    --inkbrick-highlight-brown: #eabfa4;
+    --inkbrick-highlight-orange: #ffbb80;
+    --inkbrick-highlight-yellow: #ffdf67;
+    --inkbrick-highlight-green: #8be2ac;
+    --inkbrick-highlight-blue: #91caff;
+    --inkbrick-highlight-purple: #cba6ff;
+    --inkbrick-highlight-pink: #ffadd1;
+    --inkbrick-highlight-red: #ffaaa2;
+    --inkbrick-highlight-lime: #c1e974;
+    --inkbrick-highlight-teal: #73e1ce;
+    --inkbrick-highlight-cyan: #85def6;
+    --inkbrick-highlight-indigo: #abbaff;
+    --inkbrick-highlight-magenta: #f2a1ed;
 
     /* Фон ячейки таблицы: насыщенные цвета, как в табличных редакторах, одинаковые в обеих темах; текст на них — чёрный или
        белый по контрасту (`--inkbrick-cell-text-dark` / `-light`). */
@@ -240,6 +244,8 @@
       --inkbrick-syntax-regex: #d16969;
 
       --inkbrick-color-gray: #9b9b9b;
+      --inkbrick-cell-line-black: #8b8b8b;
+      --inkbrick-cell-line-white: var(--inkbrick-color-white);
       --inkbrick-color-brown: #bb8f78;
       --inkbrick-color-orange: #e08a3c;
       --inkbrick-color-yellow: #d9a441;
@@ -253,20 +259,20 @@
       --inkbrick-color-indigo: #8f94e0;
       --inkbrick-color-magenta: #cf7bc7;
       --inkbrick-color-red: #ff7369;
-      --inkbrick-highlight-gray: #454b4e;
-      --inkbrick-highlight-brown: #4a3f3a;
-      --inkbrick-highlight-orange: #594a3a;
-      --inkbrick-highlight-yellow: #59563b;
-      --inkbrick-highlight-green: #354c4b;
-      --inkbrick-highlight-blue: #364954;
-      --inkbrick-highlight-purple: #443f57;
-      --inkbrick-highlight-pink: #533b4c;
-      --inkbrick-highlight-red: #594141;
-      --inkbrick-highlight-lime: #414b2c;
-      --inkbrick-highlight-teal: #2f4a47;
-      --inkbrick-highlight-cyan: #2d4a52;
-      --inkbrick-highlight-indigo: #3b3d5c;
-      --inkbrick-highlight-magenta: #51374d;
+      --inkbrick-highlight-gray: #526175;
+      --inkbrick-highlight-brown: #835039;
+      --inkbrick-highlight-orange: #9b460e;
+      --inkbrick-highlight-yellow: #816000;
+      --inkbrick-highlight-green: #14643f;
+      --inkbrick-highlight-blue: #165597;
+      --inkbrick-highlight-purple: #6440a2;
+      --inkbrick-highlight-pink: #923565;
+      --inkbrick-highlight-red: #9c3239;
+      --inkbrick-highlight-lime: #496616;
+      --inkbrick-highlight-teal: #00655c;
+      --inkbrick-highlight-cyan: #075f78;
+      --inkbrick-highlight-indigo: #414eaa;
+      --inkbrick-highlight-magenta: #843789;
 
       --inkbrick-inline-code-fg: #ff7369;
       --inkbrick-inline-code-bg: rgba(135, 131, 120, 0.15);
@@ -334,6 +340,8 @@
     --inkbrick-syntax-regex: #d16969;
 
     --inkbrick-color-gray: #9b9b9b;
+    --inkbrick-cell-line-black: #8b8b8b;
+    --inkbrick-cell-line-white: var(--inkbrick-color-white);
     --inkbrick-color-brown: #bb8f78;
     --inkbrick-color-orange: #e08a3c;
     --inkbrick-color-yellow: #d9a441;
@@ -347,20 +355,20 @@
     --inkbrick-color-indigo: #8f94e0;
     --inkbrick-color-magenta: #cf7bc7;
     --inkbrick-color-red: #ff7369;
-    --inkbrick-highlight-gray: #454b4e;
-    --inkbrick-highlight-brown: #4a3f3a;
-    --inkbrick-highlight-orange: #594a3a;
-    --inkbrick-highlight-yellow: #59563b;
-    --inkbrick-highlight-green: #354c4b;
-    --inkbrick-highlight-blue: #364954;
-    --inkbrick-highlight-purple: #443f57;
-    --inkbrick-highlight-pink: #533b4c;
-    --inkbrick-highlight-red: #594141;
-    --inkbrick-highlight-lime: #414b2c;
-    --inkbrick-highlight-teal: #2f4a47;
-    --inkbrick-highlight-cyan: #2d4a52;
-    --inkbrick-highlight-indigo: #3b3d5c;
-    --inkbrick-highlight-magenta: #51374d;
+    --inkbrick-highlight-gray: #526175;
+    --inkbrick-highlight-brown: #835039;
+    --inkbrick-highlight-orange: #9b460e;
+    --inkbrick-highlight-yellow: #816000;
+    --inkbrick-highlight-green: #14643f;
+    --inkbrick-highlight-blue: #165597;
+    --inkbrick-highlight-purple: #6440a2;
+    --inkbrick-highlight-pink: #923565;
+    --inkbrick-highlight-red: #9c3239;
+    --inkbrick-highlight-lime: #496616;
+    --inkbrick-highlight-teal: #00655c;
+    --inkbrick-highlight-cyan: #075f78;
+    --inkbrick-highlight-indigo: #414eaa;
+    --inkbrick-highlight-magenta: #843789;
 
     --inkbrick-inline-code-fg: #ff7369;
     --inkbrick-inline-code-bg: rgba(135, 131, 120, 0.15);

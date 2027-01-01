@@ -54,6 +54,20 @@ export function ToolsMenu({
 
         return (
           <>
+            <strong className="tools-section">{t('tools.document')}</strong>
+            {item('show-shortcuts', 'tools.shortcuts', 'tools.shortcutsHint', onShowShortcuts)}
+            {!markdown &&
+              item('show-versions', 'tools.versions', 'tools.versionsHint', onShowVersions)}
+            <hr />
+            {item('new-markdown', 'tools.newMarkdown', 'tools.newMarkdownHint', onNewMarkdown)}
+            {markdown
+              ? item('export-markdown', 'tools.exportMarkdown', 'tools.exportMarkdownHint', () =>
+                  onExportJson(source.active ? source.text : undefined),
+                )
+              : item('export-json', 'tools.export', 'tools.exportHint', onExportJson)}
+            {item('import-json', 'tools.import', 'tools.importHint', onImportJson)}
+            <hr />
+            <strong className="tools-section">{t('tools.developer')}</strong>
             {!markdown && item('load-sample', 'tools.sample', 'tools.sampleHint', onLoadSample)}
             {!markdown && item('load-large', 'tools.large', 'tools.largeHint', onLoadLarge)}
             {!markdown && item('add-unknown', 'tools.unknown', 'tools.unknownHint', onAddUnknown)}
@@ -71,17 +85,7 @@ export function ToolsMenu({
               <span>{t('tools.debug')}</span>
               <small>{t('tools.debugHint')}</small>
             </button>
-            {item('show-shortcuts', 'tools.shortcuts', 'tools.shortcutsHint', onShowShortcuts)}
-            {!markdown &&
-              item('show-versions', 'tools.versions', 'tools.versionsHint', onShowVersions)}
             <hr />
-            {item('new-markdown', 'tools.newMarkdown', 'tools.newMarkdownHint', onNewMarkdown)}
-            {markdown
-              ? item('export-markdown', 'tools.exportMarkdown', 'tools.exportMarkdownHint', () =>
-                  onExportJson(source.active ? source.text : undefined),
-                )
-              : item('export-json', 'tools.export', 'tools.exportHint', onExportJson)}
-            {item('import-json', 'tools.import', 'tools.importHint', onImportJson)}
             {item('reset-data', 'tools.reset', 'tools.resetHint', onResetData)}
           </>
         );

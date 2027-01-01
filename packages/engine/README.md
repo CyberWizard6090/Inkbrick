@@ -7,6 +7,64 @@ undo/redo and clipboard fragments. No React and no DOM, so it also runs on a ser
 npm install @inkbrick/engine @inkbrick/document
 ```
 
+## Programmatic API
+
+See the [integration guide](./PROGRAMMATIC.md) for isolated preview, semantic edits, event handling,
+page layout, rendering and performance measurement.
+
+Use `ProgrammaticEditor` for headless integrations. It extends `Editor` and adds discovery, input
+validation, detached queries and transactional writes. Importing only `Editor` keeps these optional
+tools out of tree-shaken bundles.
+
+```ts
+import { ProgrammaticEditor, tableFeature } from '@inkbrick/engine';
+
+const editor = new ProgrammaticEditor({ features: [tableFeature] });
+const manifest = editor.describe();
+const tables = editor.commands.list({ category: 'table', supportsHeadless: true });
+const [note] = editor.query.getChildren(editor.document.rootId);
+const expectedRevision = editor.revision.get();
+const result = editor.commands.batch(
+  [
+    {
+      command: 'insertBlock',
+      ref: 'heading',
+      payload: { parentId: note.id, flavour: 'block:heading', content: [{ insert: 'Overview' }] },
+    },
+    {
+      command: 'setBlockProps',
+      payload: { blockId: { $ref: 'heading.blockId' }, props: { level: 2 } },
+    },
+  ],
+  { expectedRevision, maxOperations: 10 },
+);
+if (result.success) console.log(editor.query.getOutline());
+else console.error(result.errors);
+```
+
+Use `commands.validate(id, payload)` for input errors and `commands.canExecute(id, payload)` for
+current editor rules. Use `commands.execute(id, payload, { expectedRevision })` for one operation.
+Results include affected, created and removed block IDs. Batches default to 100 operations. A failed
+step rolls back the transaction. Step indices start at zero. References access earlier results by
+name and own data fields. Plugin commands must keep changes inside the provided transaction and
+declare `metadata.capabilities.supportsBatch` to participate. External side effects cannot be undone.
+Use synchronous, validation-only Zod schemas in `metadata.input`. Legacy commands without metadata
+remain callable individually and are omitted from discovery. Applications control access to commands.
+
+Text offsets count UTF-16 code units within each block. Inline objects occupy one unit. Pass
+`{ from: range.start, to: range.end }` to range commands. For block placement, spread the result of
+`editor.commands.position({ type: 'lastChild', parentId: note.id })` into an insert payload.
+Use registered flavours such as `block:paragraph`. Programmatic writes leave caret placement to the
+caller. The selection manager still removes references invalidated by edits.
+
+`query.listBlocks({ parentId, limit, cursor })` returns descendants in document order. Continue
+with `nextCursor` and the same scope. Restart after any change, including undo or redo. Revisions
+are local to an editor instance. Sections include their heading and nested subsections.
+`query.getMarkdown()` exports the block model. Use the existing Markdown file API for source fidelity.
+
+Exported schemas describe serializable inputs. Always use runtime validation for custom constraints
+and nesting rules. The optional `replaceDocument` command requires a live Document instance.
+
 ## Usage
 
 ```ts
