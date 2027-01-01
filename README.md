@@ -8,6 +8,8 @@ undo/redo, a schema with validation and migrations, and a fully replaceable UI.
 
 ## Features
 
+- **[Sandbox MCP](apps/sandbox/mcp/README.md)** supports local stdio clients, document queries, edit previews and user approval in a live tab.
+
 - **Blocks:** paragraphs, headings 1–6, bullet / ordered / task lists with nesting, quotes, code with syntax
   highlighting, callouts, dividers, images (upload, link, caption, alt, width, alignment), block and inline
   formulas (LaTeX via Temml, or plug in KaTeX/MathJax). Unknown block types are preserved, never lost.

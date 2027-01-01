@@ -370,7 +370,13 @@ const tocPanelSide = tocParam === 'off' ? null : tocParam === 'left' ? 'left' : 
 /** Клавиши сворачивания заголовков и поиска; объект стабилен, как требует провайдер. */
 const sandboxKeymap = [...folding.keymap, ...findReplace.keymap, ...commandPalette.keymap];
 
-export function App({ initial }: { initial: RestoredEditor }) {
+export function App({
+  initial,
+  McpPanel,
+}: {
+  initial: RestoredEditor;
+  McpPanel?: React.ComponentType;
+}) {
   const [editor, setEditor] = useState(initial.editor);
   const [session, setSession] = useState(0);
   const [notice, setNotice] = useState<Notice | null>(
@@ -604,6 +610,7 @@ export function App({ initial }: { initial: RestoredEditor }) {
                 <SourceArea renderer={renderer} />
               </div>
               <div className="playground-stats">
+                {McpPanel && <McpPanel />}
                 <button type="button" aria-pressed={showToc} onClick={toggleContents}>
                   {t('ribbon.contents')}
                 </button>

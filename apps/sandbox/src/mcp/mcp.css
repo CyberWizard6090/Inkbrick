@@ -1,0 +1,92 @@
+.mcp-changes {
+  max-height: 42vh;
+  overflow: auto;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.mcp-changes article {
+  padding-block: 10px;
+  border-top: 1px solid currentColor;
+}
+.mcp-changes :is(del, ins) {
+  display: block;
+  padding: 6px 10px;
+  margin-block: 6px;
+  white-space: pre-wrap;
+  border-inline-start: 4px solid;
+}
+.mcp-changes del {
+  background: #eb50501a;
+  border-color: #db5151;
+}
+.mcp-changes ins {
+  background: #20ad761a;
+  border-color: #20ad76;
+  text-decoration: none;
+}
+.mcp-changes summary {
+  cursor: pointer;
+}
+.mcp-dialog {
+  box-sizing: border-box;
+  width: min(32rem, 94vw);
+  max-height: 85vh;
+  padding: 24px;
+  border: 1px solid var(--inkbrick-stroke-1);
+  border-radius: 16px;
+  background: var(--inkbrick-bg-1);
+  color: var(--inkbrick-fg-1);
+  font: 14px/1.5 system-ui;
+  box-shadow: 0 16px 60px #0003;
+}
+.mcp-dialog::backdrop {
+  background: #10223866;
+}
+.mcp-dialog :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mcp-dialog h2 {
+  font-size: 19px;
+  margin: 0;
+}
+.mcp-dialog label {
+  display: block;
+  margin-block: 12px;
+}
+.mcp-dialog input:not([type='checkbox']),
+.mcp-dialog button {
+  border-radius: 6px;
+  padding: 8px 12px;
+  background: inherit;
+  color: inherit;
+  border: 1px solid currentColor;
+  font: inherit;
+}
+.mcp-dialog input:not([type='checkbox']) {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+}
+.mcp-dialog button {
+  cursor: pointer;
+}
+.mcp-dialog :is([type='submit'], [data-testid='mcp-approve']) {
+  background: #095eaf;
+  color: white;
+}
+.mcp-dialog pre,
+.mcp-dialog ol {
+  max-height: 44vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  unicode-bidi: plaintext;
+  font-size: 12px;
+}
+.mcp-dialog ol {
+  padding-left: 24px;
+  max-height: 9rem;
+}

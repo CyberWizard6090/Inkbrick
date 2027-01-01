@@ -138,6 +138,7 @@ jobs:
       # Собранная песочница под политикой из SECURITY.md: любое нарушение (eval, inline-скрипт) роняет тест.
       - run: pnpm build
       - run: pnpm test:csp
+      - run: pnpm test:mcp
 
   e2e:
     name: E2E (${{ matrix.browser }} ${{ matrix.shard }}/${{ matrix.total }})

@@ -8,6 +8,8 @@
   "type": "module",
   "scripts": {
     "dev": "pnpm --filter sandbox dev",
+    "mcp:config": "node apps/sandbox/mcp/server.mjs --config",
+    "test:mcp": "node apps/sandbox/mcp/test.mjs",
     "dev:phone": "pnpm --filter sandbox dev --host 0.0.0.0",
     "build": "pnpm --filter sandbox build",
     "build:packages": "pnpm -r --filter \"@inkbrick/*\" build",

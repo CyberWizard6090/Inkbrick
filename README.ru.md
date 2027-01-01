@@ -24,6 +24,8 @@
 
 ## Документация
 
+- [MCP в Sandbox — подключение клиента и подтверждение изменений](apps/sandbox/mcp/README.md)
+
 - [Программное редактирование, проверка и предпросмотр изменений](packages/engine/PROGRAMMATIC.md)
 - [Настройка UI и пользовательские блоки](docs/ui-customization.md)
 - [История изменений: undo/redo](docs/history.md)

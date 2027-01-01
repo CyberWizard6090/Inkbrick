@@ -19,6 +19,13 @@ import {
 import { counterBlock } from './blocks/counter';
 import { SandboxError } from './i18n';
 
+let Engine: typeof Editor = Editor;
+
+// Also applies to editors recreated after import or switching document mode.
+export function setSandboxEngine(engine: typeof Editor) {
+  Engine = engine;
+}
+
 export const customBlocks = [
   counterBlock,
   ...tableBlocks,
@@ -49,7 +56,7 @@ export function createSandboxEditor(
   // Со своим реестром схем возможности движка (перенос блока в колонки и т. п.) подключаются явно.
   const features = customBlocks.flatMap((block) => (block.feature ? [block.feature] : []));
 
-  return new Editor({ schema, document, markdown, controllers, features });
+  return new Engine({ schema, document, markdown, controllers, features });
 }
 
 export interface ParsedDocument {
