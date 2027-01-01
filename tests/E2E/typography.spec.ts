@@ -25,10 +25,8 @@ test('typography survives selection changes, style transfer, undo and reload', a
   await expect(span).toHaveCSS('line-height', '48px');
   await page.getByTestId('copy-format').click();
   await expect(page.getByTestId('paste-format')).toBeEnabled();
-  // Click the glyphs, not the empty part of the line after a large line-height change.
-  await text.nth(1).click({ position: { x: 6, y: 10 } });
-  await page.keyboard.press('End');
-  await page.keyboard.press('Shift+Home');
+  // Select the destination independently of the platform's line navigation.
+  await text.nth(1).selectText();
   await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe('target');
   await page.keyboard.press(process.platform === 'darwin' ? 'Meta+k' : 'Control+k');
   const link = page.locator('[data-inkbrick-part="link-form"] input');
