@@ -24,7 +24,9 @@ test('typography survives selection changes, style transfer, undo and reload', a
   await page.locator('.spacing-presets [data-value="2"]').click();
   await expect(span).toHaveCSS('line-height', '48px');
   await page.getByTestId('copy-format').click();
-  await text.nth(1).click();
+  await expect(page.getByTestId('paste-format')).toBeEnabled();
+  // Click the glyphs, not the empty part of the line after a large line-height change.
+  await text.nth(1).click({ position: { x: 6, y: 10 } });
   await page.keyboard.press('End');
   await page.keyboard.press('Shift+Home');
   await expect.poll(() => page.evaluate(() => getSelection()?.toString())).toBe('target');

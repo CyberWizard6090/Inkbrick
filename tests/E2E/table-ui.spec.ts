@@ -184,9 +184,10 @@ test.describe('Table UI in tight places', () => {
     // Разделитель колонок двигает колонки, но не ширины столбцов таблицы.
     await page.locator('[data-inkbrick-block="columns"]').hover({ position: { x: 20, y: 10 } });
 
-    const divider = (await page.locator('[data-inkbrick-part="divider"]').boundingBox())!;
-
-    await page.mouse.move(divider.x + divider.width / 2, divider.y + divider.height / 2);
+    const separator = page.locator('[data-inkbrick-part="divider"]');
+    // Let the table finish resizing and verify the divider receives pointer events.
+    await separator.hover();
+    const divider = (await separator.boundingBox())!;
     await page.mouse.down();
     await page.mouse.move(divider.x - 60, divider.y + divider.height / 2, { steps: 6 });
     await page.mouse.up();

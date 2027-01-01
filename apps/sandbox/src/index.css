@@ -374,6 +374,10 @@ body:has(.sheet-toggle[aria-checked='false']) .playground-content {
 .playground-content [data-inkbrick-block='columns'] {
   --inkbrick-columns-gap: 10px;
 }
+/* Leave the divider clear of the table's row and column insertion buttons. */
+.playground-content [data-inkbrick-block='columns']:has([data-inkbrick-block='table']) {
+  --inkbrick-columns-gap: 52px;
+}
 .source-preview {
   position: fixed;
   right: 0;
